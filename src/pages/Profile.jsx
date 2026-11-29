@@ -16,6 +16,14 @@ import {
 import { formatDateID, calculateDueDate } from '../utils/pregnancyCalc';
 import { calculateBMI } from '../utils/bmiTracker';
 import {
+  AI_PROVIDER_PRESETS,
+  getAIConfig,
+  saveAIConfig,
+  clearAIConfig,
+  hasAIConfig,
+  testAIConnection,
+} from '../utils/aiUsgAnalyzer';
+import {
   Save,
   RotateCcw,
   Hospital,
@@ -39,6 +47,11 @@ import {
   Target,
   Clock,
   ClipboardCheck,
+  Stethoscope,
+  Sparkles,
+  Eye,
+  EyeOff,
+  Trash2,
 } from 'lucide-react';
 import './Profile.css';
 
@@ -57,6 +70,12 @@ function Profile() {
   const [saved, setSaved] = useState(false);
   const [cloudStatus, setCloudStatus] = useState(null);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  const [aiForm, setAiForm] = useState(() => getAIConfig());
+  const [showAiKey, setShowAiKey] = useState(false);
+  const [aiTestStatus, setAiTestStatus] = useState(null);
+  const [isTestingAi, setIsTestingAi] = useState(false);
+  const [aiSavedReady, setAiSavedReady] = useState(() => hasAIConfig());
 
   const [theme, setTheme] = useState(localStorage.getItem('bumpbuddy_theme') || 'system');
 
@@ -113,6 +132,18 @@ function Profile() {
         imdPreference: p4k.imdPreference ?? true,
         roomingInPreference: p4k.roomingInPreference ?? true,
       });
+    } else if (section === 'clinicalContext') {
+      const ctx = profile.clinicalContext || {};
+      setForm({
+        pregnancyType: ctx.pregnancyType || 'singleton',
+        cycleRegularity: ctx.cycleRegularity || 'regular',
+        parity: ctx.parity || 'first',
+        prevBirthWeight: ctx.prevBirthWeight || 'normal',
+        gdmStatus: ctx.gdmStatus || 'none',
+      });
+    } else if (section === 'aiConfig') {
+      setAiForm(getAIConfig());
+      setAiTestStatus(null);
     }
   };
 
@@ -134,6 +165,16 @@ function Profile() {
           roomingInPreference: Boolean(form.roomingInPreference),
         },
       });
+    } else if (editing === 'clinicalContext') {
+      await updateProfile({
+        clinicalContext: {
+          pregnancyType: form.pregnancyType || 'singleton',
+          cycleRegularity: form.cycleRegularity || 'regular',
+          parity: form.parity || 'first',
+          prevBirthWeight: form.parity === 'multipara' ? (form.prevBirthWeight || 'normal') : 'normal',
+          gdmStatus: form.gdmStatus || 'none',
+        },
+      });
     } else {
       await updateProfile(form);
     }
@@ -141,6 +182,36 @@ function Profile() {
     setEditing(null);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleSaveAiConfig = () => {
+    const savedCfg = saveAIConfig(aiForm);
+    setAiForm(savedCfg);
+    setAiSavedReady(hasAIConfig(savedCfg));
+    setEditing(null);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleTestAiConfig = async () => {
+    setIsTestingAi(true);
+    setAiTestStatus(null);
+    const res = await testAIConnection(aiForm);
+    setAiTestStatus(res);
+    setIsTestingAi(false);
+    if (res.ok) {
+      const savedCfg = saveAIConfig(aiForm);
+      setAiForm(savedCfg);
+      setAiSavedReady(hasAIConfig(savedCfg));
+    }
+  };
+
+  const handleClearAiConfig = () => {
+    clearAIConfig();
+    const reset = getAIConfig();
+    setAiForm(reset);
+    setAiSavedReady(false);
+    setAiTestStatus({ ok: true, message: 'API Key dihapus dari perangkat ini.' });
   };
 
   const handleReset = async () => {
@@ -689,6 +760,296 @@ function Profile() {
                 <Save size={16} aria-hidden="true" />
                 <span>Simpan Kartu P4K</span>
               </button>
+            </div>
+          )}
+        </div>
+
+        {/* Data Klinis Tambahan (Prediksi USG) */}
+        <div className="profile-section card">
+          <button
+            type="button"
+            className="profile-section__header"
+            onClick={() => startEdit('clinicalContext')}
+            aria-expanded={editing === 'clinicalContext'}
+          >
+            <div className="profile-section__title">
+              <Stethoscope size={18} color="var(--color-text-secondary)" aria-hidden="true" />
+              <div>
+                <span className="eyebrow">Data Klinis Tambahan (Prediksi USG)</span>
+                <p>
+                  {profile.clinicalContext?.pregnancyType
+                    ? `${profile.clinicalContext.pregnancyType === 'twin' ? 'Kembar (Gemeli)' : 'Janin Tunggal'} · ${
+                        profile.clinicalContext.gdmStatus === 'gdm' ? 'Diabetes Gestasional' : 'Gula Normal'
+                      }`
+                    : 'Tunggal/kembar, akurasi HPL & riwayat gula darah'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+          {editing === 'clinicalContext' && (
+            <div className="profile-section__form animate-fade-in-up">
+              <div className="input-group">
+                <label htmlFor="ctx-pregnancy-type">Jenis Kehamilan</label>
+                <select
+                  id="ctx-pregnancy-type"
+                  className="input-field"
+                  value={form.pregnancyType || 'singleton'}
+                  onChange={(e) => setForm((f) => ({ ...f, pregnancyType: e.target.value }))}
+                >
+                  <option value="singleton">Janin Tunggal</option>
+                  <option value="twin">Kehamilan Kembar (Gemeli)</option>
+                </select>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="ctx-cycle">Siklus Haid &amp; Akurasi HPL</label>
+                <select
+                  id="ctx-cycle"
+                  className="input-field"
+                  value={form.cycleRegularity || 'regular'}
+                  onChange={(e) => setForm((f) => ({ ...f, cycleRegularity: e.target.value }))}
+                >
+                  <option value="regular">Teratur (~28 hari)</option>
+                  <option value="irregular">Tidak teratur</option>
+                  <option value="tm1_confirmed">HPL sudah dikalibrasi USG Trimester 1 (CRL)</option>
+                </select>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="ctx-parity">Riwayat Persalinan</label>
+                <select
+                  id="ctx-parity"
+                  className="input-field"
+                  value={form.parity || 'first'}
+                  onChange={(e) => setForm((f) => ({ ...f, parity: e.target.value }))}
+                >
+                  <option value="first">Kehamilan Pertama (G1P0)</option>
+                  <option value="multipara">Sudah Pernah Melahirkan</option>
+                </select>
+              </div>
+
+              {form.parity === 'multipara' && (
+                <div className="input-group">
+                  <label htmlFor="ctx-prev-bw">Berat Lahir Anak Sebelumnya</label>
+                  <select
+                    id="ctx-prev-bw"
+                    className="input-field"
+                    value={form.prevBirthWeight || 'normal'}
+                    onChange={(e) => setForm((f) => ({ ...f, prevBirthWeight: e.target.value }))}
+                  >
+                    <option value="normal">Normal (2.500 - 4.000 g)</option>
+                    <option value="low">Pernah BBLR (&lt; 2.500 g)</option>
+                    <option value="high">Pernah Bayi Besar (&gt; 4.000 g)</option>
+                  </select>
+                </div>
+              )}
+
+              <div className="input-group">
+                <label htmlFor="ctx-gdm">Status Gula Darah / Diabetes Gestasional</label>
+                <select
+                  id="ctx-gdm"
+                  className="input-field"
+                  value={form.gdmStatus || 'none'}
+                  onChange={(e) => setForm((f) => ({ ...f, gdmStatus: e.target.value }))}
+                >
+                  <option value="none">Normal / Tidak Ada Riwayat</option>
+                  <option value="screening">Belum Tes Gula Darah (TTGO)</option>
+                  <option value="gdm">Terdiagnosis / Pantau Diabetes Gestasional</option>
+                </select>
+              </div>
+
+              <button type="button" className="btn btn-primary btn-full" onClick={handleSave}>
+                <Save size={16} aria-hidden="true" />
+                <span>Simpan Data Klinis</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Pengaturan AI Vision (BYOK) */}
+        <div className="profile-section card">
+          <button
+            type="button"
+            className="profile-section__header"
+            onClick={() => startEdit('aiConfig')}
+            aria-expanded={editing === 'aiConfig'}
+          >
+            <div className="profile-section__title">
+              <Sparkles size={18} color="var(--color-text-secondary)" aria-hidden="true" />
+              <div>
+                <span className="eyebrow">Pengaturan AI Vision (Scan USG)</span>
+                <p>
+                  {aiSavedReady
+                    ? `${AI_PROVIDER_PRESETS[aiForm.provider]?.label || aiForm.provider} · ${aiForm.model}`
+                    : 'BYOK lokal: Gemini, OpenAI, OpenRouter, Custom API'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+          {editing === 'aiConfig' && (
+            <div className="profile-section__form animate-fade-in-up">
+              <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.45 }}>
+                API Key disimpan <strong>hanya di perangkat Anda</strong> (tidak disinkronkan ke Supabase).
+              </p>
+
+              <div className="input-group">
+                <label htmlFor="profile-ai-provider">Penyedia AI Vision</label>
+                <select
+                  id="profile-ai-provider"
+                  className="input-field"
+                  value={aiForm.provider}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    const preset = AI_PROVIDER_PRESETS[nextId] || AI_PROVIDER_PRESETS.gemini;
+                    setAiTestStatus(null);
+                    setAiForm((prev) => ({
+                      ...prev,
+                      provider: nextId,
+                      model: preset.defaultModel,
+                      baseUrl: preset.baseUrl,
+                    }));
+                  }}
+                >
+                  {Object.values(AI_PROVIDER_PRESETS).map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="profile-ai-help">{AI_PROVIDER_PRESETS[aiForm.provider]?.helpText}</span>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="profile-ai-key">API Key</label>
+                <div className="profile-ai-secret-row">
+                  <input
+                    id="profile-ai-key"
+                    type={showAiKey ? 'text' : 'password'}
+                    className="input-field"
+                    placeholder={AI_PROVIDER_PRESETS[aiForm.provider]?.keyPlaceholder || 'Masukkan API Key'}
+                    value={aiForm.apiKey}
+                    onChange={(e) => setAiForm((prev) => ({ ...prev, apiKey: e.target.value }))}
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-ghost profile-ai-eye-btn"
+                    onClick={() => setShowAiKey((prev) => !prev)}
+                    aria-label={showAiKey ? 'Sembunyikan API Key' : 'Tampilkan API Key'}
+                  >
+                    {showAiKey ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="profile-ai-model">Model Vision</label>
+                <input
+                  id="profile-ai-model"
+                  type="text"
+                  className="input-field"
+                  placeholder={
+                    aiForm.provider === 'openai_compatible'
+                      ? 'Contoh: llama-3.2-90b-vision-preview'
+                      : AI_PROVIDER_PRESETS[aiForm.provider]?.defaultModel
+                  }
+                  value={aiForm.model}
+                  onChange={(e) => setAiForm((prev) => ({ ...prev, model: e.target.value }))}
+                />
+                {AI_PROVIDER_PRESETS[aiForm.provider]?.suggestions?.length > 0 && (
+                  <div className="profile-ai-chips">
+                    {AI_PROVIDER_PRESETS[aiForm.provider].suggestions.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        className={`profile-ai-chip ${aiForm.model === m ? 'profile-ai-chip--active' : ''}`}
+                        onClick={() => setAiForm((prev) => ({ ...prev, model: m }))}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="profile-ai-baseurl">Base URL Endpoint</label>
+                <input
+                  id="profile-ai-baseurl"
+                  type="url"
+                  className="input-field"
+                  placeholder="https://api.groq.com/openai/v1"
+                  value={aiForm.baseUrl}
+                  disabled={aiForm.provider !== 'openai_compatible'}
+                  onChange={(e) => setAiForm((prev) => ({ ...prev, baseUrl: e.target.value }))}
+                />
+              </div>
+
+              <div className="input-group">
+                <span className="eyebrow" style={{ display: 'block', marginBottom: '6px' }}>
+                  Mode Penyimpanan Key di Perangkat
+                </span>
+                <div className="profile-ai-storage-row">
+                  <button
+                    type="button"
+                    aria-pressed={aiForm.storageMode === 'local'}
+                    className={`profile-insurance-option ${aiForm.storageMode === 'local' ? 'profile-insurance-option--active' : ''}`}
+                    onClick={() => setAiForm((prev) => ({ ...prev, storageMode: 'local' }))}
+                  >
+                    Simpan di Perangkat Ini
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={aiForm.storageMode === 'session'}
+                    className={`profile-insurance-option ${aiForm.storageMode === 'session' ? 'profile-insurance-option--active' : ''}`}
+                    onClick={() => setAiForm((prev) => ({ ...prev, storageMode: 'session' }))}
+                  >
+                    Hanya Sesi Ini (Sementara)
+                  </button>
+                </div>
+              </div>
+
+              {aiTestStatus && (
+                <div
+                  className={`profile-cloud-status profile-cloud-status--${aiTestStatus.ok ? 'success' : 'error'}`}
+                  role="status"
+                >
+                  {aiTestStatus.ok ? <Check size={14} aria-hidden="true" /> : <AlertCircle size={14} aria-hidden="true" />}
+                  <span>{aiTestStatus.message}</span>
+                </div>
+              )}
+
+              <div className="profile-ai-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleTestAiConfig}
+                  disabled={isTestingAi || !aiForm.apiKey.trim()}
+                >
+                  {isTestingAi ? 'Menguji...' : 'Tes Koneksi'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleSaveAiConfig}
+                >
+                  <Save size={15} aria-hidden="true" />
+                  <span>Simpan Pengaturan AI</span>
+                </button>
+              </div>
+
+              {aiSavedReady && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm profile-ai-clear-btn"
+                  onClick={handleClearAiConfig}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  <span>Hapus API Key dari Perangkat</span>
+                </button>
+              )}
             </div>
           )}
         </div>

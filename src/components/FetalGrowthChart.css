@@ -126,6 +126,14 @@
   stroke-linejoin: round;
 }
 
+.fgc-projection-line {
+  stroke: var(--color-primary-dark);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  opacity: 0.78;
+}
+
 .fgc-point {
   fill: var(--color-surface);
   stroke: var(--color-primary);
@@ -176,6 +184,11 @@
 .fgc-swatch--recorded {
   background: var(--color-primary);
   border-radius: 999px;
+}
+
+.fgc-swatch--projection {
+  height: 0;
+  border-top: 2px dashed var(--color-primary-dark);
 }
 
 .fgc-insight {

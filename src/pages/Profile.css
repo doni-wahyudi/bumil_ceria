@@ -257,6 +257,85 @@
   gap: var(--space-2);
 }
 
+.profile-ai-help {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.profile-ai-secret-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.profile-ai-secret-row .input-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-ai-eye-btn {
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.profile-ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.profile-ai-chip {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-ai-chip--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+}
+
+.profile-ai-storage-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (max-width: 400px) {
+  .profile-ai-storage-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.profile-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.profile-ai-actions .btn {
+  flex: 1 1 150px;
+  min-height: 44px;
+}
+
+.profile-ai-clear-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  color: var(--color-danger);
+}
+
 /* Supabase Cloud Card */
 .profile-cloud-card {
   padding: var(--space-4);

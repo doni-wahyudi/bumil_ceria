@@ -95,3 +95,21 @@ export function buildVitalAlertMessage({ profile, vital, flags = [] }) {
   const flagLines = flags.map((f) => `- ${f.title}: ${f.summary}`).join('\n');
   return `Perhatian Kondisi Kesehatan ${mama} (Mg ${vital?.week || '-'})\n${metrics.join(' | ')}\n\nIndikator yang perlu perhatian:\n${flagLines}\n\nMohon dampingi atau bantu jadwalkan konsultasi ke ${hosp}.`;
 }
+
+export function buildUsgPredictionMessage({ profile, prediction, latestUsg }) {
+  const mama = profile?.mamaName || 'Mama';
+  const wk = latestUsg?.week || '-';
+  const lines = [`Ringkasan USG Janin ${mama} (Mg ${wk})`];
+  if (latestUsg?.efw) lines.push(`- Taksiran Berat Janin (TBJ): ${latestUsg.efw} g`);
+  if (latestUsg?.djj) lines.push(`- Detak Jantung Janin (DJJ): ${latestUsg.djj} bpm`);
+  if (latestUsg?.presentation) lines.push(`- Posisi Janin: ${latestUsg.presentation}`);
+  if (prediction?.projectedBirthRange) {
+    const r = prediction.projectedBirthRange;
+    lines.push(`- Proyeksi Berat Lahir (Mg 38-40): ${r.minG.toLocaleString('id-ID')} - ${r.maxG.toLocaleString('id-ID')} g (${r.categoryLabel})`);
+  }
+  if (prediction?.currentStatusLabel) {
+    lines.push(`- Status Kurva Pertumbuhan: ${prediction.currentStatusLabel}`);
+  }
+  lines.push('\nCatatan: Proyeksi ini bersifat skrining matematis dan tetap dikonfirmasi langsung oleh Sp.OG saat kontrol berikutnya.');
+  return lines.join('\n');
+}

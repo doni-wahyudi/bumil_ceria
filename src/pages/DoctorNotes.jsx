@@ -23,6 +23,9 @@ import {
   PhoneCall,
   Search,
   MessageCircle,
+  Sparkles,
+  Camera,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -38,9 +41,17 @@ import {
   deleteMaternalVital,
   updateProfile,
 } from '../utils/storage';
-import { openWhatsAppMessage, buildVitalAlertMessage } from '../utils/whatsappShare';
+import {
+  openWhatsAppMessage,
+  buildVitalAlertMessage,
+  buildUsgPredictionMessage,
+} from '../utils/whatsappShare';
+import { getUsgImageUrl, deleteUsgImage } from '../utils/usgImageStorage';
+import { analyzeFetalGrowthPrediction } from '../utils/fetalPrediction';
 import WeightGainChart from '../components/WeightGainChart';
 import FetalGrowthChart from '../components/FetalGrowthChart';
+import UsgAiScanner from '../components/UsgAiScanner';
+import UsgPredictionCard from '../components/UsgPredictionCard';
 import { formatDateID } from '../utils/pregnancyCalc';
 import {
   USG_INDICATORS,
@@ -52,6 +63,49 @@ import {
   evaluateAFI,
 } from '../data/medicalGuideData';
 import './DoctorNotes.css';
+
+function UsgPhotoThumb({ imagePath, recordId, dateLabel, onOpenZoom }) {
+  const [url, setUrl] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let revokeUrl = '';
+    async function resolve() {
+      if (!imagePath && !recordId) return;
+      const res = await getUsgImageUrl(imagePath, recordId);
+      if (!active) {
+        if (res.isObjectUrl && res.url) URL.revokeObjectURL(res.url);
+        return;
+      }
+      if (res.url) {
+        setUrl(res.url);
+        if (res.isObjectUrl) revokeUrl = res.url;
+      }
+    }
+    resolve();
+    return () => {
+      active = false;
+      if (revokeUrl) URL.revokeObjectURL(revokeUrl);
+    };
+  }, [imagePath, recordId]);
+
+  if (!url) return null;
+
+  return (
+    <button
+      type="button"
+      className="dn-usg-thumb-btn"
+      onClick={() => onOpenZoom(url, dateLabel)}
+      aria-label={`Perbesar foto USG tanggal ${dateLabel}`}
+    >
+      <img src={url} alt={`Foto USG ${dateLabel}`} className="dn-usg-thumb-img" />
+      <span className="dn-usg-thumb-badge">
+        <Camera size={12} aria-hidden="true" />
+        <span>Foto USG</span>
+      </span>
+    </button>
+  );
+}
 
 export default function DoctorNotes({ initialTab = null }) {
   const navigate = useNavigate();
@@ -70,7 +124,10 @@ export default function DoctorNotes({ initialTab = null }) {
   const [expandedGuideId, setExpandedGuideId] = useState(null);
 
   const [showUsgForm, setShowUsgForm] = useState(false);
+  const [showAiScanner, setShowAiScanner] = useState(false);
+  const [showWeightForm, setShowWeightForm] = useState(false);
   const [showVitalForm, setShowVitalForm] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState(null); // { url, label }
 
   const [usgForm, setUsgForm] = useState({
     date: new Date().toISOString().split('T')[0],
@@ -83,25 +140,42 @@ export default function DoctorNotes({ initialTab = null }) {
     ac: '',
     fl: '',
     efw: '',
-    djj: '140',
-    afi: '12',
+    djj: '',
+    afi: '',
     placenta: 'Korpus Posterior (Aman)',
+    placentaGrade: '',
+    presentation: '',
     gender: 'Belum Jelas',
+    notes: '',
+  });
+
+  const [weightForm, setWeightForm] = useState({
+    date: new Date().toISOString().split('T')[0],
+    week: pregnancyData?.currentWeek || 12,
+    weight: '',
     notes: '',
   });
 
   const [vitalForm, setVitalForm] = useState({
     date: new Date().toISOString().split('T')[0],
     week: pregnancyData?.currentWeek || 12,
-    systolic: '115',
-    diastolic: '75',
-    weight: '',
-    lila: '24.5',
-    hemoglobin: '11.8',
+    systolic: '',
+    diastolic: '',
+    lila: '',
+    hemoglobin: '',
     bloodSugar: '',
     symptoms: '',
     notes: '',
   });
+
+  useEffect(() => {
+    if (!lightboxImage) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLightboxImage(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxImage]);
 
   useEffect(() => {
     async function loadAll() {
@@ -125,17 +199,44 @@ export default function DoctorNotes({ initialTab = null }) {
     setShowUsgForm(false);
   };
 
+  const handleSaveScannedUsg = async (scannedRecord) => {
+    const saved = await saveUSGRecord(scannedRecord);
+    setUsgRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+    setShowAiScanner(false);
+  };
+
   const handleDeleteUSG = async (id) => {
     if (!window.confirm('Hapus riwayat USG ini?')) return;
+    const target = usgRecords.find((r) => r.id === id);
+    await deleteUsgImage(target?.imagePath, id);
     const updated = await deleteUSGRecord(id);
     setUsgRecords(updated);
+  };
+
+  const handleSaveWeight = async (e) => {
+    e.preventDefault();
+    if (!weightForm.date || !weightForm.weight) return;
+    const saved = await saveMaternalVital({
+      date: weightForm.date,
+      week: weightForm.week,
+      weight: weightForm.weight,
+      notes: weightForm.notes,
+      entryType: 'weight',
+    });
+    setMaternalVitals((prev) => [saved, ...prev.filter((v) => v.id !== saved.id)]);
+    setWeightForm((prev) => ({ ...prev, weight: '', notes: '' }));
+    setShowWeightForm(false);
   };
 
   const handleSaveVital = async (e) => {
     e.preventDefault();
     if (!vitalForm.date) return;
-    const saved = await saveMaternalVital(vitalForm);
+    const saved = await saveMaternalVital({
+      ...vitalForm,
+      entryType: 'vital',
+    });
     setMaternalVitals((prev) => [saved, ...prev.filter((v) => v.id !== saved.id)]);
+    setFlagQuestionAdded(false);
     setShowVitalForm(false);
   };
 
@@ -184,48 +285,88 @@ export default function DoctorNotes({ initialTab = null }) {
 
   const latestUSG = usgRecords[0] || null;
   const latestVital = maternalVitals[0] || null;
+  const latestBpRecord = useMemo(
+    () => maternalVitals.find((v) => v.systolic && v.diastolic) || null,
+    [maternalVitals]
+  );
+  const latestLilaRecord = useMemo(
+    () => maternalVitals.find((v) => v.lila) || null,
+    [maternalVitals]
+  );
+  const latestHbRecord = useMemo(
+    () => maternalVitals.find((v) => v.hemoglobin) || null,
+    [maternalVitals]
+  );
+  const latestWeightRecord = useMemo(
+    () => maternalVitals.find((v) => v.weight) || null,
+    [maternalVitals]
+  );
+
+  const fetalPrediction = useMemo(
+    () =>
+      analyzeFetalGrowthPrediction({
+        usgRecords,
+        maternalVitals,
+        profile,
+        currentWeek: pregnancyData?.currentWeek || 12,
+      }),
+    [usgRecords, maternalVitals, profile, pregnancyData?.currentWeek]
+  );
 
   const [flagQuestionAdded, setFlagQuestionAdded] = useState(false);
 
   const vitalRedFlags = useMemo(() => {
-    if (!latestVital) return [];
     const flags = [];
-    const sys = parseFloat(latestVital.systolic);
-    const dia = parseFloat(latestVital.diastolic);
-    const hb = parseFloat(latestVital.hemoglobin);
-    const lila = parseFloat(latestVital.lila);
+    const sys = latestBpRecord ? parseFloat(latestBpRecord.systolic) : NaN;
+    const dia = latestBpRecord ? parseFloat(latestBpRecord.diastolic) : NaN;
+    const hb = latestHbRecord ? parseFloat(latestHbRecord.hemoglobin) : NaN;
+    const lila = latestLilaRecord ? parseFloat(latestLilaRecord.lila) : NaN;
 
     if ((!Number.isNaN(sys) && sys >= 140) || (!Number.isNaN(dia) && dia >= 90)) {
       flags.push({
         id: 'bp',
-        title: `Tekanan Darah Tinggi (${latestVital.systolic}/${latestVital.diastolic} mmHg)`,
+        title: `Tekanan Darah Tinggi (${latestBpRecord.systolic}/${latestBpRecord.diastolic} mmHg)`,
         summary: 'Waspada gejala preeklamsia: pusing berat, pandangan kabur, nyeri ulu hati, atau bengkak mendadak di wajah/tangan.',
       });
     }
     if (!Number.isNaN(hb) && hb < 11.0) {
       flags.push({
         id: 'hb',
-        title: `Hemoglobin Rendah (${latestVital.hemoglobin} g/dL)`,
+        title: `Hemoglobin Rendah (${latestHbRecord.hemoglobin} g/dL)`,
         summary: 'Indikasi anemia kehamilan (standar KIA >= 11,0 g/dL). Evaluasi dosis Tablet Tambah Darah (TTD) & nutrisi kaya zat besi.',
       });
     }
     if (!Number.isNaN(lila) && lila < 23.5) {
       flags.push({
         id: 'lila',
-        title: `LiLA Di Bawah Standar (${latestVital.lila} cm)`,
+        title: `LiLA Di Bawah Standar (${latestLilaRecord.lila} cm)`,
         summary: 'Indikasi Kurang Energi Kronis (standar KIA >= 23,5 cm). Tingkatkan asupan kalori padat gizi & protein.',
       });
     }
     return flags;
-  }, [latestVital]);
+  }, [latestBpRecord, latestHbRecord, latestLilaRecord]);
 
   const handleAddFlagQuestion = async () => {
     if (vitalRedFlags.length === 0 || flagQuestionAdded) return;
+    const refWeek = latestBpRecord?.week || latestHbRecord?.week || latestLilaRecord?.week || latestVital?.week || '-';
     const summaryText = vitalRedFlags.map((f) => f.title).join('; ');
-    const questionText = `Pada pemeriksaan Mg ${latestVital?.week || '-'} tercatat ${summaryText}. Apa langkah penanganan atau pemeriksaan lanjutan yang perlu dilakukan?`;
+    const questionText = `Pada pemeriksaan Mg ${refWeek} tercatat ${summaryText}. Apa langkah penanganan atau pemeriksaan lanjutan yang perlu dilakukan?`;
     const added = await addDoctorQuestion(questionText);
     setQuestions((prev) => [added, ...prev]);
     setFlagQuestionAdded(true);
+  };
+
+  const handleAddPredictionQuestions = async (questionTexts) => {
+    const addedList = [];
+    for (const qText of questionTexts) {
+      if (qText && !questions.some((existing) => existing.text === qText)) {
+        const added = await addDoctorQuestion(qText);
+        addedList.push(added);
+      }
+    }
+    if (addedList.length > 0) {
+      setQuestions((prev) => [...addedList, ...prev]);
+    }
   };
 
   const liveBpEval = evaluateBloodPressure(vitalForm.systolic, vitalForm.diastolic);
@@ -307,10 +448,77 @@ export default function DoctorNotes({ initialTab = null }) {
       {/* TAB 1: USG JANIN */}
       {activeTab === 'usg' && (
         <div className="dn-section animate-fade-in-up" style={{ animationDelay: '80ms' }}>
+          <div className="dn-action-bar dn-action-bar-split">
+            <button
+              type="button"
+              className="btn btn-primary dn-split-btn"
+              onClick={() => {
+                setShowAiScanner((prev) => !prev);
+                setShowUsgForm(false);
+              }}
+              aria-expanded={showAiScanner}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              <span>{showAiScanner ? 'Tutup Scan AI' : 'Scan Foto USG (AI)'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary dn-split-btn"
+              onClick={() => {
+                setShowUsgForm((prev) => !prev);
+                setShowAiScanner(false);
+              }}
+              aria-expanded={showUsgForm}
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>{showUsgForm ? 'Tutup Manual' : 'Catat Manual'}</span>
+            </button>
+          </div>
+
+          {showAiScanner && (
+            <UsgAiScanner
+              currentWeek={pregnancyData?.currentWeek || 12}
+              profile={profile}
+              onSaveScannedUsg={handleSaveScannedUsg}
+              onClose={() => setShowAiScanner(false)}
+            />
+          )}
+
           <FetalGrowthChart
             usgRecords={usgRecords}
+            projectionPoints={fetalPrediction.projectionPoints}
             currentWeek={pregnancyData?.currentWeek || 12}
-            onOpenAddUsg={() => setShowUsgForm(true)}
+            onOpenAddUsg={() => {
+              setShowUsgForm(true);
+              setShowAiScanner(false);
+            }}
+          />
+
+          <UsgPredictionCard
+            prediction={fetalPrediction}
+            latestUsg={latestUSG}
+            profile={profile}
+            onAddQuestions={handleAddPredictionQuestions}
+            onNavigateTab={(target) => {
+              if (target === 'profile') {
+                navigate('/profile');
+              } else if (target === 'mother') {
+                setActiveTab('mother');
+              } else {
+                setShowUsgForm(true);
+                setShowAiScanner(false);
+              }
+            }}
+            onShareWA={() =>
+              openWhatsAppMessage(
+                profile?.papaWhatsapp,
+                buildUsgPredictionMessage({
+                  profile,
+                  prediction: fetalPrediction,
+                  latestUsg: latestUSG,
+                })
+              )
+            }
           />
 
           {latestUSG && (
@@ -351,18 +559,6 @@ export default function DoctorNotes({ initialTab = null }) {
               </div>
             </section>
           )}
-
-          <div className="dn-action-bar">
-            <button
-              type="button"
-              className="btn btn-primary btn-full"
-              onClick={() => setShowUsgForm(!showUsgForm)}
-              aria-expanded={showUsgForm}
-            >
-              <Plus size={16} aria-hidden="true" />
-              <span>{showUsgForm ? 'Tutup Formulir USG' : 'Catat Hasil USG Baru'}</span>
-            </button>
-          </div>
 
           {showUsgForm && (
             <form className="dn-form card animate-fade-in-up" onSubmit={handleSaveUSG}>
@@ -526,7 +722,7 @@ export default function DoctorNotes({ initialTab = null }) {
                       id="usg-djj"
                       type="number"
                       className="input-field tabular-nums"
-                      placeholder="Normal 110–160"
+                      placeholder="Normal 110-160"
                       value={usgForm.djj}
                       onChange={(e) => setUsgForm({ ...usgForm, djj: e.target.value })}
                     />
@@ -543,7 +739,7 @@ export default function DoctorNotes({ initialTab = null }) {
                       type="number"
                       step="0.1"
                       className="input-field tabular-nums"
-                      placeholder="Normal 5–24 cm"
+                      placeholder="Normal 5-24 cm"
                       value={usgForm.afi}
                       onChange={(e) => setUsgForm({ ...usgForm, afi: e.target.value })}
                     />
@@ -552,6 +748,36 @@ export default function DoctorNotes({ initialTab = null }) {
                         {liveAfiEval.label}
                       </span>
                     )}
+                  </div>
+                  <div className="input-group">
+                    <label htmlFor="usg-presentation">Posisi Janin</label>
+                    <select
+                      id="usg-presentation"
+                      className="input-field"
+                      value={usgForm.presentation}
+                      onChange={(e) => setUsgForm({ ...usgForm, presentation: e.target.value })}
+                    >
+                      <option value="">Belum tercatat</option>
+                      <option value="Presentasi Kepala">Presentasi Kepala</option>
+                      <option value="Sungsang">Sungsang</option>
+                      <option value="Lintang">Lintang</option>
+                      <option value="Belum Menetap">Belum Menetap</option>
+                    </select>
+                  </div>
+                  <div className="input-group">
+                    <label htmlFor="usg-placenta-grade">Grade Plasenta</label>
+                    <select
+                      id="usg-placenta-grade"
+                      className="input-field"
+                      value={usgForm.placentaGrade}
+                      onChange={(e) => setUsgForm({ ...usgForm, placentaGrade: e.target.value })}
+                    >
+                      <option value="">Belum tercatat</option>
+                      <option value="0">Grade 0</option>
+                      <option value="I">Grade I</option>
+                      <option value="II">Grade II</option>
+                      <option value="III">Grade III</option>
+                    </select>
                   </div>
                   <div className="input-group">
                     <label htmlFor="usg-placenta">Posisi Plasenta</label>
@@ -653,6 +879,13 @@ export default function DoctorNotes({ initialTab = null }) {
                       {rec.clinicName && <span className="text-tertiary"> · {rec.clinicName}</span>}
                     </div>
 
+                    <UsgPhotoThumb
+                      imagePath={rec.imagePath}
+                      recordId={rec.id}
+                      dateLabel={formatDateID(rec.date)}
+                      onOpenZoom={(url, label) => setLightboxImage({ url, label })}
+                    />
+
                     <div className="dn-chips-grid tabular-nums">
                       {rec.djj && (
                         <div className={`dn-chip dn-chip--${djjEval?.color || 'normal'}`}>
@@ -685,9 +918,20 @@ export default function DoctorNotes({ initialTab = null }) {
                       {rec.fl && <div className="dn-chip"><span>FL: <strong>{rec.fl} mm</strong></span></div>}
                     </div>
 
-                    {rec.placenta && (
+                    {(rec.placenta || rec.presentation || rec.placentaGrade) && (
                       <p className="dn-rec-sub-info">
-                        <strong>Plasenta:</strong> {rec.placenta}
+                        {rec.placenta && (
+                          <>
+                            <strong>Plasenta:</strong> {rec.placenta}
+                            {rec.placentaGrade ? ` (Grade ${rec.placentaGrade})` : ''}
+                          </>
+                        )}
+                        {rec.presentation && (
+                          <>
+                            {rec.placenta ? ' · ' : ''}
+                            <strong>Posisi:</strong> {rec.presentation}
+                          </>
+                        )}
                       </p>
                     )}
 
@@ -714,7 +958,8 @@ export default function DoctorNotes({ initialTab = null }) {
             currentWeek={pregnancyData?.currentWeek || 12}
             onUpdateBaseline={handleUpdateBaseline}
             onOpenAddVital={() => {
-              setShowVitalForm(true);
+              setShowVitalForm(false);
+              setShowWeightForm(true);
               setTimeout(() => {
                 const el = document.getElementById('vital-weight-input');
                 if (el) {
@@ -725,47 +970,52 @@ export default function DoctorNotes({ initialTab = null }) {
             }}
           />
 
-          {latestVital && (
+          {(latestBpRecord || latestLilaRecord || latestHbRecord || latestWeightRecord) && (
             <section className="dn-quick-glance card" aria-label="Status kesehatan terakhir ibu">
               <div className="dn-qg-header">
                 <h2 className="eyebrow">Status Kesehatan Terakhir</h2>
-                <span className="dn-qg-date tabular-nums">{formatDateID(latestVital.date)} (Mg {latestVital.week})</span>
+                <span className="dn-qg-date tabular-nums">
+                  {formatDateID((latestBpRecord || latestWeightRecord || latestVital)?.date)} (Mg{' '}
+                  {(latestBpRecord || latestWeightRecord || latestVital)?.week})
+                </span>
               </div>
               <div className="dn-qg-grid">
                 <div className="dn-qg-item">
                   <span className="dn-qg-label">Tensi Darah</span>
                   <strong className="dn-qg-val tabular-nums">
-                    {latestVital.systolic ? `${latestVital.systolic}/${latestVital.diastolic}` : '-'}
+                    {latestBpRecord ? `${latestBpRecord.systolic}/${latestBpRecord.diastolic}` : '-'}
                   </strong>
-                  {latestVital.systolic && (
-                    <span className={`badge badge-${evaluateBloodPressure(latestVital.systolic, latestVital.diastolic)?.color || 'secondary'}`}>
-                      {evaluateBloodPressure(latestVital.systolic, latestVital.diastolic)?.label}
+                  {latestBpRecord && (
+                    <span className={`badge badge-${evaluateBloodPressure(latestBpRecord.systolic, latestBpRecord.diastolic)?.color || 'secondary'}`}>
+                      {evaluateBloodPressure(latestBpRecord.systolic, latestBpRecord.diastolic)?.label}
                     </span>
                   )}
                 </div>
                 <div className="dn-qg-item">
                   <span className="dn-qg-label">LiLA (Lengan Atas)</span>
-                  <strong className="dn-qg-val tabular-nums">{latestVital.lila ? `${latestVital.lila} cm` : '-'}</strong>
-                  {latestVital.lila && (
-                    <span className={`badge badge-${evaluateLila(latestVital.lila)?.color || 'secondary'}`}>
-                      {evaluateLila(latestVital.lila)?.label}
+                  <strong className="dn-qg-val tabular-nums">{latestLilaRecord ? `${latestLilaRecord.lila} cm` : '-'}</strong>
+                  {latestLilaRecord && (
+                    <span className={`badge badge-${evaluateLila(latestLilaRecord.lila)?.color || 'secondary'}`}>
+                      {evaluateLila(latestLilaRecord.lila)?.label}
                     </span>
                   )}
                 </div>
                 <div className="dn-qg-item">
                   <span className="dn-qg-label">Hemoglobin (Hb)</span>
-                  <strong className="dn-qg-val tabular-nums">{latestVital.hemoglobin ? `${latestVital.hemoglobin} g/dL` : '-'}</strong>
-                  {latestVital.hemoglobin && (
-                    <span className={`badge badge-${evaluateHb(latestVital.hemoglobin)?.color || 'secondary'}`}>
-                      {evaluateHb(latestVital.hemoglobin)?.label}
+                  <strong className="dn-qg-val tabular-nums">{latestHbRecord ? `${latestHbRecord.hemoglobin} g/dL` : '-'}</strong>
+                  {latestHbRecord && (
+                    <span className={`badge badge-${evaluateHb(latestHbRecord.hemoglobin)?.color || 'secondary'}`}>
+                      {evaluateHb(latestHbRecord.hemoglobin)?.label}
                     </span>
                   )}
                 </div>
                 <div className="dn-qg-item">
                   <span className="dn-qg-label">Berat Badan</span>
-                  <strong className="dn-qg-val tabular-nums">{latestVital.weight ? `${latestVital.weight} kg` : '-'}</strong>
+                  <strong className="dn-qg-val tabular-nums">{latestWeightRecord ? `${latestWeightRecord.weight} kg` : '-'}</strong>
                   <span className="dn-qg-sub tabular-nums">
-                    {profile?.prePregnancyWeight ? `Awal: ${profile.prePregnancyWeight} kg` : (latestVital.bloodSugar ? `Gula: ${latestVital.bloodSugar} mg/dL` : '')}
+                    {profile?.prePregnancyWeight
+                      ? `Awal: ${profile.prePregnancyWeight} kg`
+                      : (latestBpRecord?.bloodSugar ? `Gula: ${latestBpRecord.bloodSugar} mg/dL` : '')}
                   </span>
                 </div>
               </div>
@@ -798,7 +1048,22 @@ export default function DoctorNotes({ initialTab = null }) {
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
-                  onClick={() => openWhatsAppMessage(profile?.papaWhatsapp, buildVitalAlertMessage({ profile, vital: latestVital, flags: vitalRedFlags }))}
+                  onClick={() =>
+                    openWhatsAppMessage(
+                      profile?.papaWhatsapp,
+                      buildVitalAlertMessage({
+                        profile,
+                        vital: {
+                          week: latestBpRecord?.week || latestHbRecord?.week || latestLilaRecord?.week || latestVital?.week,
+                          systolic: latestBpRecord?.systolic,
+                          diastolic: latestBpRecord?.diastolic,
+                          hemoglobin: latestHbRecord?.hemoglobin,
+                          lila: latestLilaRecord?.lila,
+                        },
+                        flags: vitalRedFlags,
+                      })
+                    )
+                  }
                 >
                   <MessageCircle size={14} aria-hidden="true" />
                   <span>Kirim ke WA Papa</span>
@@ -815,22 +1080,110 @@ export default function DoctorNotes({ initialTab = null }) {
             </section>
           )}
 
-          <div className="dn-action-bar">
+          <div className="dn-action-bar dn-action-bar-split">
             <button
               type="button"
-              className="btn btn-primary btn-full"
-              onClick={() => setShowVitalForm(!showVitalForm)}
+              className="btn btn-primary dn-split-btn"
+              onClick={() => {
+                setShowWeightForm((prev) => !prev);
+                setShowVitalForm(false);
+              }}
+              aria-expanded={showWeightForm}
+            >
+              <Weight size={16} aria-hidden="true" />
+              <span>{showWeightForm ? 'Tutup Catat BB' : 'Catat Berat Badan'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary dn-split-btn"
+              onClick={() => {
+                setShowVitalForm((prev) => !prev);
+                setShowWeightForm(false);
+              }}
               aria-expanded={showVitalForm}
             >
-              <Plus size={16} aria-hidden="true" />
-              <span>{showVitalForm ? 'Tutup Formulir' : 'Catat Berat Badan & Tensi Baru'}</span>
+              <Activity size={16} aria-hidden="true" />
+              <span>{showVitalForm ? 'Tutup Tensi & Lab' : 'Catat Tensi & Lab (Buku KIA)'}</span>
             </button>
           </div>
+
+          {showWeightForm && (
+            <form id="maternal-weight-form" className="dn-form card animate-fade-in-up" onSubmit={handleSaveWeight}>
+              <div className="dn-form-header">
+                <h3>Catat Berat Badan Rutin Mama</h3>
+                <span className="text-xs text-secondary">Terpisah dari input tensi &amp; lab</span>
+              </div>
+
+              <div className="dn-form-grid">
+                <div className="input-group">
+                  <label htmlFor="weight-date">Tanggal Timbang *</label>
+                  <input
+                    id="weight-date"
+                    type="date"
+                    className="input-field"
+                    value={weightForm.date}
+                    onChange={(e) => setWeightForm({ ...weightForm, date: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="input-group">
+                  <label htmlFor="weight-week">Minggu Kehamilan *</label>
+                  <input
+                    id="weight-week"
+                    type="number"
+                    min="1"
+                    max="42"
+                    className="input-field tabular-nums"
+                    value={weightForm.week}
+                    onChange={(e) => setWeightForm({ ...weightForm, week: parseInt(e.target.value, 10) || '' })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="input-group" style={{ marginBottom: '12px' }}>
+                <label htmlFor="vital-weight-input">Berat Badan Saat Ini (kg) *</label>
+                <input
+                  id="vital-weight-input"
+                  type="number"
+                  step="0.1"
+                  min="25"
+                  max="200"
+                  className="input-field tabular-nums"
+                  placeholder="cth: 58.5"
+                  value={weightForm.weight}
+                  onChange={(e) => setWeightForm({ ...weightForm, weight: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="weight-notes">Catatan Singkat (opsional)</label>
+                <input
+                  id="weight-notes"
+                  type="text"
+                  className="input-field"
+                  placeholder="cth: Timbang pagi sebelum makan"
+                  value={weightForm.notes}
+                  onChange={(e) => setWeightForm({ ...weightForm, notes: e.target.value })}
+                />
+              </div>
+
+              <div className="dn-form-footer">
+                <button type="button" className="btn btn-ghost" onClick={() => setShowWeightForm(false)}>
+                  Batal
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Simpan Berat Badan
+                </button>
+              </div>
+            </form>
+          )}
 
           {showVitalForm && (
             <form id="maternal-vital-form" className="dn-form card animate-fade-in-up" onSubmit={handleSaveVital}>
               <div className="dn-form-header">
-                <h3>Pencatatan Kesehatan Ibu (Buku KIA)</h3>
+                <h3>Pencatatan Tensi &amp; Lab Ibu (Buku KIA)</h3>
                 <span className="text-xs text-secondary">Saat kontrol Bidan / Puskesmas / RS</span>
               </div>
 
@@ -864,17 +1217,17 @@ export default function DoctorNotes({ initialTab = null }) {
               <div className="dn-sub-form-section">
                 <div className="dn-sub-form-title">
                   <Activity size={14} color="var(--color-primary)" aria-hidden="true" />
-                  <span>Tekanan Darah &amp; Berat Badan</span>
+                  <span>Tekanan Darah Ibu</span>
                 </div>
 
-                <div className="dn-form-grid-3">
+                <div className="dn-form-grid">
                   <div className="input-group">
                     <label htmlFor="vital-sys">Sistolik (mmHg)</label>
                     <input
                       id="vital-sys"
                       type="number"
                       className="input-field tabular-nums"
-                      placeholder="cth: 110"
+                      placeholder="Normal 90-120"
                       value={vitalForm.systolic}
                       onChange={(e) => setVitalForm({ ...vitalForm, systolic: e.target.value })}
                     />
@@ -885,21 +1238,9 @@ export default function DoctorNotes({ initialTab = null }) {
                       id="vital-dia"
                       type="number"
                       className="input-field tabular-nums"
-                      placeholder="cth: 70"
+                      placeholder="Normal 60-80"
                       value={vitalForm.diastolic}
                       onChange={(e) => setVitalForm({ ...vitalForm, diastolic: e.target.value })}
-                    />
-                  </div>
-                  <div className="input-group">
-                    <label htmlFor="vital-weight-input">Berat Badan (kg)</label>
-                    <input
-                      id="vital-weight-input"
-                      type="number"
-                      step="0.1"
-                      className="input-field tabular-nums"
-                      placeholder="cth: 58.5"
-                      value={vitalForm.weight}
-                      onChange={(e) => setVitalForm({ ...vitalForm, weight: e.target.value })}
                     />
                   </div>
                 </div>
@@ -1013,7 +1354,7 @@ export default function DoctorNotes({ initialTab = null }) {
                   Batal
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  Simpan Catatan Vital
+                  Simpan Tensi &amp; Lab
                 </button>
               </div>
             </form>
@@ -1024,16 +1365,19 @@ export default function DoctorNotes({ initialTab = null }) {
               <div className="dn-empty-card card">
                 <h3>Belum Ada Riwayat Vital Ibu</h3>
                 <p className="text-secondary text-xs">
-                  Catat tensi, berat badan, lingkar lengan (LiLA), dan kadar Hb setiap pemeriksaan kehamilan (ANC).
+                  Catat berat badan terpisah maupun hasil tensi, lingkar lengan (LiLA), dan kadar Hb setiap kontrol ANC.
                 </p>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   style={{ marginTop: '12px' }}
-                  onClick={() => setShowVitalForm(true)}
+                  onClick={() => {
+                    setShowWeightForm(true);
+                    setShowVitalForm(false);
+                  }}
                 >
                   <Plus size={14} aria-hidden="true" />
-                  <span>Catat Vitals Pertama</span>
+                  <span>Catat Berat Badan Pertama</span>
                 </button>
               </div>
             ) : (
@@ -1042,6 +1386,7 @@ export default function DoctorNotes({ initialTab = null }) {
                 const lilaEval = evaluateLila(v.lila);
                 const hbEval = evaluateHb(v.hemoglobin);
                 const hasAlert = bpEval?.status === 'danger' || bpEval?.status === 'critical' || lilaEval?.status === 'danger' || hbEval?.status === 'danger' || hbEval?.status === 'critical';
+                const isWeightOnly = Boolean(v.weight) && !v.systolic && !v.lila && !v.hemoglobin && !v.bloodSugar;
 
                 return (
                   <article key={v.id} className="dn-record-card card animate-fade-in-up">
@@ -1052,6 +1397,9 @@ export default function DoctorNotes({ initialTab = null }) {
                           <Calendar size={13} aria-hidden="true" />
                           <span>{formatDateID(v.date)}</span>
                         </span>
+                        {isWeightOnly && (
+                          <span className="badge badge-secondary">Timbang BB</span>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -1342,6 +1690,32 @@ export default function DoctorNotes({ initialTab = null }) {
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {lightboxImage && (
+        <div
+          className="dn-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau foto USG ${lightboxImage.label}`}
+          onClick={() => setLightboxImage(null)}
+        >
+          <button
+            type="button"
+            className="dn-lightbox-close"
+            onClick={() => setLightboxImage(null)}
+            aria-label="Tutup foto USG"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+          <img
+            src={lightboxImage.url}
+            alt={`Foto USG ${lightboxImage.label}`}
+            className="dn-lightbox-img"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <span className="dn-lightbox-caption">{lightboxImage.label}</span>
         </div>
       )}
     </div>

@@ -151,3 +151,76 @@ alter table public.profiles add column if not exists height_cm numeric(5,1);
 alter table public.profiles add column if not exists pre_pregnancy_weight numeric(5,1);
 alter table public.profiles add column if not exists papa_whatsapp text;
 alter table public.profiles add column if not exists p4k_data jsonb default '{}'::jsonb;
+alter table public.profiles add column if not exists clinical_context jsonb default '{}'::jsonb;
+
+-- ====================================================================
+-- 7. Tambahan Kolom Biometri Lanjutan & Foto WebP USG Janin
+-- ====================================================================
+alter table public.usg_records add column if not exists image_path text;
+alter table public.usg_records add column if not exists ga_usg_weeks integer;
+alter table public.usg_records add column if not exists ga_usg_days integer;
+alter table public.usg_records add column if not exists edd_usg date;
+alter table public.usg_records add column if not exists presentation text;
+alter table public.usg_records add column if not exists placenta_grade text;
+alter table public.usg_records add column if not exists ai_summary text;
+
+-- ====================================================================
+-- 8. Bucket Storage Privat untuk Foto USG Terkompresi (WebP)
+-- ====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('usg-scans', 'usg-scans', false, 2097152, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "usg_scans_select" on storage.objects;
+create policy "usg_scans_select" on storage.objects
+  for select to authenticated, anon
+  using (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );
+
+drop policy if exists "usg_scans_insert" on storage.objects;
+create policy "usg_scans_insert" on storage.objects
+  for insert to authenticated, anon
+  with check (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );
+
+drop policy if exists "usg_scans_update" on storage.objects;
+create policy "usg_scans_update" on storage.objects
+  for update to authenticated, anon
+  using (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  )
+  with check (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );
+
+drop policy if exists "usg_scans_delete" on storage.objects;
+create policy "usg_scans_delete" on storage.objects
+  for delete to authenticated, anon
+  using (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );

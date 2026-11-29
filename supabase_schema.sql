@@ -19,6 +19,7 @@ create table if not exists public.profiles (
   doctor_name text,
   papa_whatsapp text,
   p4k_data jsonb default '{}'::jsonb,
+  clinical_context jsonb default '{}'::jsonb,
   height_cm numeric(5,1),
   pre_pregnancy_weight numeric(5,1),
   created_at timestamptz default now(),
@@ -144,7 +145,14 @@ create table if not exists public.usg_records (
   djj integer,               -- Denyut Jantung Janin / FHR (bpm)
   afi numeric(5,2),          -- Amniotic Fluid Index (cm)
   placenta text,             -- Letak & Maturitas Plasenta
+  placenta_grade text,       -- Grade Maturitas Plasenta (0-III)
+  presentation text,         -- Presentasi / Posisi Janin
   gender text,               -- Jenis Kelamin
+  ga_usg_weeks integer,      -- Usia Kehamilan versi USG (minggu)
+  ga_usg_days integer,       -- Sisa hari GA USG (0-6)
+  edd_usg date,              -- HPL versi USG
+  image_path text,           -- Path gambar WebP di bucket usg-scans
+  ai_summary text,           -- Ringkasan interpretasi AI (opsional)
   notes text,                -- Catatan Tambahan Dokter
   created_at timestamptz default now()
 );
@@ -283,3 +291,64 @@ create policy "Scoped access on maternal_vitals" on public.maternal_vitals
   for all to authenticated, anon
   using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
   with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));
+
+-- ====================================================================
+-- Private Storage Bucket & RLS for Compressed USG Scans (WebP)
+-- ====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('usg-scans', 'usg-scans', false, 2097152, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "usg_scans_select" on storage.objects;
+create policy "usg_scans_select" on storage.objects
+  for select to authenticated, anon
+  using (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );
+
+drop policy if exists "usg_scans_insert" on storage.objects;
+create policy "usg_scans_insert" on storage.objects
+  for insert to authenticated, anon
+  with check (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );
+
+drop policy if exists "usg_scans_update" on storage.objects;
+create policy "usg_scans_update" on storage.objects
+  for update to authenticated, anon
+  using (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  )
+  with check (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );
+
+drop policy if exists "usg_scans_delete" on storage.objects;
+create policy "usg_scans_delete" on storage.objects
+  for delete to authenticated, anon
+  using (
+    bucket_id = 'usg-scans'
+    and (
+      ((select auth.uid()) is not null and (storage.foldername(name))[1] = (select auth.uid())::text)
+      or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
+    )
+  );

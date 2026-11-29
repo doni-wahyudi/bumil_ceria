@@ -7,7 +7,7 @@ import './FetalGrowthChart.css';
  * Interactive Fetal Estimated Weight (TBJ / EFW) Percentile Corridor Chart (Weeks 12-40)
  * Plots clinical P10-P90 envelope + P50 median curve against logged USG measurements.
  */
-export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, onOpenAddUsg }) {
+export default function FetalGrowthChart({ usgRecords = [], projectionPoints = [], currentWeek = 20, onOpenAddUsg }) {
   const [selectedPoint, setSelectedPoint] = useState(null);
 
   const efwRecords = useMemo(() => {
@@ -33,7 +33,8 @@ export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, on
   }, []);
 
   const maxRecorded = efwRecords.reduce((m, r) => Math.max(m, r.efw), 0);
-  const maxY = Math.max(4200, Math.ceil((maxRecorded + 300) / 500) * 500);
+  const maxProjected = projectionPoints.reduce((m, r) => Math.max(m, r.efw || 0), 0);
+  const maxY = Math.max(4200, Math.ceil((Math.max(maxRecorded, maxProjected) + 300) / 500) * 500);
   const minWeek = 12;
   const maxWeek = 40;
 
@@ -76,6 +77,13 @@ export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, on
     return efwRecords.map((p) => `${scaleX(p.week).toFixed(1)},${scaleY(p.efw).toFixed(1)}`).join(' ');
   }, [efwRecords, maxY, chartW, chartH]);
 
+  const projectionLine = useMemo(() => {
+    if (!projectionPoints || projectionPoints.length < 2) return '';
+    const scaleX = (wk) => padL + ((Math.max(minWeek, Math.min(maxWeek, wk)) - minWeek) / (maxWeek - minWeek)) * chartW;
+    const scaleY = (g) => padT + chartH - (Math.max(0, Math.min(maxY, g)) / maxY) * chartH;
+    return projectionPoints.map((p) => `${scaleX(p.week).toFixed(1)},${scaleY(p.efw).toFixed(1)}`).join(' ');
+  }, [projectionPoints, maxY, chartW, chartH]);
+
   const latestPoint = efwRecords.length > 0 ? efwRecords[efwRecords.length - 1] : null;
   const activePoint = selectedPoint || latestPoint;
 
@@ -117,7 +125,7 @@ export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, on
           </div>
           <div>
             <h2 className="fgc-title">Kurva Taksiran Berat Janin (TBJ)</h2>
-            <span className="fgc-subtitle">Standar persentil P10–P90 (Minggu 12–40)</span>
+            <span className="fgc-subtitle">Standar persentil P10-P90 (Minggu 12-40)</span>
           </div>
         </div>
         {activeEval && (
@@ -192,6 +200,11 @@ export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, on
                 <polyline points={recordedLine} fill="none" className="fgc-recorded-line" />
               )}
 
+              {/* Conditional Projection Trajectory to Week 40 */}
+              {projectionLine && (
+                <polyline points={projectionLine} fill="none" className="fgc-projection-line" />
+              )}
+
               {efwRecords.map((pt) => {
                 const cx = toX(pt.week);
                 const cy = toY(pt.efw);
@@ -223,7 +236,7 @@ export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, on
           <div className="fgc-legend">
             <span className="fgc-legend-item">
               <span className="fgc-swatch fgc-swatch--corridor" aria-hidden="true" />
-              Rentang Normal (P10–P90)
+              Rentang Normal (P10-P90)
             </span>
             <span className="fgc-legend-item">
               <span className="fgc-swatch fgc-swatch--p50" aria-hidden="true" />
@@ -233,6 +246,12 @@ export default function FetalGrowthChart({ usgRecords = [], currentWeek = 20, on
               <span className="fgc-swatch fgc-swatch--recorded" aria-hidden="true" />
               Hasil USG Mama
             </span>
+            {projectionLine && (
+              <span className="fgc-legend-item">
+                <span className="fgc-swatch fgc-swatch--projection" aria-hidden="true" />
+                Proyeksi (Mg 40)
+              </span>
+            )}
           </div>
 
           {activePoint && activeEval && (
