@@ -3,6 +3,9 @@ import {
   getHospitalBagItems,
   getDoctorVisits,
   getDoctorQuestions,
+  getTTDStats,
+  getUSGRecords,
+  getMaternalVitals,
   STORAGE_KEYS,
 } from './storage';
 import { formatDateID, calculateDueDate, getCurrentWeek, getTrimester } from './pregnancyCalc';
@@ -11,16 +14,24 @@ import { formatDateID, calculateDueDate, getCurrentWeek, getTrimester } from './
  * Generate a printable HTML medical summary document and open the browser print dialog.
  */
 export async function printMedicalSummary() {
-  const profile = await getProfile();
-  const visits = await getDoctorVisits();
-  const bagItems = await getHospitalBagItems();
-  const questions = await getDoctorQuestions();
+  const [profile, visits, bagItems, questions, ttdStats, usgRecords, vitals] = await Promise.all([
+    getProfile(),
+    getDoctorVisits(),
+    getHospitalBagItems(),
+    getDoctorQuestions(),
+    getTTDStats(),
+    getUSGRecords(),
+    getMaternalVitals(),
+  ]);
 
   if (!profile) return;
 
   const currentWeek = profile.hpht ? getCurrentWeek(profile.hpht) : '-';
   const dueDate = profile.hpht ? calculateDueDate(profile.hpht) : '-';
   const trimester = profile.hpht ? getTrimester(currentWeek) : null;
+  const p4k = profile.p4k || {};
+  const latestUsg = usgRecords[0] || null;
+  const latestVital = vitals[0] || null;
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
@@ -171,9 +182,47 @@ export async function printMedicalSummary() {
           <div class="row"><span>Hari Perkiraan Lahir (HPL):</span> <strong style="color: #D88EAA; font-size: 14px;">${formatDateID(dueDate)}</strong></div>
           <div class="row"><span>Usia Kehamilan Saat Ini:</span> <strong>Minggu ke-${currentWeek}</strong></div>
           <div class="row"><span>Trimester:</span> <strong>${trimester?.label || '-'}</strong></div>
+          <div class="row"><span>Konsumsi TTD (Buku KIA):</span> <strong>${ttdStats.count} / ${ttdStats.target} tablet</strong></div>
           <div class="row"><span>Barang Tas Bersalin Siap:</span> <strong>${bagItems.length} item dipacking</strong></div>
         </div>
       </div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <h3>Kartu P4K &amp; Rencana Persalinan (Buku KIA)</h3>
+        <div class="grid" style="margin-bottom: 0; gap: 12px;">
+          <div>
+            <div class="row"><span>Gol. Darah / Rhesus:</span> <strong>${p4k.bloodType ? `${p4k.bloodType} ${p4k.rhesus || ''}`.trim() : 'Belum diisi'}</strong></div>
+            <div class="row"><span>Calon Pendonor 1:</span> <strong>${p4k.donor1Name ? `${p4k.donor1Name} (${p4k.donor1Phone || '-'})` : 'Belum diisi'}</strong></div>
+            <div class="row"><span>Calon Pendonor 2:</span> <strong>${p4k.donor2Name ? `${p4k.donor2Name} (${p4k.donor2Phone || '-'})` : 'Belum diisi'}</strong></div>
+          </div>
+          <div>
+            <div class="row"><span>Transportasi Siaga:</span> <strong>${p4k.transport || 'Belum diisi'}</strong></div>
+            <div class="row"><span>RS / Faskes Cadangan:</span> <strong>${p4k.backupHospital || 'Belum diisi'}</strong></div>
+            <div class="row"><span>Pendamping &amp; Preferensi:</span> <strong>${p4k.companion || profile.papaName || '-'} (IMD: ${p4k.imdPreference !== false ? 'Ya' : 'Tidak'}, Rawat Gabung: ${p4k.roomingInPreference !== false ? 'Ya' : 'Tidak'})</strong></div>
+          </div>
+        </div>
+      </div>
+
+      ${(latestUsg || latestVital) ? `
+      <div class="grid">
+        <div class="card">
+          <h3>Biometri USG Terakhir</h3>
+          ${latestUsg ? `
+            <div class="row"><span>Tanggal / Usia:</span> <strong>${formatDateID(latestUsg.date)} (Mg ${latestUsg.week})</strong></div>
+            <div class="row"><span>Taksiran Berat (TBJ) &amp; DJJ:</span> <strong>${latestUsg.efw ? `${latestUsg.efw} g` : '-'} / ${latestUsg.djj ? `${latestUsg.djj} bpm` : '-'}</strong></div>
+            <div class="row"><span>AFI &amp; Plasenta:</span> <strong>${latestUsg.afi ? `${latestUsg.afi} cm` : '-'} / ${latestUsg.placenta || '-'}</strong></div>
+          ` : '<p style="color:#888;margin:0;">Belum ada catatan USG.</p>'}
+        </div>
+        <div class="card">
+          <h3>Tanda Vital Ibu Terakhir</h3>
+          ${latestVital ? `
+            <div class="row"><span>Tanggal / Usia:</span> <strong>${formatDateID(latestVital.date)} (Mg ${latestVital.week})</strong></div>
+            <div class="row"><span>Tensi &amp; Berat Badan:</span> <strong>${latestVital.systolic ? `${latestVital.systolic}/${latestVital.diastolic} mmHg` : '-'} / ${latestVital.weight ? `${latestVital.weight} kg` : '-'}</strong></div>
+            <div class="row"><span>Hb &amp; LiLA:</span> <strong>${latestVital.hemoglobin ? `${latestVital.hemoglobin} g/dL` : '-'} / ${latestVital.lila ? `${latestVital.lila} cm` : '-'}</strong></div>
+          ` : '<p style="color:#888;margin:0;">Belum ada catatan vital ibu.</p>'}
+        </div>
+      </div>
+      ` : ''}
 
       <div style="margin-bottom: 20px;">
         <h3 style="color: #5A8E92; margin-bottom: 6px;">Riwayat Pemeriksaan & Kontrol Dokter</h3>

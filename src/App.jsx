@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './index.css';
 import { isOnboardingDone, getProfile } from './utils/storage';
@@ -7,24 +7,25 @@ import { getCurrentWeek, getCurrentDay, getTrimester, getDaysRemaining, getProgr
 import Auth from './pages/Auth';
 import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
-import Timeline from './pages/Timeline';
-import Checklist from './pages/Checklist';
-import Profile from './pages/Profile';
-import HospitalBag from './pages/HospitalBag';
-import DoctorNotes from './pages/DoctorNotes';
-import NutritionGuide from './pages/NutritionGuide';
-import PregnancyCalc from './pages/PregnancyCalc';
-import HospitalDirectory from './pages/HospitalDirectory';
-import LaborTools from './pages/LaborTools';
-import CostSimulator from './pages/CostSimulator';
 import BottomNav from './components/BottomNav';
 import DesktopCompanionSidebar from './components/DesktopCompanionSidebar';
-import AudioRelaxationModal from './components/AudioRelaxationModal';
 import AudioMiniPlayer from './components/AudioMiniPlayer';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import { audioSynth } from './utils/audioSynth';
 
 import { AppContext } from './context/AppContext';
+
+const Timeline = lazy(() => import('./pages/Timeline'));
+const Checklist = lazy(() => import('./pages/Checklist'));
+const Profile = lazy(() => import('./pages/Profile'));
+const HospitalBag = lazy(() => import('./pages/HospitalBag'));
+const DoctorNotes = lazy(() => import('./pages/DoctorNotes'));
+const NutritionGuide = lazy(() => import('./pages/NutritionGuide'));
+const PregnancyCalc = lazy(() => import('./pages/PregnancyCalc'));
+const HospitalDirectory = lazy(() => import('./pages/HospitalDirectory'));
+const LaborTools = lazy(() => import('./pages/LaborTools'));
+const CostSimulator = lazy(() => import('./pages/CostSimulator'));
+const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 
 const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
 
@@ -70,25 +71,43 @@ function AuthenticatedAppLayout({
 
       <div className={`app-container ${!isMainRoute ? 'app-container--subpage' : ''}`}>
         <main id="main-content" className="app-main">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/timeline" element={<Timeline />} />
-            <Route path="/checklist" element={<Checklist />} />
-            <Route path="/profile" element={<Profile />} />
-            {/* Phase 2 Enhanced Feature Routes */}
-            <Route path="/hospital-bag" element={<HospitalBag />} />
-            <Route path="/doctor-notes" element={<DoctorNotes />} />
-            <Route path="/usg-tracker" element={<DoctorNotes initialTab="usg" />} />
-            <Route path="/maternal-vitals" element={<DoctorNotes initialTab="mother" />} />
-            <Route path="/nutrition" element={<NutritionGuide />} />
-            <Route path="/calculator" element={<PregnancyCalc />} />
-            {/* Phase 3 Hospital Directory Route */}
-            <Route path="/hospitals" element={<HospitalDirectory />} />
-            {/* Phase 4 Kick Counter, Contraction Timer & Cost Simulator */}
-            <Route path="/labor-tools" element={<LaborTools />} />
-            <Route path="/cost-simulator" element={<CostSimulator />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense
+            fallback={
+              <div
+                className="app-route-loading"
+                role="status"
+                aria-live="polite"
+                style={{
+                  padding: '24px',
+                  textAlign: 'center',
+                  color: 'var(--color-text-secondary)',
+                  fontSize: 'var(--text-sm)',
+                }}
+              >
+                Memuat halaman...
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/timeline" element={<Timeline />} />
+              <Route path="/checklist" element={<Checklist />} />
+              <Route path="/profile" element={<Profile />} />
+              {/* Phase 2 Enhanced Feature Routes */}
+              <Route path="/hospital-bag" element={<HospitalBag />} />
+              <Route path="/doctor-notes" element={<DoctorNotes />} />
+              <Route path="/usg-tracker" element={<DoctorNotes initialTab="usg" />} />
+              <Route path="/maternal-vitals" element={<DoctorNotes initialTab="mother" />} />
+              <Route path="/nutrition" element={<NutritionGuide />} />
+              <Route path="/calculator" element={<PregnancyCalc />} />
+              {/* Phase 3 Hospital Directory Route */}
+              <Route path="/hospitals" element={<HospitalDirectory />} />
+              {/* Phase 4 Kick Counter, Contraction Timer & Cost Simulator */}
+              <Route path="/labor-tools" element={<LaborTools />} />
+              <Route path="/cost-simulator" element={<CostSimulator />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </main>
 
         {/* Bottom Navigation is displayed exclusively on main tabs */}
@@ -111,14 +130,18 @@ function AuthenticatedAppLayout({
         />
       </div>
 
-      <AudioRelaxationModal
-        isOpen={showAudioModal}
-        onClose={() => setShowAudioModal(false)}
-        activeSound={activeSound}
-        setActiveSound={setActiveSound}
-        isPlaying={isPlayingAudio}
-        setIsPlaying={handleSetModalPlaying}
-      />
+      {showAudioModal && (
+        <Suspense fallback={null}>
+          <AudioRelaxationModal
+            isOpen={showAudioModal}
+            onClose={() => setShowAudioModal(false)}
+            activeSound={activeSound}
+            setActiveSound={setActiveSound}
+            isPlaying={isPlayingAudio}
+            setIsPlaying={handleSetModalPlaying}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

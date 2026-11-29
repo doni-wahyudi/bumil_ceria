@@ -134,6 +134,16 @@
   margin-top: 2px;
 }
 
+.hb-share-row {
+  margin-top: var(--space-3);
+}
+
+.hb-wa-btn {
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+}
+
 /* Category Tabs */
 .hb-tabs {
   display: grid;

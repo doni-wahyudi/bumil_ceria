@@ -15,7 +15,9 @@ import {
   Flame,
   Clock,
   Activity,
+  MessageCircle,
 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import {
   getKickSessions,
   saveKickSession,
@@ -25,10 +27,16 @@ import {
   clearContractionRecords,
 } from '../utils/storage';
 import { formatDateID } from '../utils/pregnancyCalc';
+import {
+  openWhatsAppMessage,
+  buildContractionAlertMessage,
+  buildKickSummaryMessage,
+} from '../utils/whatsappShare';
 import './LaborTools.css';
 
 function LaborTools() {
   const navigate = useNavigate();
+  const { profile } = useApp();
   const [activeTab, setActiveTab] = useState('kick'); // 'kick' | 'contraction'
 
   // Kick Counter State
@@ -296,6 +304,24 @@ function LaborTools() {
                     <RotateCcw size={15} aria-hidden="true" />
                     <span>Reset</span>
                   </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary lt-wa-btn"
+                    onClick={() =>
+                      openWhatsAppMessage(
+                        profile?.papaWhatsapp,
+                        buildKickSummaryMessage({
+                          profile,
+                          kicks,
+                          durationFormatted: formatTime(kickElapsedSeconds),
+                          isTargetReached: kicks >= 10,
+                        })
+                      )
+                    }
+                  >
+                    <MessageCircle size={15} aria-hidden="true" />
+                    <span>Bagikan ke WA Papa</span>
+                  </button>
                   <button type="button" className="btn btn-primary" onClick={handleSaveKickSession}>
                     Simpan Sesi Ini
                   </button>
@@ -364,14 +390,29 @@ function LaborTools() {
                   <p>Kontraksi teratur tiap ~5 menit berdurasi ~1 menit. Segera hubungi atau berangkat ke rumah sakit.</p>
                 </div>
               </div>
-              <button
-                type="button"
-                className="btn lt-511-call-btn"
-                onClick={() => navigate('/hospitals')}
-              >
-                <Phone size={16} aria-hidden="true" />
-                <span>Buka Direktori Faskes &amp; Telepon IGD</span>
-              </button>
+              <div className="lt-511-actions">
+                <button
+                  type="button"
+                  className="btn lt-511-call-btn"
+                  onClick={() => navigate('/hospitals')}
+                >
+                  <Phone size={16} aria-hidden="true" />
+                  <span>Buka Direktori Faskes &amp; Telepon IGD</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn lt-511-wa-btn"
+                  onClick={() =>
+                    openWhatsAppMessage(
+                      profile?.papaWhatsapp,
+                      buildContractionAlertMessage({ profile, contractions, is511 })
+                    )
+                  }
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  <span>Kirim Update ke WA Papa</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="lt-info-box card">
@@ -441,13 +482,28 @@ function LaborTools() {
             <div className="lt-history-header-row">
               <h2 className="lt-history-title tabular-nums">Riwayat Kontraksi Sesi Ini ({contractions.length})</h2>
               {contractions.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={handleClearContractions}
-                >
-                  Hapus Sesi
-                </button>
+                <div className="lt-history-header-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm lt-wa-btn"
+                    onClick={() =>
+                      openWhatsAppMessage(
+                        profile?.papaWhatsapp,
+                        buildContractionAlertMessage({ profile, contractions, is511 })
+                      )
+                    }
+                  >
+                    <MessageCircle size={14} aria-hidden="true" />
+                    <span>Kirim Update ke WA Papa</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={handleClearContractions}
+                  >
+                    Hapus Sesi
+                  </button>
+                </div>
               )}
             </div>
 

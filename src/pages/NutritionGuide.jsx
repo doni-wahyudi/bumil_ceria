@@ -20,7 +20,7 @@ import {
   MEDICAL_RESTRICTIONS,
   MYTHS_AND_FACTS,
 } from '../data/nutritionData';
-import { getDailyLog, updateDailyLog } from '../utils/storage';
+import { getDailyLog, updateDailyLog, getTTDStats } from '../utils/storage';
 import './NutritionGuide.css';
 
 const PORTION_TEXT_COLORS = [
@@ -38,12 +38,17 @@ function NutritionGuide() {
   const todayStr = new Date().toISOString().split('T')[0];
   const [dailyWater, setDailyWater] = useState(0);
   const [tookVitamin, setTookVitamin] = useState(false);
+  const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
 
   useEffect(() => {
     async function loadDaily() {
-      const data = await getDailyLog(todayStr);
+      const [data, ttd] = await Promise.all([
+        getDailyLog(todayStr),
+        getTTDStats(),
+      ]);
       setDailyWater(data.waterGlasses || 0);
       setTookVitamin(!!data.tookVitamin);
+      setTtdStats(ttd);
     }
     loadDaily();
   }, [todayStr]);
@@ -58,6 +63,8 @@ function NutritionGuide() {
     const newVal = !tookVitamin;
     setTookVitamin(newVal);
     await updateDailyLog(todayStr, { tookVitamin: newVal });
+    const nextTtd = await getTTDStats();
+    setTtdStats(nextTtd);
   };
 
   const toggleMyth = (id) => {
@@ -151,6 +158,27 @@ function NutritionGuide() {
               {tookVitamin && <Check size={14} strokeWidth={3} />}
             </span>
           </button>
+        </div>
+
+        {/* Buku KIA 90-Tablet TTD Milestone */}
+        <div className="ng-ttd-milestone">
+          <div className="ng-ttd-header">
+            <span className="ng-ttd-title">Target Buku KIA: 90 Tablet Tambah Darah (TTD)</span>
+            <strong className="ng-ttd-count tabular-nums">{ttdStats.count} / 90 hari</strong>
+          </div>
+          <div
+            className="ng-water-bar"
+            role="progressbar"
+            aria-valuenow={ttdStats.count}
+            aria-valuemin={0}
+            aria-valuemax={90}
+            aria-label="Progres kumulatif 90 tablet tambah darah"
+          >
+            <div className="ng-ttd-fill" style={{ width: `${Math.max(ttdStats.count > 0 ? 3 : 0, ttdStats.pct)}%` }} />
+          </div>
+          <p className="ng-ttd-tip">
+            Konsumsi TTD dengan air putih atau sumber vitamin C, dan beri jeda minimal 2 jam dari teh, kopi, atau susu/kalsium agar penyerapan zat besi optimal.
+          </p>
         </div>
       </section>
 

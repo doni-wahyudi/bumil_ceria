@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   PhoneCall,
   Search,
+  MessageCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -37,7 +38,9 @@ import {
   deleteMaternalVital,
   updateProfile,
 } from '../utils/storage';
+import { openWhatsAppMessage, buildVitalAlertMessage } from '../utils/whatsappShare';
 import WeightGainChart from '../components/WeightGainChart';
+import FetalGrowthChart from '../components/FetalGrowthChart';
 import { formatDateID } from '../utils/pregnancyCalc';
 import {
   USG_INDICATORS,
@@ -182,6 +185,49 @@ export default function DoctorNotes({ initialTab = null }) {
   const latestUSG = usgRecords[0] || null;
   const latestVital = maternalVitals[0] || null;
 
+  const [flagQuestionAdded, setFlagQuestionAdded] = useState(false);
+
+  const vitalRedFlags = useMemo(() => {
+    if (!latestVital) return [];
+    const flags = [];
+    const sys = parseFloat(latestVital.systolic);
+    const dia = parseFloat(latestVital.diastolic);
+    const hb = parseFloat(latestVital.hemoglobin);
+    const lila = parseFloat(latestVital.lila);
+
+    if ((!Number.isNaN(sys) && sys >= 140) || (!Number.isNaN(dia) && dia >= 90)) {
+      flags.push({
+        id: 'bp',
+        title: `Tekanan Darah Tinggi (${latestVital.systolic}/${latestVital.diastolic} mmHg)`,
+        summary: 'Waspada gejala preeklamsia: pusing berat, pandangan kabur, nyeri ulu hati, atau bengkak mendadak di wajah/tangan.',
+      });
+    }
+    if (!Number.isNaN(hb) && hb < 11.0) {
+      flags.push({
+        id: 'hb',
+        title: `Hemoglobin Rendah (${latestVital.hemoglobin} g/dL)`,
+        summary: 'Indikasi anemia kehamilan (standar KIA >= 11,0 g/dL). Evaluasi dosis Tablet Tambah Darah (TTD) & nutrisi kaya zat besi.',
+      });
+    }
+    if (!Number.isNaN(lila) && lila < 23.5) {
+      flags.push({
+        id: 'lila',
+        title: `LiLA Di Bawah Standar (${latestVital.lila} cm)`,
+        summary: 'Indikasi Kurang Energi Kronis (standar KIA >= 23,5 cm). Tingkatkan asupan kalori padat gizi & protein.',
+      });
+    }
+    return flags;
+  }, [latestVital]);
+
+  const handleAddFlagQuestion = async () => {
+    if (vitalRedFlags.length === 0 || flagQuestionAdded) return;
+    const summaryText = vitalRedFlags.map((f) => f.title).join('; ');
+    const questionText = `Pada pemeriksaan Mg ${latestVital?.week || '-'} tercatat ${summaryText}. Apa langkah penanganan atau pemeriksaan lanjutan yang perlu dilakukan?`;
+    const added = await addDoctorQuestion(questionText);
+    setQuestions((prev) => [added, ...prev]);
+    setFlagQuestionAdded(true);
+  };
+
   const liveBpEval = evaluateBloodPressure(vitalForm.systolic, vitalForm.diastolic);
   const liveLilaEval = evaluateLila(vitalForm.lila);
   const liveHbEval = evaluateHb(vitalForm.hemoglobin);
@@ -261,6 +307,12 @@ export default function DoctorNotes({ initialTab = null }) {
       {/* TAB 1: USG JANIN */}
       {activeTab === 'usg' && (
         <div className="dn-section animate-fade-in-up" style={{ animationDelay: '80ms' }}>
+          <FetalGrowthChart
+            usgRecords={usgRecords}
+            currentWeek={pregnancyData?.currentWeek || 12}
+            onOpenAddUsg={() => setShowUsgForm(true)}
+          />
+
           {latestUSG && (
             <section className="dn-quick-glance card" aria-label="Ringkasan hasil USG terakhir">
               <div className="dn-qg-header">
@@ -716,6 +768,49 @@ export default function DoctorNotes({ initialTab = null }) {
                     {profile?.prePregnancyWeight ? `Awal: ${profile.prePregnancyWeight} kg` : (latestVital.bloodSugar ? `Gula: ${latestVital.bloodSugar} mg/dL` : '')}
                   </span>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {vitalRedFlags.length > 0 && (
+            <section className="dn-redflag-callout card animate-scale-in" role="status" aria-label="Tindak lanjut klinis tanda vital">
+              <div className="dn-redflag-head">
+                <AlertTriangle size={18} color="var(--color-danger)" aria-hidden="true" />
+                <h3>Tindak Lanjut Klinis Diperlukan</h3>
+              </div>
+              <ul className="dn-redflag-list">
+                {vitalRedFlags.map((flag) => (
+                  <li key={flag.id}>
+                    <strong>{flag.title}:</strong> {flag.summary}
+                  </li>
+                ))}
+              </ul>
+              <div className="dn-redflag-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleAddFlagQuestion}
+                  disabled={flagQuestionAdded}
+                >
+                  <HelpCircle size={14} aria-hidden="true" />
+                  <span>{flagQuestionAdded ? 'Sudah Ditambahkan ke Tanya Dokter' : 'Tambahkan ke Tanya Dokter'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => openWhatsAppMessage(profile?.papaWhatsapp, buildVitalAlertMessage({ profile, vital: latestVital, flags: vitalRedFlags }))}
+                >
+                  <MessageCircle size={14} aria-hidden="true" />
+                  <span>Kirim ke WA Papa</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => navigate('/hospitals')}
+                >
+                  <PhoneCall size={14} aria-hidden="true" />
+                  <span>Buka IGD / Faskes</span>
+                </button>
               </div>
             </section>
           )}

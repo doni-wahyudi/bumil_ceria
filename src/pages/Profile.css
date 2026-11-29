@@ -239,6 +239,24 @@
   color: var(--color-primary-dark);
 }
 
+.profile-p4k-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 400px) {
+  .profile-p4k-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.profile-p4k-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* Supabase Cloud Card */
 .profile-cloud-card {
   padding: var(--space-4);

@@ -13,9 +13,20 @@ import {
   Coins,
   Headphones,
   Lightbulb,
+  Droplets,
+  Pill,
+  Plus,
+  Check,
+  Footprints,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getCompletedItems, toggleChecklistItem } from '../utils/storage';
+import {
+  getCompletedItems,
+  toggleChecklistItem,
+  getDailyLog,
+  updateDailyLog,
+  getTTDStats,
+} from '../utils/storage';
 import { formatDateID } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
 import { getNextUSG } from '../data/usgSchedule';
@@ -29,12 +40,41 @@ function Home() {
   const { profile, role, pregnancyData, openAudioModal } = useApp();
   const navigate = useNavigate();
   const [completedItems, setCompletedItems] = useState([]);
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [dailyWater, setDailyWater] = useState(0);
+  const [tookVitamin, setTookVitamin] = useState(false);
+  const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
   const weekData = pregnancyData ? getWeekData(pregnancyData.currentWeek) : null;
   const nextUSG = pregnancyData ? getNextUSG(pregnancyData.currentWeek) : null;
 
   useEffect(() => {
-    getCompletedItems().then(setCompletedItems);
-  }, []);
+    async function loadHomeData() {
+      const [items, daily, ttd] = await Promise.all([
+        getCompletedItems(),
+        getDailyLog(todayStr),
+        getTTDStats(),
+      ]);
+      setCompletedItems(items);
+      setDailyWater(daily.waterGlasses || 0);
+      setTookVitamin(!!daily.tookVitamin);
+      setTtdStats(ttd);
+    }
+    loadHomeData();
+  }, [todayStr]);
+
+  const handleQuickAddWater = async () => {
+    const nextVal = Math.min(12, dailyWater + 1);
+    setDailyWater(nextVal);
+    await updateDailyLog(todayStr, { waterGlasses: nextVal });
+  };
+
+  const handleQuickToggleVitamin = async () => {
+    const nextVal = !tookVitamin;
+    setTookVitamin(nextVal);
+    await updateDailyLog(todayStr, { tookVitamin: nextVal });
+    const nextTtd = await getTTDStats();
+    setTtdStats(nextTtd);
+  };
 
   const handleToggle = async (id) => {
     await toggleChecklistItem(id);
@@ -87,6 +127,61 @@ function Home() {
           <p className="home-progress__dev">
             {weekData.babyDevelopment}
           </p>
+        )}
+      </section>
+
+      {/* Inline Daily Mama Check-In Strip */}
+      <section className="home-daily-bar card animate-fade-in-up" style={{ animationDelay: '50ms' }} aria-label="Target harian Mama">
+        <div className="home-daily-item">
+          <div className="home-daily-info">
+            <span className="home-daily-label">
+              <Droplets size={14} color="var(--color-secondary-dark)" aria-hidden="true" />
+              <span>Minum Air</span>
+            </span>
+            <strong className="home-daily-val tabular-nums">{dailyWater} / 8 gelas</strong>
+          </div>
+          <button
+            type="button"
+            className="home-daily-action-btn"
+            onClick={handleQuickAddWater}
+            disabled={dailyWater >= 12}
+            aria-label="Tambah 1 gelas air hari ini"
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>1 Gelas</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className={`home-daily-vitamin-btn ${tookVitamin ? 'home-daily-vitamin-btn--done' : ''}`}
+          onClick={handleQuickToggleVitamin}
+          aria-pressed={tookVitamin}
+        >
+          <div className="home-daily-info">
+            <span className="home-daily-label">
+              <Pill size={14} color={tookVitamin ? 'var(--color-secondary-dark)' : 'var(--color-primary)'} aria-hidden="true" />
+              <span>TTD / Vitamin</span>
+            </span>
+            <strong className="home-daily-val tabular-nums">
+              {tookVitamin ? 'Sudah hari ini' : 'Belum diminum'} · {ttdStats.count}/90
+            </strong>
+          </div>
+          <span className={`home-daily-check ${tookVitamin ? 'home-daily-check--done' : ''}`} aria-hidden="true">
+            {tookVitamin && <Check size={14} strokeWidth={3} />}
+          </span>
+        </button>
+
+        {pregnancyData.currentWeek >= 24 && (
+          <button
+            type="button"
+            className="home-daily-kick-btn"
+            onClick={() => navigate('/labor-tools')}
+          >
+            <Footprints size={15} color="var(--color-primary-dark)" aria-hidden="true" />
+            <span>Hitung Gerak Janin (10 Gerakan)</span>
+            <ChevronRight size={15} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
         )}
       </section>
 

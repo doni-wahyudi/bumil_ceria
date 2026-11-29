@@ -400,6 +400,25 @@ export async function updateDailyLog(dateStr, updates) {
   }
 }
 
+/**
+ * Compute cumulative Buku KIA 90-tablet TTD (Tablet Tambah Darah) progress across all logged days.
+ */
+export async function getTTDStats() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.DAILY_LOGS);
+    const logs = raw ? JSON.parse(raw) : {};
+    const count = Object.values(logs).filter((entry) => Boolean(entry?.tookVitamin)).length;
+    const target = 90;
+    return {
+      count,
+      target,
+      pct: Math.min(100, Math.round((count / target) * 100)),
+    };
+  } catch {
+    return { count: 0, target: 90, pct: 0 };
+  }
+}
+
 // ---- Supabase Cloud Sync (Phase 3) ----
 
 export async function isCloudConnected() {
@@ -436,6 +455,8 @@ export async function syncLocalToSupabase() {
           hospital_name: profile.hospitalName || '',
           hospital_address: profile.hospitalAddress || '',
           doctor_name: profile.doctorName || '',
+          papa_whatsapp: profile.papaWhatsapp || '',
+          p4k_data: profile.p4k || {},
           height_cm: profile.heightCm ? parseFloat(profile.heightCm) : null,
           pre_pregnancy_weight: profile.prePregnancyWeight ? parseFloat(profile.prePregnancyWeight) : null,
           updated_at: new Date().toISOString(),
@@ -718,6 +739,8 @@ export async function fetchSupabaseToLocal() {
         hospitalName: profData.hospital_name,
         hospitalAddress: profData.hospital_address,
         doctorName: profData.doctor_name,
+        papaWhatsapp: profData.papa_whatsapp || '',
+        p4k: profData.p4k_data || {},
         heightCm: profData.height_cm || null,
         prePregnancyWeight: profData.pre_pregnancy_weight || null,
       });

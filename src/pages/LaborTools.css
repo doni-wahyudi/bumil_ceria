@@ -218,7 +218,19 @@
 
 .lt-kick-actions {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.lt-kick-actions .btn {
+  min-height: 44px;
+}
+
+.lt-wa-btn {
+  gap: 6px;
+  min-height: 44px;
 }
 
 .lt-low-kick-card {
@@ -338,12 +350,33 @@
   line-height: 1.45;
 }
 
+.lt-511-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .lt-511-call-btn {
   background: #FFFFFF;
   color: #8E1B22;
   font-weight: 700;
   font-size: var(--text-xs);
   width: 100%;
+  min-height: 44px;
+}
+
+.lt-511-wa-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-weight: 700;
+  font-size: var(--text-xs);
+  width: 100%;
+  min-height: 44px;
+}
+
+.lt-511-wa-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 /* History List */
@@ -353,9 +386,22 @@
 
 .lt-history-header-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-2);
   margin-bottom: var(--space-3);
+}
+
+.lt-history-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lt-history-header-actions .btn {
+  min-height: 44px;
 }
 
 .lt-history-title {

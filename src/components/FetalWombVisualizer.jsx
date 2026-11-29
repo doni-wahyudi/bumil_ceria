@@ -35,6 +35,7 @@ export default function FetalWombVisualizer({
   const [viewMode, setViewMode] = useState('proportional'); // 'proportional' | 'zoom'
   const [activeLayer, setActiveLayer] = useState('fetus'); // 'fetus' | 'womb' | 'vital'
   const [isSimulatingKick, setIsSimulatingKick] = useState(false);
+  const [activePin, setActivePin] = useState(null); // 'brain' | 'heart' | 'placenta' | null
 
   const sliderId = useId();
   const bellyGradId = `${sliderId}-belly`;
@@ -57,6 +58,7 @@ export default function FetalWombVisualizer({
 
   const handleSelectWeek = (nextWeek) => {
     const clamped = Math.max(1, Math.min(40, Number(nextWeek) || 1));
+    setActivePin(null);
     if (onWeekChange) {
       onWeekChange(clamped);
     } else {
@@ -68,6 +70,59 @@ export default function FetalWombVisualizer({
   const weekInfo = displayWeek === week && externalWeekData ? externalWeekData : getWeekData(displayWeek);
   const termPercent = Math.max(1, Math.round((growth.lengthCm / 51.2) * 100));
   const stageImageUrl = `${import.meta.env.BASE_URL}${growth.imagePath}`;
+
+  const pinCoordsByStage = {
+    blastocyst: {
+      brain: { x: 48, y: 40 },
+      heart: { x: 52, y: 54 },
+      placenta: { x: 28, y: 66 },
+    },
+    embryo: {
+      brain: { x: 53, y: 36 },
+      heart: { x: 47, y: 52 },
+      placenta: { x: 72, y: 58 },
+    },
+    early_fetus: {
+      brain: { x: 50, y: 34 },
+      heart: { x: 47, y: 52 },
+      placenta: { x: 73, y: 50 },
+    },
+    mid_fetus: {
+      brain: { x: 48, y: 34 },
+      heart: { x: 50, y: 52 },
+      placenta: { x: 74, y: 46 },
+    },
+    late_fetus: {
+      brain: { x: 52, y: 66 },
+      heart: { x: 48, y: 49 },
+      placenta: { x: 74, y: 40 },
+    },
+  };
+  const stagePins = pinCoordsByStage[growth.stage] || pinCoordsByStage.mid_fetus;
+  const hotspotPins = [
+    {
+      id: 'brain',
+      num: '1',
+      label: 'Otak & Indra',
+      detail: growth.sensoryMilestone,
+      ...stagePins.brain,
+    },
+    {
+      id: 'heart',
+      num: '2',
+      label: 'Detak Jantung',
+      detail: `Frekuensi detak jantung: ${growth.heartRateBpm}`,
+      ...stagePins.heart,
+    },
+    {
+      id: 'placenta',
+      num: '3',
+      label: 'Plasenta & Rahim',
+      detail: growth.fundusLabel,
+      ...stagePins.placenta,
+    },
+  ];
+  const selectedHotspot = hotspotPins.find((pin) => pin.id === activePin) || null;
 
   // Anatomical SVG coordinate system (viewBox 0..380 x 0..300)
   // Left/Center (18..228): Volumetric maternal profile completely enclosing pyriform uterus & 3D fetus
@@ -198,13 +253,13 @@ export default function FetalWombVisualizer({
 
       {/* Interactive Realistic Womb + Proportional Belly Stage */}
       <div className="fwv-stage">
-        <button
-          type="button"
-          className="fwv-svg-trigger"
-          onClick={() => setIsSimulatingKick(true)}
-          aria-label={`Ketuk visualisasi untuk melihat respons detak jantung dan gerak janin minggu ${displayWeek}`}
-        >
-          {viewMode === 'proportional' ? (
+        {viewMode === 'proportional' ? (
+          <button
+            type="button"
+            className="fwv-svg-trigger"
+            onClick={() => setIsSimulatingKick(true)}
+            aria-label={`Ketuk visualisasi untuk melihat respons detak jantung dan gerak janin minggu ${displayWeek}`}
+          >
             <svg
               viewBox="0 0 380 300"
               className="fwv-svg"
@@ -393,9 +448,19 @@ export default function FetalWombVisualizer({
                 )}
               </g>
             </svg>
-          ) : (
-            /* Full 3D Realism Studio Close-Up View */
-            <div className={`fwv-realism-zoom ${isSimulatingKick ? 'fwv-realism-zoom--kick' : ''}`}>
+          </button>
+        ) : (
+          /* Full 3D Realism Studio Close-Up View with Sibling Hotspot Pins */
+          <div className={`fwv-realism-zoom ${isSimulatingKick ? 'fwv-realism-zoom--kick' : ''}`}>
+            <button
+              type="button"
+              className="fwv-zoom-bg-trigger"
+              onClick={() => {
+                setIsSimulatingKick(true);
+                setActivePin(null);
+              }}
+              aria-label={`Ketuk foto 3D janin minggu ${displayWeek} untuk simulasi detak jantung dan gerakan`}
+            >
               <img
                 src={stageImageUrl}
                 alt={`Ilustrasi 3D realistis janin usia minggu ke-${displayWeek} di dalam rahim`}
@@ -403,26 +468,54 @@ export default function FetalWombVisualizer({
                 height={768}
                 className="fwv-realism-img"
               />
-              <div className="fwv-realism-vignette" aria-hidden="true" />
-              {isSimulatingKick && <div className="fwv-zoom-ripple" aria-hidden="true" />}
+            </button>
+            <div className="fwv-realism-vignette" aria-hidden="true" />
+            {isSimulatingKick && <div className="fwv-zoom-ripple" aria-hidden="true" />}
 
-              <div className="fwv-zoom-overlay-top" aria-hidden="true">
-                <span className="fwv-zoom-pill tabular-nums">
-                  {formatLength(growth.lengthCm)} · {formatWeight(growth.weightGrams)}
-                </span>
-              </div>
-              <div className="fwv-zoom-overlay-bottom" aria-hidden="true">
-                <span className="fwv-zoom-caption">
-                  {activeLayer === 'womb'
-                    ? growth.fundusLabel
-                    : activeLayer === 'vital'
-                      ? growth.heartRateBpm
-                      : growth.positionLabel}
-                </span>
-              </div>
+            {hotspotPins.map((pin) => {
+              const isSelected = activePin === pin.id;
+              return (
+                <button
+                  key={pin.id}
+                  type="button"
+                  className={`fwv-hotspot-pin ${isSelected ? 'fwv-hotspot-pin--active' : ''}`}
+                  style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
+                  aria-pressed={isSelected}
+                  aria-label={`Pin ${pin.num}: ${pin.label}`}
+                  onClick={() => {
+                    if (pin.id === 'heart') {
+                      setIsSimulatingKick(true);
+                    }
+                    setActivePin((prev) => (prev === pin.id ? null : pin.id));
+                  }}
+                >
+                  <span className="fwv-hotspot-badge tabular-nums">{pin.num}</span>
+                </button>
+              );
+            })}
+
+            <div className="fwv-zoom-overlay-top" aria-hidden="true">
+              <span className="fwv-zoom-pill tabular-nums">
+                {formatLength(growth.lengthCm)} · {formatWeight(growth.weightGrams)}
+              </span>
             </div>
-          )}
-        </button>
+            <div className="fwv-zoom-overlay-bottom" aria-live="polite">
+              <span className="fwv-zoom-caption">
+                {selectedHotspot ? (
+                  <>
+                    <strong>{selectedHotspot.num}. {selectedHotspot.label}:</strong> {selectedHotspot.detail}
+                  </>
+                ) : activeLayer === 'womb' ? (
+                  growth.fundusLabel
+                ) : activeLayer === 'vital' ? (
+                  growth.heartRateBpm
+                ) : (
+                  growth.positionLabel
+                )}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Bottom Proportion Meter */}
         <div className="fwv-proportion-bar">

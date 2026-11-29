@@ -38,6 +38,7 @@ import {
   Calendar,
   Target,
   Clock,
+  ClipboardCheck,
 } from 'lucide-react';
 import './Profile.css';
 
@@ -96,11 +97,46 @@ function Profile() {
         heightCm: profile.heightCm || '',
         prePregnancyWeight: profile.prePregnancyWeight || '',
       });
+    } else if (section === 'p4k') {
+      const p4k = profile.p4k || {};
+      setForm({
+        papaWhatsapp: profile.papaWhatsapp || '',
+        bloodType: p4k.bloodType || '',
+        rhesus: p4k.rhesus || '',
+        donor1Name: p4k.donor1Name || '',
+        donor1Phone: p4k.donor1Phone || '',
+        donor2Name: p4k.donor2Name || '',
+        donor2Phone: p4k.donor2Phone || '',
+        transport: p4k.transport || '',
+        backupHospital: p4k.backupHospital || '',
+        companion: p4k.companion || profile.papaName || '',
+        imdPreference: p4k.imdPreference ?? true,
+        roomingInPreference: p4k.roomingInPreference ?? true,
+      });
     }
   };
 
   const handleSave = async () => {
-    await updateProfile(form);
+    if (editing === 'p4k') {
+      await updateProfile({
+        papaWhatsapp: form.papaWhatsapp || '',
+        p4k: {
+          bloodType: form.bloodType || '',
+          rhesus: form.rhesus || '',
+          donor1Name: form.donor1Name || '',
+          donor1Phone: form.donor1Phone || '',
+          donor2Name: form.donor2Name || '',
+          donor2Phone: form.donor2Phone || '',
+          transport: form.transport || '',
+          backupHospital: form.backupHospital || '',
+          companion: form.companion || '',
+          imdPreference: Boolean(form.imdPreference),
+          roomingInPreference: Boolean(form.roomingInPreference),
+        },
+      });
+    } else {
+      await updateProfile(form);
+    }
     await refreshProfile();
     setEditing(null);
     setSaved(true);
@@ -470,9 +506,188 @@ function Profile() {
                   </button>
                 ))}
               </div>
-              <button type="button" className="btn btn-primary btn-full" onClick={handleSave}>
+                <button type="button" className="btn btn-primary btn-full" onClick={handleSave}>
                 <Save size={16} aria-hidden="true" />
                 <span>Simpan</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Kartu P4K & Birth Plan */}
+        <div className="profile-section card">
+          <button
+            type="button"
+            className="profile-section__header"
+            onClick={() => startEdit('p4k')}
+            aria-expanded={editing === 'p4k'}
+          >
+            <div className="profile-section__title">
+              <ClipboardCheck size={18} color="var(--color-text-secondary)" aria-hidden="true" />
+              <div>
+                <span className="eyebrow">Kartu P4K &amp; Rencana Persalinan</span>
+                <p>
+                  {profile.p4k?.bloodType || profile.p4k?.donor1Name || profile.papaWhatsapp
+                    ? `Gol. ${profile.p4k?.bloodType || '?'} ${profile.p4k?.rhesus || ''} · ${[profile.p4k?.donor1Name, profile.p4k?.donor2Name].filter(Boolean).length} Pendonor${profile.papaWhatsapp ? ' · WA Siap' : ''}`
+                    : 'Gol. darah, donor, transport & WA Papa'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+          {editing === 'p4k' && (
+            <div className="profile-section__form animate-fade-in-up">
+              <div className="profile-p4k-row">
+                <div className="input-group">
+                  <label htmlFor="p4k-blood-type">Golongan Darah Ibu</label>
+                  <select
+                    id="p4k-blood-type"
+                    className="input-field"
+                    value={form.bloodType || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, bloodType: e.target.value }))}
+                  >
+                    <option value="">Belum tahu</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="AB">AB</option>
+                    <option value="O">O</option>
+                  </select>
+                </div>
+                <div className="input-group">
+                  <label htmlFor="p4k-rhesus">Rhesus</label>
+                  <select
+                    id="p4k-rhesus"
+                    className="input-field"
+                    value={form.rhesus || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, rhesus: e.target.value }))}
+                  >
+                    <option value="">Belum tahu</option>
+                    <option value="+">Positif (+)</option>
+                    <option value="-">Negatif (-)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="p4k-papa-wa">Nomor WhatsApp Papa / Pendamping</label>
+                <input
+                  id="p4k-papa-wa"
+                  type="tel"
+                  className="input-field tabular-nums"
+                  placeholder="Contoh: 081234567890"
+                  value={form.papaWhatsapp || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, papaWhatsapp: e.target.value }))}
+                />
+              </div>
+
+              <div className="profile-p4k-row">
+                <div className="input-group">
+                  <label htmlFor="p4k-donor1-name">Calon Pendonor 1</label>
+                  <input
+                    id="p4k-donor1-name"
+                    type="text"
+                    className="input-field"
+                    placeholder="Nama keluarga/teman"
+                    value={form.donor1Name || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, donor1Name: e.target.value }))}
+                  />
+                </div>
+                <div className="input-group">
+                  <label htmlFor="p4k-donor1-phone">Telepon Pendonor 1</label>
+                  <input
+                    id="p4k-donor1-phone"
+                    type="tel"
+                    className="input-field tabular-nums"
+                    placeholder="08..."
+                    value={form.donor1Phone || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, donor1Phone: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="profile-p4k-row">
+                <div className="input-group">
+                  <label htmlFor="p4k-donor2-name">Calon Pendonor 2</label>
+                  <input
+                    id="p4k-donor2-name"
+                    type="text"
+                    className="input-field"
+                    placeholder="Nama cadangan"
+                    value={form.donor2Name || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, donor2Name: e.target.value }))}
+                  />
+                </div>
+                <div className="input-group">
+                  <label htmlFor="p4k-donor2-phone">Telepon Pendonor 2</label>
+                  <input
+                    id="p4k-donor2-phone"
+                    type="tel"
+                    className="input-field tabular-nums"
+                    placeholder="08..."
+                    value={form.donor2Phone || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, donor2Phone: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="p4k-transport">Transportasi Siaga Persalinan</label>
+                <input
+                  id="p4k-transport"
+                  type="text"
+                  className="input-field"
+                  placeholder="Contoh: Mobil pribadi / Mobil tetangga"
+                  value={form.transport || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, transport: e.target.value }))}
+                />
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="p4k-backup-hospital">RS / Faskes Cadangan</label>
+                <input
+                  id="p4k-backup-hospital"
+                  type="text"
+                  className="input-field"
+                  placeholder="Contoh: RSUD Abdul Moeloek"
+                  value={form.backupHospital || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, backupHospital: e.target.value }))}
+                />
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="p4k-companion">Pendamping Utama Persalinan</label>
+                <input
+                  id="p4k-companion"
+                  type="text"
+                  className="input-field"
+                  placeholder="Suami / Ibu"
+                  value={form.companion || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, companion: e.target.value }))}
+                />
+              </div>
+
+              <div className="profile-p4k-toggles">
+                <button
+                  type="button"
+                  aria-pressed={Boolean(form.imdPreference)}
+                  className={`profile-insurance-option ${form.imdPreference ? 'profile-insurance-option--active' : ''}`}
+                  onClick={() => setForm((f) => ({ ...f, imdPreference: !f.imdPreference }))}
+                >
+                  {form.imdPreference ? '✓ ' : ''}Rencana Inisiasi Menyusu Dini (IMD)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={Boolean(form.roomingInPreference)}
+                  className={`profile-insurance-option ${form.roomingInPreference ? 'profile-insurance-option--active' : ''}`}
+                  onClick={() => setForm((f) => ({ ...f, roomingInPreference: !f.roomingInPreference }))}
+                >
+                  {form.roomingInPreference ? '✓ ' : ''}Rencana Rawat Gabung (Rooming-in)
+                </button>
+              </div>
+
+              <button type="button" className="btn btn-primary btn-full" onClick={handleSave}>
+                <Save size={16} aria-hidden="true" />
+                <span>Simpan Kartu P4K</span>
               </button>
             </div>
           )}

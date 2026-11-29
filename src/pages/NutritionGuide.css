@@ -142,6 +142,49 @@
   overflow: hidden;
 }
 
+.ng-ttd-milestone {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ng-ttd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.ng-ttd-title {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.ng-ttd-count {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+.ng-ttd-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary-dark));
+  border-radius: var(--radius-full);
+  transition: width var(--transition-normal);
+}
+
+.ng-ttd-tip {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
 .ng-water-fill {
   height: 100%;
   background: var(--color-secondary);

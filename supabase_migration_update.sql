@@ -145,7 +145,9 @@ create policy "Scoped access on maternal_vitals" on public.maternal_vitals
   with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));
 
 -- ====================================================================
--- 6. Tambahan Kolom IMT Pra-Hamil pada Tabel Profiles
+-- 6. Tambahan Kolom IMT Pra-Hamil & Kartu P4K pada Tabel Profiles
 -- ====================================================================
 alter table public.profiles add column if not exists height_cm numeric(5,1);
 alter table public.profiles add column if not exists pre_pregnancy_weight numeric(5,1);
+alter table public.profiles add column if not exists papa_whatsapp text;
+alter table public.profiles add column if not exists p4k_data jsonb default '{}'::jsonb;

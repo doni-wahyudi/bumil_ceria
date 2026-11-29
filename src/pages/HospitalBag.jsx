@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Plus, Trash2, Luggage, Info } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Trash2, Luggage, Info, MessageCircle } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import {
   getHospitalBagItems,
   toggleHospitalBagItem,
@@ -8,11 +9,13 @@ import {
   addCustomBagItem,
   removeCustomBagItem,
 } from '../utils/storage';
+import { openWhatsAppMessage, buildHospitalBagMessage } from '../utils/whatsappShare';
 import { HOSPITAL_BAG_CATEGORIES, DEFAULT_HOSPITAL_BAG_ITEMS } from '../data/hospitalBagData';
 import './HospitalBag.css';
 
 function HospitalBag({ hideBackButton = false, isEmbedded = false }) {
   const navigate = useNavigate();
+  const { profile } = useApp();
   const [packedIds, setPackedIds] = useState([]);
   const [customItems, setCustomItems] = useState([]);
   const [activeCategory, setActiveCategory] = useState('mama');
@@ -78,6 +81,10 @@ function HospitalBag({ hideBackButton = false, isEmbedded = false }) {
 
   const totalCount = allItems.length;
   const packedCount = allItems.filter((item) => packedIds.includes(item.id)).length;
+  const pendingItems = useMemo(
+    () => allItems.filter((item) => !packedIds.includes(item.id)),
+    [allItems, packedIds]
+  );
   const progressPct = totalCount > 0 ? Math.round((packedCount / totalCount) * 100) : 0;
 
   const categoryStats = useMemo(() => {
@@ -146,6 +153,26 @@ function HospitalBag({ hideBackButton = false, isEmbedded = false }) {
           <p>
             <strong>Waktu Ideal:</strong> Mulai dicicil di Minggu 32, dan siapkan di dekat pintu utama atau bagasi sebelum Minggu 36.
           </p>
+        </div>
+        <div className="hb-share-row">
+          <button
+            type="button"
+            className="btn btn-secondary hb-wa-btn"
+            onClick={() =>
+              openWhatsAppMessage(
+                profile?.papaWhatsapp,
+                buildHospitalBagMessage({
+                  profile,
+                  packedCount,
+                  totalCount,
+                  pendingItems,
+                })
+              )
+            }
+          >
+            <MessageCircle size={16} aria-hidden="true" />
+            <span>Kirim Sisa Barang ke WA Papa</span>
+          </button>
         </div>
       </section>
 
