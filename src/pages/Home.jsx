@@ -18,6 +18,7 @@ import {
   Plus,
   Check,
   Footprints,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -29,6 +30,7 @@ import {
 } from '../utils/storage';
 import { formatDateID } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
+import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { getNextUSG } from '../data/usgSchedule';
 import ProgressRing from '../components/ProgressRing';
 import RoleToggle from '../components/RoleToggle';
@@ -37,14 +39,16 @@ import FetalWombVisualizer from '../components/FetalWombVisualizer';
 import './Home.css';
 
 function Home() {
-  const { profile, role, pregnancyData, openAudioModal } = useApp();
+  const { profile, pregnancies, role, pregnancyData, openAudioModal } = useApp();
   const navigate = useNavigate();
   const [completedItems, setCompletedItems] = useState([]);
   const todayStr = new Date().toISOString().split('T')[0];
   const [dailyWater, setDailyWater] = useState(0);
   const [tookVitamin, setTookVitamin] = useState(false);
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
+  const [selectedComplaintIdx, setSelectedComplaintIdx] = useState(0);
   const weekData = pregnancyData ? getWeekData(pregnancyData.currentWeek) : null;
+  const healthGuide = pregnancyData ? getWeeklyHealthGuide(pregnancyData.currentWeek) : null;
   const nextUSG = pregnancyData ? getNextUSG(pregnancyData.currentWeek) : null;
 
   useEffect(() => {
@@ -93,11 +97,23 @@ function Home() {
       {/* Header */}
       <header className="home-header animate-fade-in-up">
         <div className="home-header__greeting">
+          <button
+            type="button"
+            className="home-child-pill"
+            onClick={() => navigate('/profile')}
+          >
+            <span>
+              Anak ke-{profile.childNumber || 1}
+              {profile.babyNickname ? ` · ${profile.babyNickname}` : ''}
+              {pregnancies?.length > 1 ? ` (${pregnancies.length} data)` : ''}
+            </span>
+            <ChevronRight size={13} aria-hidden="true" />
+          </button>
           <h1 className="home-header__title">
             Hai, {displayName}
           </h1>
           <p className="home-header__subtitle text-secondary tabular-nums">
-            {pregnancyData.trimester.label} · {pregnancyData.daysRemaining} hari menuju HPL
+            {pregnancyData.trimester.label} · Minggu {pregnancyData.currentWeek}, Hari ke-{pregnancyData.currentDay} · {pregnancyData.daysRemaining} hari menuju HPL
           </p>
         </div>
         <RoleToggle />
@@ -109,8 +125,28 @@ function Home() {
           <ProgressRing
             progress={pregnancyData.progress}
             week={pregnancyData.currentWeek}
+            day={pregnancyData.currentDay}
           />
           <div className="home-progress__info">
+            <div className="home-progress__stat">
+              <span className="home-progress__stat-label">Progres Tepat</span>
+              <span className="home-progress__stat-value tabular-nums">
+                Hari ke-{pregnancyData.totalDaysElapsed} dari 280 ({pregnancyData.exactProgress}%)
+              </span>
+              <div
+                className="home-progress__day-track"
+                role="progressbar"
+                aria-valuenow={pregnancyData.exactProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Persentase hari kehamilan"
+              >
+                <div
+                  className="home-progress__day-fill"
+                  style={{ width: `${Math.max(2, pregnancyData.exactProgress)}%` }}
+                />
+              </div>
+            </div>
             <div className="home-progress__stat">
               <span className="home-progress__stat-label">HPL</span>
               <span className="home-progress__stat-value tabular-nums">{formatDateID(pregnancyData.dueDate)}</span>
@@ -190,6 +226,7 @@ function Home() {
         <FetalWombVisualizer
           week={pregnancyData.currentWeek}
           currentWeek={pregnancyData.currentWeek}
+          currentDay={pregnancyData.currentDay}
           weekData={weekData}
         />
       </div>
@@ -198,6 +235,19 @@ function Home() {
       <section className="home-quick-actions-wrap animate-fade-in-up" style={{ animationDelay: '80ms' }} aria-labelledby="home-qa-heading">
         <h2 id="home-qa-heading" className="sr-only">Menu Akses Cepat</h2>
         <div className="home-quick-actions">
+          <button
+            type="button"
+            className="home-qa-card card"
+            onClick={() => navigate('/islamic-companion')}
+          >
+            <div className="home-qa-icon-wrap home-qa-icon--teal">
+              <Sparkles size={20} aria-hidden="true" />
+            </div>
+            <div className="home-qa-info">
+              <span className="home-qa-title">Bumil Islami &amp; Jurnal</span>
+              <span className="home-qa-sub">Target Harian &amp; Rekap</span>
+            </div>
+          </button>
           <button
             type="button"
             className="home-qa-card card"
@@ -393,15 +443,61 @@ function Home() {
           <div className="section-header">
             <h2 className="section-title">
               <Lightbulb size={20} color="var(--color-accent-dark)" aria-hidden="true" />
-              <span>Tips Minggu Ini</span>
+              <span>Tips &amp; Solusi Alami Minggu {pregnancyData.currentWeek}</span>
             </h2>
           </div>
           <div className="card home-tips-card">
+            {healthGuide && (
+              <div className="home-health-focus">
+                <span className="eyebrow">Maksimalkan Kesehatan</span>
+                <p className="home-health-title">{healthGuide.focusTitle}</p>
+                <p className="text-xs text-secondary">{healthGuide.dailyBoosters[0]}</p>
+              </div>
+            )}
+
             <p>{role === 'mama' ? weekData.mamaTips : (weekData.papaTips || weekData.mamaTips)}</p>
-            {role === 'mama' && weekData.mamaSymptoms && (
+
+            {healthGuide?.complaints?.length > 0 && (
               <div className="home-tips-symptoms">
-                <span className="eyebrow">Yang Mungkin Dirasakan</span>
-                <p className="text-sm text-secondary">{weekData.mamaSymptoms}</p>
+                <span className="eyebrow">Kemungkinan Keluhan &amp; Urutan Penanganan</span>
+                <div className="home-complaint-chips" role="group" aria-label="Pilih keluhan minggu ini">
+                  {healthGuide.complaints.map((c, idx) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={selectedComplaintIdx === idx}
+                      className={`home-complaint-chip ${selectedComplaintIdx === idx ? 'home-complaint-chip--active' : ''}`}
+                      onClick={() => setSelectedComplaintIdx(idx)}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+                {(() => {
+                  const activeComplaint =
+                    healthGuide.complaints[selectedComplaintIdx] || healthGuide.complaints[0];
+                  return (
+                    <div className="home-remedy-tiers">
+                      <div>
+                        <strong>1. Aktivitas &amp; Kebiasaan:</strong> {activeComplaint.activityFirst[0]}
+                      </div>
+                      <div>
+                        <strong>2. Herbal &amp; Alami:</strong> {activeComplaint.herbalNatural[0]}
+                      </div>
+                      <div>
+                        <strong>3. Suplemen / Obat Aman:</strong> {activeComplaint.supplementOrMed}
+                      </div>
+                    </div>
+                  );
+                })()}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm home-tips-more-btn"
+                  onClick={() => navigate('/timeline')}
+                >
+                  <span>Lihat Panduan Kesehatan Lengkap</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
               </div>
             )}
           </div>

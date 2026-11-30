@@ -153,6 +153,31 @@
   gap: var(--space-5);
 }
 
+.onboarding__child-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.onboarding__child-pill {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.onboarding__child-pill--active {
+  border-color: var(--color-primary);
+  background: var(--color-mama-light);
+  color: var(--color-primary-dark);
+}
+
 /* Insurance options */
 .onboarding__options {
   display: flex;

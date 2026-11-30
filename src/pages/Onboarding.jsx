@@ -16,6 +16,8 @@ function Onboarding() {
   const [form, setForm] = useState({
     mamaName: '',
     papaName: '',
+    childNumber: 1,
+    babyNickname: '',
     hpht: '',
     insuranceType: '',
   });
@@ -63,14 +65,20 @@ function Onboarding() {
   };
 
   const handleSubmit = async () => {
+    const childNum = Math.max(1, parseInt(form.childNumber, 10) || 1);
     await saveProfile({
       mamaName: form.mamaName.trim(),
       papaName: form.papaName.trim(),
+      childNumber: childNum,
+      babyNickname: form.babyNickname.trim(),
       hpht: form.hpht,
       insuranceType: form.insuranceType,
       hospitalName: '',
       hospitalAddress: '',
       doctorName: '',
+      clinicalContext: {
+        parity: childNum > 1 ? 'multipara' : 'first',
+      },
     });
     await setOnboardingDone();
     await refreshProfile();
@@ -179,6 +187,40 @@ function Onboarding() {
                 onChange={(e) => handleChange('papaName', e.target.value)}
               />
               {errors.papaName && <span className="input-error" role="alert">{errors.papaName}</span>}
+            </div>
+
+            <div className="input-group">
+              <span className="eyebrow" style={{ display: 'block', marginBottom: '6px' }}>
+                Kehamilan Anak ke-
+              </span>
+              <div className="onboarding__child-pills" role="group" aria-label="Pilih kehamilan anak ke berapa">
+                {[1, 2, 3, 4].map((num) => {
+                  const selected = Number(form.childNumber) === num;
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      aria-pressed={selected}
+                      className={`onboarding__child-pill ${selected ? 'onboarding__child-pill--active' : ''}`}
+                      onClick={() => handleChange('childNumber', num)}
+                    >
+                      {num === 4 ? 'Anak ke-4+' : `Anak ke-${num}`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="input-group">
+              <label htmlFor="baby-nickname">Nama Panggilan Calon Bayi (opsional)</label>
+              <input
+                id="baby-nickname"
+                type="text"
+                className="input-field"
+                placeholder="Contoh: Dede / Adek / Si Kecil"
+                value={form.babyNickname}
+                onChange={(e) => handleChange('babyNickname', e.target.value)}
+              />
             </div>
           </div>
         </div>

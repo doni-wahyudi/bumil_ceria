@@ -28,6 +28,7 @@ function formatLength(cm) {
 export default function FetalWombVisualizer({
   week,
   currentWeek,
+  currentDay = null,
   weekData: externalWeekData,
   onWeekChange,
 }) {
@@ -206,7 +207,7 @@ export default function FetalWombVisualizer({
       <div className="fwv-header">
         <div className="fwv-heading">
           <span className="fwv-eyebrow tabular-nums">
-            Minggu {displayWeek} dari 40 · Trimester {displayWeek <= 13 ? 1 : displayWeek <= 27 ? 2 : 3}
+            Minggu {displayWeek}{displayWeek === currentWeek && currentDay !== null ? `, Hari ke-${currentDay}` : ''} dari 40 · Trimester {displayWeek <= 13 ? 1 : displayWeek <= 27 ? 2 : 3}
           </span>
           <h2 className="fwv-title">Janin di Dalam Rahim</h2>
         </div>

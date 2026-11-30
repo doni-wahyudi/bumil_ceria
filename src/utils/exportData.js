@@ -8,7 +8,13 @@ import {
   getMaternalVitals,
   STORAGE_KEYS,
 } from './storage';
-import { formatDateID, calculateDueDate, getCurrentWeek, getTrimester } from './pregnancyCalc';
+import {
+  formatDateID,
+  calculateDueDate,
+  getCurrentWeek,
+  getCurrentDay,
+  getTrimester,
+} from './pregnancyCalc';
 
 /**
  * Generate a printable HTML medical summary document and open the browser print dialog.
@@ -27,6 +33,7 @@ export async function printMedicalSummary() {
   if (!profile) return;
 
   const currentWeek = profile.hpht ? getCurrentWeek(profile.hpht) : '-';
+  const currentDay = profile.hpht ? getCurrentDay(profile.hpht) : 0;
   const dueDate = profile.hpht ? calculateDueDate(profile.hpht) : '-';
   const trimester = profile.hpht ? getTrimester(currentWeek) : null;
   const p4k = profile.p4k || {};
@@ -178,9 +185,10 @@ export async function printMedicalSummary() {
 
         <div class="card">
           <h3>Data Gestasi & Kelahiran</h3>
+          <div class="row"><span>Kehamilan:</span> <strong>Anak ke-${profile.childNumber || 1}${profile.babyNickname ? ` (${profile.babyNickname})` : ''}</strong></div>
           <div class="row"><span>Hari Pertama Haid Terakhir (HPHT):</span> <strong>${formatDateID(profile.hpht)}</strong></div>
           <div class="row"><span>Hari Perkiraan Lahir (HPL):</span> <strong style="color: #D88EAA; font-size: 14px;">${formatDateID(dueDate)}</strong></div>
-          <div class="row"><span>Usia Kehamilan Saat Ini:</span> <strong>Minggu ke-${currentWeek}</strong></div>
+          <div class="row"><span>Usia Kehamilan Saat Ini:</span> <strong>Minggu ${currentWeek}, Hari ke-${currentDay}</strong></div>
           <div class="row"><span>Trimester:</span> <strong>${trimester?.label || '-'}</strong></div>
           <div class="row"><span>Konsumsi TTD (Buku KIA):</span> <strong>${ttdStats.count} / ${ttdStats.target} tablet</strong></div>
           <div class="row"><span>Barang Tas Bersalin Siap:</span> <strong>${bagItems.length} item dipacking</strong></div>
@@ -269,25 +277,121 @@ export async function printMedicalSummary() {
 }
 
 /**
+ * Generate a printable HTML Islamic Journal & Memory Recap document.
+ */
+export function printIslamicJournalRecap({
+  profile,
+  pregnancyData,
+  journalEntries = [],
+  islamicDailyLogs = {},
+  islamicLibraryDone = [],
+}) {
+  if (!profile) return;
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    alert('Harap izinkan pop-up browser untuk mencetak rekap catatan bumil.');
+    return;
+  }
+
+  const childLabel = `Anak ke-${profile.childNumber || 1}${profile.babyNickname ? ` (${profile.babyNickname})` : ''}`;
+  const currentWeek = pregnancyData?.currentWeek || '-';
+  const currentDay = pregnancyData?.currentDay || 0;
+  const activeDays = Object.values(islamicDailyLogs).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
+  const totalAmalan = Object.values(islamicDailyLogs).reduce(
+    (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+    0
+  );
+
+  const escapeHtml = (str) =>
+    String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const entriesHtml =
+    journalEntries.length > 0
+      ? journalEntries
+          .map(
+            (j) => `
+          <div style="border: 1px solid #EDE6DF; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #FDF8F4;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#5C5650; margin-bottom:4px;">
+              <strong>Mg ${j.week}, Hr ${j.day || 0} (TM ${j.trimester || 1})</strong>
+              <span>${formatDateID(j.date)} · Mood: ${escapeHtml(j.mood || 'tenang')}</span>
+            </div>
+            ${j.title ? `<div style="font-weight:700; font-size:14px; margin-bottom:4px;">${escapeHtml(j.title)}</div>` : ''}
+            <p style="margin:0 0 6px; font-size:13px; white-space:pre-line;">${escapeHtml(j.content)}</p>
+            ${j.gratitude ? `<p style="margin:0 0 4px; font-size:12px; color:#2E6468;"><strong>Syukur:</strong> ${escapeHtml(j.gratitude)}</p>` : ''}
+            ${j.prayer ? `<p style="margin:0; font-size:12px; color:#943B5E; font-style:italic;"><strong>Doa:</strong> &quot;${escapeHtml(j.prayer)}&quot;</p>` : ''}
+          </div>
+        `
+          )
+          .join('')
+      : '<p style="color:#6B6560;">Belum ada catatan bumil tersimpan.</p>';
+
+  const html = `
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <title>Rekap Catatan Bumil | Bumil Ceria</title>
+      <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #2D2926; padding: 24px; margin: 0; font-size: 13px; line-height: 1.5; }
+        h1 { margin: 0; color: #943B5E; font-size: 21px; }
+        .sub { color: #5C5650; margin: 4px 0 16px; font-size: 12px; }
+        .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+        .box { background: #FAF2EA; border: 1px solid #EDE6DF; border-radius: 8px; padding: 10px; }
+        .box span { display: block; font-size: 11px; color: #5C5650; }
+        .box strong { font-size: 15px; color: #2E6468; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head>
+    <body>
+      <h1>Rekap Perjalanan &amp; Doa Bumil: ${escapeHtml(childLabel)}</h1>
+      <p class="sub">${escapeHtml(profile.mamaName || 'Mama')} &amp; ${escapeHtml(profile.papaName || 'Papa')} · Usia Kehamilan: Minggu ${currentWeek}, Hari ke-${currentDay}</p>
+
+      <div class="summary">
+        <div class="box"><span>Hari Aktif Beramal</span><strong>${activeDays} hari (${totalAmalan} amalan)</strong></div>
+        <div class="box"><span>Pustaka &amp; Murottal</span><strong>${islamicLibraryDone.length} selesai</strong></div>
+        <div class="box"><span>Catatan Bumil</span><strong>${journalEntries.length} catatan</strong></div>
+      </div>
+
+      <h2 style="font-size:15px; color:#2E6468; margin-bottom:8px;">Kumpulan Catatan, Syukur &amp; Doa</h2>
+      ${entriesHtml}
+      <script>window.onload = function() { window.print(); };</script>
+    </body>
+    </html>
+  `;
+
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+}
+
+/**
  * Export all Bumil Ceria localStorage data to a downloadable JSON file.
  */
 export async function exportDataToJSON() {
   const exportData = {
     exportedAt: new Date().toISOString(),
-    appVersion: 'Bumil Ceria v1.0',
+    appVersion: 'Bumil Ceria v1.1',
     data: {},
   };
 
-  Object.values(STORAGE_KEYS).forEach((key) => {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      try {
-        exportData.data[key] = JSON.parse(raw);
-      } catch {
-        exportData.data[key] = raw;
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    if (key.startsWith('bumpbuddy_') || Object.values(STORAGE_KEYS).includes(key)) {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        try {
+          exportData.data[key] = JSON.parse(raw);
+        } catch {
+          exportData.data[key] = raw;
+        }
       }
     }
-  });
+  }
 
   const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

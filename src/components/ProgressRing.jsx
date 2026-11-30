@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import './ProgressRing.css';
 
-function ProgressRing({ progress = 0, week = 0, size = 140, strokeWidth = 10 }) {
+function ProgressRing({ progress = 0, week = 0, day = 0, size = 140, strokeWidth = 10 }) {
   const [animatedProgress, setAnimatedProgress] = useState(0);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -42,7 +42,7 @@ function ProgressRing({ progress = 0, week = 0, size = 140, strokeWidth = 10 }) 
       <div className="progress-ring__content">
         <span className="progress-ring__week">Minggu</span>
         <span className="progress-ring__number">{week}</span>
-        <span className="progress-ring__total">dari 40</span>
+        <span className="progress-ring__total">+{day} hr (40 mg)</span>
       </div>
     </div>
   );

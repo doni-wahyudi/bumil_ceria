@@ -1,7 +1,32 @@
 /**
  * Pregnancy calculation utilities.
- * Uses Naegele's rule: HPL = HPHT + 7 days - 3 months + 1 year
+ * Uses local-midnight normalized dates and standard 280-day (40-week) Naegele timeline.
  */
+
+function parseLocalMidnight(dateInput) {
+  if (!dateInput) return new Date();
+  if (dateInput instanceof Date) {
+    return new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
+  }
+  const str = String(dateInput).trim();
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  }
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function todayLocalMidnight() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Calculate HPL (Hari Perkiraan Lahir / Due Date) from HPHT.
@@ -9,36 +34,62 @@
  * @returns {Date}
  */
 export function calculateDueDate(hpht) {
-  const date = new Date(hpht);
-  // Standard obstetric formula: HPHT + 280 days (40 gestational weeks)
-  return new Date(date.getTime() + 280 * 24 * 60 * 60 * 1000);
+  const start = parseLocalMidnight(hpht);
+  return new Date(start.getTime() + 280 * MS_PER_DAY);
 }
 
 /**
- * Calculate the current pregnancy week from HPHT.
+ * Calculate total days elapsed since HPHT (0-294).
+ * @param {string|Date} hpht
+ * @returns {number}
+ */
+export function getTotalDaysElapsed(hpht) {
+  const start = parseLocalMidnight(hpht);
+  const today = todayLocalMidnight();
+  const diffDays = Math.floor((today.getTime() - start.getTime()) / MS_PER_DAY);
+  return Math.max(0, Math.min(diffDays, 294));
+}
+
+/**
+ * Calculate the current pregnancy week from HPHT (1-42).
+ * Week 1 = days 0..6, Week 2 = days 7..13, etc.
  * @param {string|Date} hpht
  * @returns {number} Week number (1-42)
  */
 export function getCurrentWeek(hpht) {
-  const start = new Date(hpht);
-  const today = new Date();
-  const diffMs = today.getTime() - start.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const week = Math.floor(diffDays / 7) + 1;
+  const totalDays = getTotalDaysElapsed(hpht);
+  const week = Math.floor(totalDays / 7) + 1;
   return Math.max(1, Math.min(week, 42));
 }
 
 /**
- * Calculate the current pregnancy day within the week.
+ * Calculate the current day within the gestational week (0-6).
  * @param {string|Date} hpht
  * @returns {number} Day within week (0-6)
  */
 export function getCurrentDay(hpht) {
-  const start = new Date(hpht);
-  const today = new Date();
-  const diffMs = today.getTime() - start.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  return diffDays % 7;
+  const totalDays = getTotalDaysElapsed(hpht);
+  return totalDays % 7;
+}
+
+/**
+ * Get exact 1-decimal percentage based on days elapsed out of 280 days.
+ * @param {string|Date} hpht
+ * @returns {number} 0.0-100.0
+ */
+export function getExactProgressPercentage(hpht) {
+  const totalDays = Math.min(280, getTotalDaysElapsed(hpht));
+  return Math.min(100, Math.round((totalDays / 280) * 1000) / 10);
+}
+
+/**
+ * Format exact week + day label in Indonesian.
+ * @param {number} week
+ * @param {number} day
+ * @returns {string}
+ */
+export function formatWeekDay(week, day = 0) {
+  return `Minggu ${week}, Hari ke-${Math.max(0, Number(day) || 0)}`;
 }
 
 /**
@@ -48,11 +99,11 @@ export function getCurrentDay(hpht) {
  */
 export function getTrimester(week) {
   if (week <= 13) {
-    return { number: 1, label: 'Trimester 1', range: 'Minggu 1–13' };
+    return { number: 1, label: 'Trimester 1', range: 'Minggu 1-13' };
   } else if (week <= 27) {
-    return { number: 2, label: 'Trimester 2', range: 'Minggu 14–27' };
+    return { number: 2, label: 'Trimester 2', range: 'Minggu 14-27' };
   } else {
-    return { number: 3, label: 'Trimester 3', range: 'Minggu 28–40' };
+    return { number: 3, label: 'Trimester 3', range: 'Minggu 28-40' };
   }
 }
 
@@ -63,18 +114,22 @@ export function getTrimester(week) {
  */
 export function getDaysRemaining(hpht) {
   const dueDate = calculateDueDate(hpht);
-  const today = new Date();
-  const diffMs = dueDate.getTime() - today.getTime();
-  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  const today = todayLocalMidnight();
+  const diffDays = Math.round((dueDate.getTime() - today.getTime()) / MS_PER_DAY);
+  return Math.max(0, diffDays);
 }
 
 /**
- * Get pregnancy progress as percentage.
+ * Get integer pregnancy progress as percentage (uses day precision when day provided).
  * @param {number} week
+ * @param {number} [day]
  * @returns {number} 0-100
  */
-export function getProgressPercentage(week) {
-  return Math.min(100, Math.round((week / 40) * 100));
+export function getProgressPercentage(week, day = 0) {
+  const w = Math.max(1, Number(week) || 1);
+  const d = Math.max(0, Math.min(6, Number(day) || 0));
+  const totalDays = (w - 1) * 7 + d;
+  return Math.min(100, Math.round((totalDays / 280) * 100));
 }
 
 /**
@@ -83,7 +138,7 @@ export function getProgressPercentage(week) {
  * @returns {string} e.g. "14 September 2026"
  */
 export function formatDateID(date) {
-  const d = new Date(date);
+  const d = parseLocalMidnight(date);
   return d.toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
@@ -95,8 +150,8 @@ export function formatDateID(date) {
  * Get a human-readable description of the pregnancy progress.
  * @param {number} week
  * @param {number} day
- * @returns {string} e.g. "25 minggu, 3 hari"
+ * @returns {string} e.g. "Minggu 25, Hari ke-3"
  */
-export function getProgressText(week, day) {
-  return `${week} minggu${day > 0 ? `, ${day} hari` : ''}`;
+export function getProgressText(week, day = 0) {
+  return `Minggu ${week}, Hari ke-${Math.max(0, Number(day) || 0)}`;
 }

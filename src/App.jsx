@@ -1,9 +1,28 @@
 import { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './index.css';
-import { isOnboardingDone, getProfile } from './utils/storage';
+import {
+  isOnboardingDone,
+  getProfile,
+  getPregnancies,
+  getActivePregnancyId,
+  switchActivePregnancy,
+  createPregnancy,
+  updatePregnancyMeta,
+  deletePregnancy,
+} from './utils/storage';
 import { getSession, onAuthStateChange, signOut } from './utils/supabaseClient';
-import { getCurrentWeek, getCurrentDay, getTrimester, getDaysRemaining, getProgressPercentage, calculateDueDate } from './utils/pregnancyCalc';
+import {
+  getCurrentWeek,
+  getCurrentDay,
+  getTotalDaysElapsed,
+  getExactProgressPercentage,
+  formatWeekDay,
+  getTrimester,
+  getDaysRemaining,
+  getProgressPercentage,
+  calculateDueDate,
+} from './utils/pregnancyCalc';
 import Auth from './pages/Auth';
 import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
@@ -25,6 +44,7 @@ const PregnancyCalc = lazy(() => import('./pages/PregnancyCalc'));
 const HospitalDirectory = lazy(() => import('./pages/HospitalDirectory'));
 const LaborTools = lazy(() => import('./pages/LaborTools'));
 const CostSimulator = lazy(() => import('./pages/CostSimulator'));
+const IslamicCompanion = lazy(() => import('./pages/IslamicCompanion'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 
 const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
@@ -105,6 +125,7 @@ function AuthenticatedAppLayout({
               {/* Phase 4 Kick Counter, Contraction Timer & Cost Simulator */}
               <Route path="/labor-tools" element={<LaborTools />} />
               <Route path="/cost-simulator" element={<CostSimulator />} />
+              <Route path="/islamic-companion" element={<IslamicCompanion />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -151,6 +172,8 @@ function App() {
   const [session, setSession] = useState(null);
   const [onboarded, setOnboarded] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [pregnancies, setPregnancies] = useState([]);
+  const [activePregnancyId, setActivePregnancyId] = useState(() => getActivePregnancyId());
   const [role, setRole] = useState('mama'); // 'mama' | 'papa'
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [activeSound, setActiveSound] = useState('heartbeat');
@@ -196,9 +219,11 @@ function App() {
     const guestSession = { isGuest: true, user: { id: 'guest_user', email: 'tamu@bumilceria.local' } };
     setSession(guestSession);
     const done = await isOnboardingDone();
-    const prof = await getProfile();
+    const [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
     setOnboarded(done);
     setProfile(prof);
+    setPregnancies(pregList);
+    setActivePregnancyId(getActivePregnancyId());
   };
 
   useEffect(() => {
@@ -220,9 +245,11 @@ function App() {
 
       if (activeSession) {
         const done = await isOnboardingDone();
-        const prof = await getProfile();
+        const [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
         setOnboarded(done);
         setProfile(prof);
+        setPregnancies(pregList);
+        setActivePregnancyId(getActivePregnancyId());
       }
 
       setReady(true);
@@ -235,9 +262,11 @@ function App() {
         localStorage.removeItem('bumpbuddy_guest_session');
         setSession(newSession);
         const done = await isOnboardingDone();
-        const prof = await getProfile();
+        const [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
         setOnboarded(done);
         setProfile(prof);
+        setPregnancies(pregList);
+        setActivePregnancyId(getActivePregnancyId());
       } else {
         const isGuest = localStorage.getItem('bumpbuddy_guest_session') === 'true';
         if (!isGuest) {
@@ -252,20 +281,65 @@ function App() {
   }, []);
 
   const refreshProfile = async () => {
-    const prof = await getProfile();
+    const [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
     setProfile(prof);
+    setPregnancies(pregList);
+    setActivePregnancyId(getActivePregnancyId());
+  };
+
+  const switchPregnancy = async (pregnancyId) => {
+    const prof = await switchActivePregnancy(pregnancyId);
+    if (prof) {
+      setActivePregnancyId(pregnancyId);
+      setProfile(prof);
+      setPregnancies(await getPregnancies());
+    }
+  };
+
+  const addNewPregnancy = async (payload) => {
+    const res = await createPregnancy(payload);
+    setActivePregnancyId(res.id);
+    setProfile(res.profile);
+    setPregnancies(res.pregnancies);
+    return res;
+  };
+
+  const updatePregnancy = async (pregnancyId, updates) => {
+    const updatedList = await updatePregnancyMeta(pregnancyId, updates);
+    setPregnancies(updatedList);
+    await refreshProfile();
+    return updatedList;
+  };
+
+  const removePregnancy = async (pregnancyId) => {
+    const res = await deletePregnancy(pregnancyId);
+    if (res.deleted) {
+      setActivePregnancyId(res.activeId);
+      setPregnancies(res.pregnancies);
+      setProfile(await getProfile(res.activeId));
+    }
+    return res;
   };
 
   // Derived pregnancy data
   const pregnancyData = profile?.hpht
-    ? {
-        currentWeek: getCurrentWeek(profile.hpht),
-        currentDay: getCurrentDay(profile.hpht),
-        trimester: getTrimester(getCurrentWeek(profile.hpht)),
-        daysRemaining: getDaysRemaining(profile.hpht),
-        progress: getProgressPercentage(getCurrentWeek(profile.hpht)),
-        dueDate: calculateDueDate(profile.hpht),
-      }
+    ? (() => {
+        const currentWeek = getCurrentWeek(profile.hpht);
+        const currentDay = getCurrentDay(profile.hpht);
+        const totalDaysElapsed = getTotalDaysElapsed(profile.hpht);
+        const exactProgress = getExactProgressPercentage(profile.hpht);
+        return {
+          currentWeek,
+          currentDay,
+          totalDaysElapsed,
+          exactProgress,
+          weekDayLabel: formatWeekDay(currentWeek, currentDay),
+          trimester: getTrimester(currentWeek),
+          daysRemaining: getDaysRemaining(profile.hpht),
+          progress: getProgressPercentage(currentWeek, currentDay),
+          dueDate: calculateDueDate(profile.hpht),
+        };
+      })()
     : null;
 
   // Loading splash
@@ -296,6 +370,12 @@ function App() {
     profile,
     setProfile,
     refreshProfile,
+    pregnancies,
+    activePregnancyId,
+    switchPregnancy,
+    addNewPregnancy,
+    updatePregnancy,
+    removePregnancy,
     role,
     setRole,
     pregnancyData,
@@ -331,6 +411,7 @@ function App() {
           </div>
         ) : (
           <AuthenticatedAppLayout
+            key={activePregnancyId}
             showAudioModal={showAudioModal}
             setShowAudioModal={setShowAudioModal}
             activeSound={activeSound}

@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getWeekData } from '../data/weeklyData';
+import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { hasUSGInWeek, getUSGForWeek } from '../data/usgSchedule';
 import WeekSelector from '../components/WeekSelector';
 import USGTimeline from '../components/USGTimeline';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
-import { ChevronDown, ChevronUp, Stethoscope } from 'lucide-react';
+import { ChevronDown, ChevronUp, Stethoscope, HeartPulse, Leaf, Pill, AlertTriangle } from 'lucide-react';
 import './Timeline.css';
 
 function Timeline() {
-  const { pregnancyData, role } = useApp();
+  const { profile, pregnancyData, role } = useApp();
   const currentWeek = pregnancyData?.currentWeek || 1;
+  const currentDay = pregnancyData?.currentDay || 0;
   const [selectedWeek, setSelectedWeek] = useState(currentWeek);
   const [tab, setTab] = useState('week'); // 'week' | 'usg'
   const [expandedWeeks, setExpandedWeeks] = useState(new Set([`mama-${currentWeek}`]));
+  const [selectedComplaintIdx, setSelectedComplaintIdx] = useState(0);
 
   const weekData = getWeekData(selectedWeek);
+  const healthGuide = getWeeklyHealthGuide(selectedWeek);
   const hasUSG = hasUSGInWeek(selectedWeek);
   const usgData = getUSGForWeek(selectedWeek);
 
@@ -35,6 +39,9 @@ function Timeline() {
     <div className="page-content timeline-page" id="timeline-page">
       <header className="timeline-header animate-fade-in-up">
         <h1>Timeline Kehamilan</h1>
+        <p className="timeline-exact-sub tabular-nums">
+          Anak ke-{profile?.childNumber || 1} · Saat ini: Minggu {currentWeek}, Hari ke-{currentDay} ({pregnancyData?.exactProgress ?? pregnancyData?.progress ?? 0}%)
+        </p>
       </header>
 
       {/* Tab toggle */}
@@ -77,6 +84,7 @@ function Timeline() {
               <FetalWombVisualizer
                 week={selectedWeek}
                 currentWeek={currentWeek}
+                currentDay={currentDay}
                 weekData={weekData}
                 onWeekChange={setSelectedWeek}
               />
@@ -85,7 +93,7 @@ function Timeline() {
                 <div className="timeline-week-card__header">
                   <div>
                     <span className="eyebrow tabular-nums">
-                      Minggu {selectedWeek} · {weekData.trimester === 1 ? 'Trimester 1' : weekData.trimester === 2 ? 'Trimester 2' : 'Trimester 3'}
+                      Minggu {selectedWeek}{selectedWeek === currentWeek ? `, Hari ke-${currentDay}` : ''} · {weekData.trimester === 1 ? 'Trimester 1' : weekData.trimester === 2 ? 'Trimester 2' : 'Trimester 3'}
                     </span>
                     <h2>Ringkasan Perkembangan Bayi</h2>
                   </div>
@@ -131,6 +139,90 @@ function Timeline() {
                     <h3>Tips Minggu Ini</h3>
                     <p>{weekData.mamaTips}</p>
                   </div>
+
+                  {healthGuide && (
+                    <div className="timeline-care-guide">
+                      <div className="timeline-care-head">
+                        <span className="eyebrow">Maksimalkan Kesehatan Minggu {selectedWeek}</span>
+                        <h3>{healthGuide.focusTitle}</h3>
+                        <p>{healthGuide.maximizeHealthSummary}</p>
+                      </div>
+
+                      <div className="timeline-boosters">
+                        <strong>Kebiasaan Harian Prioritas:</strong>
+                        <ul>
+                          {healthGuide.dailyBoosters.map((b, idx) => (
+                            <li key={idx}>{b}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="timeline-remedies">
+                        <span className="eyebrow">Jika Ada Keluhan, Terapkan Urutan Berikut:</span>
+                        <div className="timeline-complaint-pills" role="group" aria-label="Pilih keluhan minggu ini">
+                          {healthGuide.complaints.map((c, idx) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              aria-pressed={selectedComplaintIdx === idx}
+                              className={`timeline-complaint-pill ${selectedComplaintIdx === idx ? 'timeline-complaint-pill--active' : ''}`}
+                              onClick={() => setSelectedComplaintIdx(idx)}
+                            >
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {(() => {
+                          const complaint =
+                            healthGuide.complaints[selectedComplaintIdx] || healthGuide.complaints[0];
+                          return (
+                            <div className="timeline-tier-stack">
+                              <div className="timeline-tier-card timeline-tier-card--activity">
+                                <div className="timeline-tier-title">
+                                  <HeartPulse size={15} aria-hidden="true" />
+                                  <span>1. Aktivitas &amp; Kebiasaan (Utama)</span>
+                                </div>
+                                <ul>
+                                  {complaint.activityFirst.map((step, i) => (
+                                    <li key={i}>{step}</li>
+                                  ))}
+                                </ul>
+                              </div>
+
+                              <div className="timeline-tier-card timeline-tier-card--herbal">
+                                <div className="timeline-tier-title">
+                                  <Leaf size={15} aria-hidden="true" />
+                                  <span>2. Obat Herbal &amp; Alami Aman Bumil</span>
+                                </div>
+                                <ul>
+                                  {complaint.herbalNatural.map((herb, i) => (
+                                    <li key={i}>{herb}</li>
+                                  ))}
+                                </ul>
+                              </div>
+
+                              <div className="timeline-tier-card timeline-tier-card--med">
+                                <div className="timeline-tier-title">
+                                  <Pill size={15} aria-hidden="true" />
+                                  <span>3. Suplemen / Obat Aman</span>
+                                </div>
+                                <p>{complaint.supplementOrMed}</p>
+                              </div>
+
+                              <div className="timeline-tier-card timeline-tier-card--warn">
+                                <div className="timeline-tier-title">
+                                  <AlertTriangle size={15} aria-hidden="true" />
+                                  <span>Kapan Harus ke Dokter</span>
+                                </div>
+                                <p>{complaint.whenToSeeDoctor}</p>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -224,3 +224,60 @@ create policy "usg_scans_delete" on storage.objects
       or ((select auth.uid()) is null and left((storage.foldername(name))[1], 5) = 'user_')
     )
   );
+
+-- ====================================================================
+-- 9. Dukungan Multi-Kehamilan (Anak ke-1, 2, 3...) & Jurnal Islami Bumil
+-- ====================================================================
+alter table public.profiles add column if not exists child_number integer default 1;
+alter table public.profiles add column if not exists baby_nickname text default '';
+alter table public.profiles add column if not exists pregnancies_meta jsonb default '[]'::jsonb;
+
+create table if not exists public.islamic_progress (
+  id uuid primary key default uuid_generate_v4(),
+  user_id text not null,
+  pregnancy_id text not null default 'preg_1',
+  daily_logs jsonb default '{}'::jsonb,
+  library_done jsonb default '[]'::jsonb,
+  updated_at timestamptz default now(),
+  unique(user_id, pregnancy_id)
+);
+
+create table if not exists public.pregnancy_journals (
+  id uuid primary key default uuid_generate_v4(),
+  user_id text not null,
+  pregnancy_id text not null default 'preg_1',
+  date date not null,
+  week integer not null,
+  day integer default 0,
+  trimester integer default 1,
+  mood text default 'tenang',
+  title text default '',
+  content text not null,
+  gratitude text default '',
+  prayer text default '',
+  created_at timestamptz default now()
+);
+
+create index if not exists idx_islamic_progress_user on public.islamic_progress(user_id, pregnancy_id);
+create index if not exists idx_pregnancy_journals_user on public.pregnancy_journals(user_id, pregnancy_id, date);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.islamic_progress,
+  public.pregnancy_journals
+  to anon, authenticated;
+
+alter table public.islamic_progress enable row level security;
+alter table public.pregnancy_journals enable row level security;
+
+drop policy if exists "Scoped access on islamic_progress" on public.islamic_progress;
+create policy "Scoped access on islamic_progress" on public.islamic_progress
+  for all to authenticated, anon
+  using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
+  with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));
+
+drop policy if exists "Scoped access on pregnancy_journals" on public.pregnancy_journals;
+create policy "Scoped access on pregnancy_journals" on public.pregnancy_journals
+  for all to authenticated, anon
+  using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
+  with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));

@@ -23,8 +23,12 @@ export async function getEffectiveUserId() {
   return getDeviceUserId();
 }
 
+const DEFAULT_PREGNANCY_ID = 'preg_1';
+
 const STORAGE_KEYS = {
   PROFILE: 'bumpbuddy_profile',
+  PREGNANCIES: 'bumpbuddy_pregnancies',
+  ACTIVE_PREGNANCY_ID: 'bumpbuddy_active_pregnancy_id',
   CHECKLIST: 'bumpbuddy_checklist',
   ONBOARDING_DONE: 'bumpbuddy_onboarding_done',
   USG_STATUS: 'bumpbuddy_usg_status',
@@ -38,41 +42,250 @@ const STORAGE_KEYS = {
   LABOR_BUDGET: 'bumpbuddy_labor_budget',
   USG_RECORDS: 'bumpbuddy_usg_records',
   MATERNAL_VITALS: 'bumpbuddy_maternal_vitals',
+  ISLAMIC_DAILY: 'bumpbuddy_islamic_daily',
+  ISLAMIC_LIBRARY: 'bumpbuddy_islamic_library',
+  JOURNAL_ENTRIES: 'bumpbuddy_journal_entries',
 };
 
-// ---- Profile ----
+const PER_PREGNANCY_KEYS = [
+  STORAGE_KEYS.PROFILE,
+  STORAGE_KEYS.CHECKLIST,
+  STORAGE_KEYS.USG_STATUS,
+  STORAGE_KEYS.HOSPITAL_BAG,
+  STORAGE_KEYS.CUSTOM_BAG_ITEMS,
+  STORAGE_KEYS.DOCTOR_VISITS,
+  STORAGE_KEYS.DOCTOR_QUESTIONS,
+  STORAGE_KEYS.DAILY_LOGS,
+  STORAGE_KEYS.KICK_SESSIONS,
+  STORAGE_KEYS.CONTRACTION_RECORDS,
+  STORAGE_KEYS.LABOR_BUDGET,
+  STORAGE_KEYS.USG_RECORDS,
+  STORAGE_KEYS.MATERNAL_VITALS,
+  STORAGE_KEYS.ISLAMIC_DAILY,
+  STORAGE_KEYS.ISLAMIC_LIBRARY,
+  STORAGE_KEYS.JOURNAL_ENTRIES,
+];
 
-/**
- * @typedef {Object} Profile
- * @property {string} mamaName
- * @property {string} papaName
- * @property {string} hpht - ISO date string (YYYY-MM-DD)
- * @property {'bpjs' | 'asuransi_kerja' | 'mandiri'} insuranceType
- * @property {string} hospitalName - User-input hospital name
- * @property {string} hospitalAddress - Optional hospital address
- * @property {string} doctorName - Optional doctor name
- * @property {number|string} [heightCm] - Maternal height in cm
- * @property {number|string} [prePregnancyWeight] - Pre-pregnancy weight in kg
- */
-
-export async function getProfile() {
+export function getActivePregnancyId() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
-    return raw ? JSON.parse(raw) : null;
+    return localStorage.getItem(STORAGE_KEYS.ACTIVE_PREGNANCY_ID) || DEFAULT_PREGNANCY_ID;
+  } catch {
+    return DEFAULT_PREGNANCY_ID;
+  }
+}
+
+export function scopedKey(baseKey, pregnancyId = getActivePregnancyId()) {
+  if (!pregnancyId || pregnancyId === DEFAULT_PREGNANCY_ID) {
+    return baseKey;
+  }
+  return `${baseKey}__${pregnancyId}`;
+}
+
+function readPregnanciesRaw() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PREGNANCIES);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePregnanciesRaw(list) {
+  localStorage.setItem(STORAGE_KEYS.PREGNANCIES, JSON.stringify(list));
+}
+
+function syncProfileToRegistry(profile, pregnancyId = getActivePregnancyId()) {
+  if (!profile) return;
+  const list = readPregnanciesRaw();
+  const idx = list.findIndex((p) => p.id === pregnancyId);
+  const childNumber = Math.max(1, parseInt(profile.childNumber, 10) || 1);
+  const babyNickname = String(profile.babyNickname || '').trim();
+  const hpht = profile.hpht || '';
+  if (idx >= 0) {
+    list[idx] = {
+      ...list[idx],
+      childNumber,
+      babyNickname,
+      hpht: hpht || list[idx].hpht,
+    };
+  } else {
+    list.push({
+      id: pregnancyId,
+      childNumber,
+      babyNickname,
+      hpht,
+      status: 'active',
+      birthDate: '',
+      birthWeightGrams: '',
+      createdAt: new Date().toISOString(),
+    });
+  }
+  writePregnanciesRaw(list);
+}
+
+// ---- Profile & Multi-Pregnancy Management ----
+
+export async function ensurePregnancyRegistry() {
+  const list = readPregnanciesRaw();
+  if (list.length > 0) return list;
+  const activeId = getActivePregnancyId();
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.PROFILE, activeId));
+    if (raw) {
+      const profile = JSON.parse(raw);
+      syncProfileToRegistry(profile, activeId);
+      return readPregnanciesRaw();
+    }
+  } catch {
+    // Ignore parse error
+  }
+  return [];
+}
+
+export async function getPregnancies() {
+  const list = await ensurePregnancyRegistry();
+  return [...list].sort((a, b) => (a.childNumber || 1) - (b.childNumber || 1));
+}
+
+export async function getProfile(pregnancyId = getActivePregnancyId()) {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.PROFILE, pregnancyId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return {
+      ...parsed,
+      childNumber: Math.max(1, parseInt(parsed.childNumber, 10) || 1),
+      babyNickname: parsed.babyNickname || '',
+    };
   } catch {
     return null;
   }
 }
 
-export async function saveProfile(profile) {
-  localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
-  return profile;
+export async function saveProfile(profile, pregnancyId = getActivePregnancyId()) {
+  const normalized = {
+    ...profile,
+    childNumber: Math.max(1, parseInt(profile?.childNumber, 10) || 1),
+    babyNickname: String(profile?.babyNickname || '').trim(),
+  };
+  localStorage.setItem(scopedKey(STORAGE_KEYS.PROFILE, pregnancyId), JSON.stringify(normalized));
+  syncProfileToRegistry(normalized, pregnancyId);
+  return normalized;
 }
 
-export async function updateProfile(updates) {
-  const current = await getProfile();
+export async function updateProfile(updates, pregnancyId = getActivePregnancyId()) {
+  const current = await getProfile(pregnancyId);
   const updated = { ...current, ...updates };
-  return saveProfile(updated);
+  return saveProfile(updated, pregnancyId);
+}
+
+export async function createPregnancy({ childNumber, babyNickname = '', hpht, status = 'active' }) {
+  const list = await ensurePregnancyRegistry();
+  const currentProfile = (await getProfile()) || {};
+  const nextChildNumber = Math.max(1, parseInt(childNumber, 10) || list.length + 1);
+  const newId = `preg_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`;
+
+  const prevWithWeight = list.find((p) => p.birthWeightGrams && !Number.isNaN(parseFloat(p.birthWeightGrams)));
+  let inferredPrevWeight = currentProfile.clinicalContext?.prevBirthWeight || 'normal';
+  if (prevWithWeight) {
+    const bw = parseFloat(prevWithWeight.birthWeightGrams);
+    if (bw < 2500) inferredPrevWeight = 'low';
+    else if (bw > 4000) inferredPrevWeight = 'high';
+    else inferredPrevWeight = 'normal';
+  }
+
+  const newProfile = {
+    mamaName: currentProfile.mamaName || 'Mama',
+    papaName: currentProfile.papaName || 'Papa',
+    insuranceType: currentProfile.insuranceType || 'bpjs',
+    hospitalName: currentProfile.hospitalName || '',
+    hospitalAddress: currentProfile.hospitalAddress || '',
+    doctorName: currentProfile.doctorName || '',
+    papaWhatsapp: currentProfile.papaWhatsapp || '',
+    p4k: currentProfile.p4k || {},
+    heightCm: currentProfile.heightCm || null,
+    prePregnancyWeight: currentProfile.prePregnancyWeight || null,
+    childNumber: nextChildNumber,
+    babyNickname: String(babyNickname || '').trim(),
+    hpht,
+    clinicalContext: {
+      ...(currentProfile.clinicalContext || {}),
+      parity: nextChildNumber > 1 ? 'multipara' : 'first',
+      ...(nextChildNumber > 1 ? { prevBirthWeight: inferredPrevWeight } : {}),
+    },
+  };
+
+  list.push({
+    id: newId,
+    childNumber: nextChildNumber,
+    babyNickname: newProfile.babyNickname,
+    hpht,
+    status,
+    birthDate: '',
+    birthWeightGrams: '',
+    createdAt: new Date().toISOString(),
+  });
+  writePregnanciesRaw(list);
+  localStorage.setItem(STORAGE_KEYS.ACTIVE_PREGNANCY_ID, newId);
+  await saveProfile(newProfile, newId);
+
+  return {
+    id: newId,
+    profile: newProfile,
+    pregnancies: await getPregnancies(),
+  };
+}
+
+export async function switchActivePregnancy(pregnancyId) {
+  const list = await ensurePregnancyRegistry();
+  const target = list.find((p) => p.id === pregnancyId);
+  if (!target) return null;
+  localStorage.setItem(STORAGE_KEYS.ACTIVE_PREGNANCY_ID, pregnancyId);
+  return getProfile(pregnancyId);
+}
+
+export async function updatePregnancyMeta(pregnancyId, updates) {
+  const list = await ensurePregnancyRegistry();
+  const idx = list.findIndex((p) => p.id === pregnancyId);
+  if (idx < 0) return list;
+  const merged = { ...list[idx], ...updates };
+  if (updates.childNumber !== undefined) {
+    merged.childNumber = Math.max(1, parseInt(updates.childNumber, 10) || 1);
+  }
+  list[idx] = merged;
+  writePregnanciesRaw(list);
+
+  const prof = await getProfile(pregnancyId);
+  if (prof) {
+    await saveProfile(
+      {
+        ...prof,
+        childNumber: merged.childNumber,
+        babyNickname: merged.babyNickname || '',
+        hpht: merged.hpht || prof.hpht,
+      },
+      pregnancyId
+    );
+  }
+  return getPregnancies();
+}
+
+export async function deletePregnancy(pregnancyId) {
+  const list = await getPregnancies();
+  if (list.length <= 1) {
+    return { deleted: false, message: 'Minimal harus ada 1 data kehamilan.' };
+  }
+  PER_PREGNANCY_KEYS.forEach((baseKey) => {
+    localStorage.removeItem(scopedKey(baseKey, pregnancyId));
+  });
+  const remaining = list.filter((p) => p.id !== pregnancyId);
+  writePregnanciesRaw(remaining);
+  let activeId = getActivePregnancyId();
+  if (activeId === pregnancyId) {
+    activeId = remaining[0].id;
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_PREGNANCY_ID, activeId);
+  }
+  return { deleted: true, activeId, pregnancies: remaining };
 }
 
 // ---- Onboarding ----
@@ -93,7 +306,7 @@ export async function setOnboardingDone() {
  */
 export async function getCompletedItems() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CHECKLIST);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.CHECKLIST));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -113,7 +326,7 @@ export async function toggleChecklistItem(itemId) {
   } else {
     completed.push(itemId);
   }
-  localStorage.setItem(STORAGE_KEYS.CHECKLIST, JSON.stringify(completed));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.CHECKLIST), JSON.stringify(completed));
   return index < 0; // true if now completed
 }
 
@@ -135,7 +348,7 @@ export async function isItemCompleted(itemId) {
  */
 export async function getUSGStatus() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USG_STATUS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.USG_STATUS));
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -150,7 +363,7 @@ export async function getUSGStatus() {
 export async function toggleUSGStatus(usgId) {
   const status = await getUSGStatus();
   status[usgId] = !status[usgId];
-  localStorage.setItem(STORAGE_KEYS.USG_STATUS, JSON.stringify(status));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.USG_STATUS), JSON.stringify(status));
   return status[usgId];
 }
 
@@ -162,7 +375,7 @@ export async function toggleUSGStatus(usgId) {
  */
 export async function getHospitalBagItems() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.HOSPITAL_BAG);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.HOSPITAL_BAG));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -182,7 +395,7 @@ export async function toggleHospitalBagItem(itemId) {
   } else {
     items.push(itemId);
   }
-  localStorage.setItem(STORAGE_KEYS.HOSPITAL_BAG, JSON.stringify(items));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.HOSPITAL_BAG), JSON.stringify(items));
   return index < 0;
 }
 
@@ -192,7 +405,7 @@ export async function toggleHospitalBagItem(itemId) {
  */
 export async function getCustomBagItems() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_BAG_ITEMS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -215,7 +428,7 @@ export async function addCustomBagItem(category, text, qty = '1 buah') {
     isCustom: true,
   };
   items.push(newItem);
-  localStorage.setItem(STORAGE_KEYS.CUSTOM_BAG_ITEMS, JSON.stringify(items));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS), JSON.stringify(items));
   return newItem;
 }
 
@@ -226,12 +439,12 @@ export async function addCustomBagItem(category, text, qty = '1 buah') {
 export async function removeCustomBagItem(id) {
   const items = await getCustomBagItems();
   const filtered = items.filter((item) => item.id !== id);
-  localStorage.setItem(STORAGE_KEYS.CUSTOM_BAG_ITEMS, JSON.stringify(filtered));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS), JSON.stringify(filtered));
 
   // Also remove from packed items if present
   const packed = await getHospitalBagItems();
   const filteredPacked = packed.filter((itemId) => itemId !== id);
-  localStorage.setItem(STORAGE_KEYS.HOSPITAL_BAG, JSON.stringify(filteredPacked));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.HOSPITAL_BAG), JSON.stringify(filteredPacked));
   return filtered;
 }
 
@@ -255,7 +468,7 @@ export async function removeCustomBagItem(id) {
  */
 export async function getDoctorVisits() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DOCTOR_VISITS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.DOCTOR_VISITS));
     const visits = raw ? JSON.parse(raw) : [];
     // Sort by date descending (newest first)
     return visits.sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -276,7 +489,7 @@ export async function addDoctorVisit(visitData) {
     createdAt: new Date().toISOString(),
   };
   visits.unshift(newVisit);
-  localStorage.setItem(STORAGE_KEYS.DOCTOR_VISITS, JSON.stringify(visits));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_VISITS), JSON.stringify(visits));
   return newVisit;
 }
 
@@ -287,7 +500,7 @@ export async function addDoctorVisit(visitData) {
 export async function deleteDoctorVisit(id) {
   const visits = await getDoctorVisits();
   const filtered = visits.filter((v) => v.id !== id);
-  localStorage.setItem(STORAGE_KEYS.DOCTOR_VISITS, JSON.stringify(filtered));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_VISITS), JSON.stringify(filtered));
   return filtered;
 }
 
@@ -307,7 +520,7 @@ export async function deleteDoctorVisit(id) {
  */
 export async function getDoctorQuestions() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DOCTOR_QUESTIONS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS));
     if (!raw) {
       // Default starter questions
       const defaultQuestions = [
@@ -315,7 +528,7 @@ export async function getDoctorQuestions() {
         { id: 'q_default_2', text: 'Bagaimana jumlah dan kejernihan air ketuban saat ini?', isAnswered: false, note: '' },
         { id: 'q_default_3', text: 'Apakah vitamin yang dikonsumsi saat ini sudah cukup atau perlu tambahan zat besi/kalsium?', isAnswered: false, note: '' },
       ];
-      localStorage.setItem(STORAGE_KEYS.DOCTOR_QUESTIONS, JSON.stringify(defaultQuestions));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS), JSON.stringify(defaultQuestions));
       return defaultQuestions;
     }
     return JSON.parse(raw);
@@ -337,7 +550,7 @@ export async function addDoctorQuestion(text) {
     note: '',
   };
   questions.unshift(newQ);
-  localStorage.setItem(STORAGE_KEYS.DOCTOR_QUESTIONS, JSON.stringify(questions));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS), JSON.stringify(questions));
   return newQ;
 }
 
@@ -350,7 +563,7 @@ export async function toggleDoctorQuestion(id) {
   const q = questions.find((item) => item.id === id);
   if (q) {
     q.isAnswered = !q.isAnswered;
-    localStorage.setItem(STORAGE_KEYS.DOCTOR_QUESTIONS, JSON.stringify(questions));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS), JSON.stringify(questions));
   }
   return questions;
 }
@@ -362,7 +575,7 @@ export async function toggleDoctorQuestion(id) {
 export async function deleteDoctorQuestion(id) {
   const questions = await getDoctorQuestions();
   const filtered = questions.filter((q) => q.id !== id);
-  localStorage.setItem(STORAGE_KEYS.DOCTOR_QUESTIONS, JSON.stringify(filtered));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS), JSON.stringify(filtered));
   return filtered;
 }
 
@@ -374,7 +587,7 @@ export async function deleteDoctorQuestion(id) {
  */
 export async function getDailyLog(dateStr) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DAILY_LOGS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.DAILY_LOGS));
     const logs = raw ? JSON.parse(raw) : {};
     return logs[dateStr] || { waterGlasses: 0, tookVitamin: false };
   } catch {
@@ -389,11 +602,11 @@ export async function getDailyLog(dateStr) {
  */
 export async function updateDailyLog(dateStr, updates) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DAILY_LOGS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.DAILY_LOGS));
     const logs = raw ? JSON.parse(raw) : {};
     const current = logs[dateStr] || { waterGlasses: 0, tookVitamin: false };
     logs[dateStr] = { ...current, ...updates };
-    localStorage.setItem(STORAGE_KEYS.DAILY_LOGS, JSON.stringify(logs));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.DAILY_LOGS), JSON.stringify(logs));
     return logs[dateStr];
   } catch {
     return { waterGlasses: 0, tookVitamin: false };
@@ -405,7 +618,7 @@ export async function updateDailyLog(dateStr, updates) {
  */
 export async function getTTDStats() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DAILY_LOGS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.DAILY_LOGS));
     const logs = raw ? JSON.parse(raw) : {};
     const count = Object.values(logs).filter((entry) => Boolean(entry?.tookVitamin)).length;
     const target = 90;
@@ -440,16 +653,21 @@ export async function syncLocalToSupabase() {
   }
 
   const userId = await getEffectiveUserId();
+  const activePregnancyId = getActivePregnancyId();
 
   try {
     // 1. Sync Profile
     const profile = await getProfile();
     if (profile) {
+      const pregnanciesMeta = await getPregnancies();
       assertNoSupabaseError(
         await supabase.from('profiles').upsert({
           user_id: userId,
           mama_name: profile.mamaName || 'Mama',
           papa_name: profile.papaName || 'Papa',
+          child_number: profile.childNumber || 1,
+          baby_nickname: profile.babyNickname || '',
+          pregnancies_meta: pregnanciesMeta,
           hpht: profile.hpht,
           insurance_type: profile.insuranceType || 'bpjs',
           hospital_name: profile.hospitalName || '',
@@ -567,7 +785,7 @@ export async function syncLocalToSupabase() {
     }
 
     // 8. Sync Daily Logs (Hydration & Vitamin)
-    const rawDaily = localStorage.getItem(STORAGE_KEYS.DAILY_LOGS);
+    const rawDaily = localStorage.getItem(scopedKey(STORAGE_KEYS.DAILY_LOGS));
     if (rawDaily) {
       try {
         const dailyLogs = JSON.parse(rawDaily);
@@ -712,6 +930,51 @@ export async function syncLocalToSupabase() {
       );
     }
 
+    // 14. Sync Islamic Progress (Target Harian & Pustaka per kehamilan)
+    const islamicDaily = await getIslamicDailyLogs();
+    const islamicLibrary = await getIslamicLibraryDone();
+    assertNoSupabaseError(
+      await supabase.from('islamic_progress').upsert({
+        user_id: userId,
+        pregnancy_id: activePregnancyId,
+        daily_logs: islamicDaily,
+        library_done: islamicLibrary,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,pregnancy_id' }),
+      'islamic_progress',
+    );
+
+    // 15. Sync Pregnancy Journals (Catatan & Rekap Bumil)
+    const journals = await getJournalEntries();
+    if (journals.length > 0) {
+      assertNoSupabaseError(
+        await supabase
+          .from('pregnancy_journals')
+          .delete()
+          .eq('user_id', userId)
+          .eq('pregnancy_id', activePregnancyId),
+        'pregnancy_journals',
+      );
+      const records = journals.map((j) => ({
+        user_id: userId,
+        pregnancy_id: activePregnancyId,
+        date: j.date,
+        week: parseInt(j.week, 10) || 1,
+        day: parseInt(j.day, 10) || 0,
+        trimester: parseInt(j.trimester, 10) || 1,
+        mood: j.mood || 'tenang',
+        title: j.title || '',
+        content: j.content || '',
+        gratitude: j.gratitude || '',
+        prayer: j.prayer || '',
+        created_at: j.createdAt || new Date().toISOString(),
+      }));
+      assertNoSupabaseError(
+        await supabase.from('pregnancy_journals').insert(records),
+        'pregnancy_journals',
+      );
+    }
+
     return {
       success: true,
       message: 'Seluruh data lokal & progres medis berhasil disinkronkan ke cloud Supabase!',
@@ -731,6 +994,7 @@ export async function fetchSupabaseToLocal() {
   }
 
   const userId = await getEffectiveUserId();
+  const activePregnancyId = getActivePregnancyId();
 
   try {
     // 1. Fetch Profile
@@ -739,9 +1003,14 @@ export async function fetchSupabaseToLocal() {
       'profiles',
     );
     if (profData) {
+      if (Array.isArray(profData.pregnancies_meta) && profData.pregnancies_meta.length > 0) {
+        writePregnanciesRaw(profData.pregnancies_meta);
+      }
       await saveProfile({
         mamaName: profData.mama_name,
         papaName: profData.papa_name,
+        childNumber: profData.child_number || 1,
+        babyNickname: profData.baby_nickname || '',
         hpht: profData.hpht,
         insuranceType: profData.insurance_type,
         hospitalName: profData.hospital_name,
@@ -762,7 +1031,7 @@ export async function fetchSupabaseToLocal() {
     );
     if (checkData) {
       const ids = checkData.map((r) => r.item_id);
-      localStorage.setItem(STORAGE_KEYS.CHECKLIST, JSON.stringify(ids));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.CHECKLIST), JSON.stringify(ids));
     }
 
     // 3. Fetch USG Milestones
@@ -773,7 +1042,7 @@ export async function fetchSupabaseToLocal() {
     if (usgData) {
       const usgMap = {};
       usgData.forEach((r) => { usgMap[r.usg_id] = true; });
-      localStorage.setItem(STORAGE_KEYS.USG_STATUS, JSON.stringify(usgMap));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.USG_STATUS), JSON.stringify(usgMap));
     }
 
     // 4. Fetch Hospital Bag
@@ -783,7 +1052,7 @@ export async function fetchSupabaseToLocal() {
     );
     if (bagData) {
       const ids = bagData.map((r) => r.item_id);
-      localStorage.setItem(STORAGE_KEYS.HOSPITAL_BAG, JSON.stringify(ids));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.HOSPITAL_BAG), JSON.stringify(ids));
     }
 
     // 5. Fetch Custom Bag Items
@@ -799,7 +1068,7 @@ export async function fetchSupabaseToLocal() {
         qty: '1 buah',
         isCustom: true,
       }));
-      localStorage.setItem(STORAGE_KEYS.CUSTOM_BAG_ITEMS, JSON.stringify(formattedBag));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS), JSON.stringify(formattedBag));
     }
 
     // 6. Fetch Doctor Visits
@@ -818,7 +1087,7 @@ export async function fetchSupabaseToLocal() {
         doctorNotes: v.doctor_notes,
         doctorName: v.doctor_name,
       }));
-      localStorage.setItem(STORAGE_KEYS.DOCTOR_VISITS, JSON.stringify(formatted));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_VISITS), JSON.stringify(formatted));
     }
 
     // 7. Fetch Doctor Questions
@@ -833,7 +1102,7 @@ export async function fetchSupabaseToLocal() {
         isAnswered: q.is_answered,
         note: q.note || '',
       }));
-      localStorage.setItem(STORAGE_KEYS.DOCTOR_QUESTIONS, JSON.stringify(formattedQ));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS), JSON.stringify(formattedQ));
     }
 
     // 8. Fetch Daily Logs
@@ -849,7 +1118,7 @@ export async function fetchSupabaseToLocal() {
           tookVitamin: !!row.took_vitamin,
         };
       });
-      localStorage.setItem(STORAGE_KEYS.DAILY_LOGS, JSON.stringify(dailyMap));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.DAILY_LOGS), JSON.stringify(dailyMap));
     }
 
     // 9. Fetch Kick Sessions
@@ -866,7 +1135,7 @@ export async function fetchSupabaseToLocal() {
         notes: k.notes,
         createdAt: k.created_at,
       }));
-      localStorage.setItem(STORAGE_KEYS.KICK_SESSIONS, JSON.stringify(formatted));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.KICK_SESSIONS), JSON.stringify(formatted));
     }
 
     // 10. Fetch Contraction Records
@@ -882,7 +1151,7 @@ export async function fetchSupabaseToLocal() {
         intervalMinutes: c.interval_minutes,
         intensity: c.intensity,
       }));
-      localStorage.setItem(STORAGE_KEYS.CONTRACTION_RECORDS, JSON.stringify(formatted));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.CONTRACTION_RECORDS), JSON.stringify(formatted));
     }
 
     // 11. Fetch Labor Budget
@@ -891,7 +1160,7 @@ export async function fetchSupabaseToLocal() {
       'labor_budget',
     );
     if (budgetData) {
-      localStorage.setItem(STORAGE_KEYS.LABOR_BUDGET, JSON.stringify({
+      localStorage.setItem(scopedKey(STORAGE_KEYS.LABOR_BUDGET), JSON.stringify({
         currentSavings: budgetData.current_savings || 0,
         targetOverride: budgetData.target_override || null,
       }));
@@ -929,7 +1198,7 @@ export async function fetchSupabaseToLocal() {
         notes: u.notes,
         createdAt: u.created_at,
       }));
-      localStorage.setItem(STORAGE_KEYS.USG_RECORDS, JSON.stringify(formatted));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.USG_RECORDS), JSON.stringify(formatted));
     }
 
     // 13. Fetch Maternal Vitals
@@ -952,7 +1221,53 @@ export async function fetchSupabaseToLocal() {
         notes: v.notes,
         createdAt: v.created_at,
       }));
-      localStorage.setItem(STORAGE_KEYS.MATERNAL_VITALS, JSON.stringify(formatted));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.MATERNAL_VITALS), JSON.stringify(formatted));
+    }
+
+    // 14. Fetch Islamic Progress
+    const islamicData = assertNoSupabaseError(
+      await supabase
+        .from('islamic_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('pregnancy_id', activePregnancyId)
+        .maybeSingle(),
+      'islamic_progress',
+    );
+    if (islamicData) {
+      if (islamicData.daily_logs) {
+        localStorage.setItem(scopedKey(STORAGE_KEYS.ISLAMIC_DAILY), JSON.stringify(islamicData.daily_logs));
+      }
+      if (Array.isArray(islamicData.library_done)) {
+        localStorage.setItem(scopedKey(STORAGE_KEYS.ISLAMIC_LIBRARY), JSON.stringify(islamicData.library_done));
+      }
+    }
+
+    // 15. Fetch Pregnancy Journals
+    const journalData = assertNoSupabaseError(
+      await supabase
+        .from('pregnancy_journals')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('pregnancy_id', activePregnancyId)
+        .order('date', { ascending: false }),
+      'pregnancy_journals',
+    );
+    if (journalData && journalData.length > 0) {
+      const formatted = journalData.map((j) => ({
+        id: j.id,
+        date: j.date,
+        week: j.week,
+        day: j.day || 0,
+        trimester: j.trimester || 1,
+        mood: j.mood || 'tenang',
+        title: j.title || '',
+        content: j.content,
+        gratitude: j.gratitude || '',
+        prayer: j.prayer || '',
+        createdAt: j.created_at,
+      }));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.JOURNAL_ENTRIES), JSON.stringify(formatted));
     }
 
     return {
@@ -971,7 +1286,7 @@ export async function fetchSupabaseToLocal() {
 
 export async function getKickSessions() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.KICK_SESSIONS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.KICK_SESSIONS));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -986,14 +1301,14 @@ export async function saveKickSession(session) {
     createdAt: new Date().toISOString(),
   };
   sessions.unshift(newSession);
-  localStorage.setItem(STORAGE_KEYS.KICK_SESSIONS, JSON.stringify(sessions));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.KICK_SESSIONS), JSON.stringify(sessions));
   return newSession;
 }
 
 export async function deleteKickSession(id) {
   const sessions = await getKickSessions();
   const filtered = sessions.filter((s) => s.id !== id);
-  localStorage.setItem(STORAGE_KEYS.KICK_SESSIONS, JSON.stringify(filtered));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.KICK_SESSIONS), JSON.stringify(filtered));
   return filtered;
 }
 
@@ -1001,7 +1316,7 @@ export async function deleteKickSession(id) {
 
 export async function getContractionRecords() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CONTRACTION_RECORDS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.CONTRACTION_RECORDS));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -1015,12 +1330,12 @@ export async function saveContractionRecord(record) {
     id: `cont_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
   };
   records.unshift(newRecord);
-  localStorage.setItem(STORAGE_KEYS.CONTRACTION_RECORDS, JSON.stringify(records));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.CONTRACTION_RECORDS), JSON.stringify(records));
   return newRecord;
 }
 
 export async function clearContractionRecords() {
-  localStorage.removeItem(STORAGE_KEYS.CONTRACTION_RECORDS);
+  localStorage.removeItem(scopedKey(STORAGE_KEYS.CONTRACTION_RECORDS));
   return [];
 }
 
@@ -1028,7 +1343,7 @@ export async function clearContractionRecords() {
 
 export async function getLaborBudget() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.LABOR_BUDGET);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.LABOR_BUDGET));
     return raw ? JSON.parse(raw) : { currentSavings: 0, targetOverride: null };
   } catch {
     return { currentSavings: 0, targetOverride: null };
@@ -1036,7 +1351,7 @@ export async function getLaborBudget() {
 }
 
 export async function saveLaborBudget(budget) {
-  localStorage.setItem(STORAGE_KEYS.LABOR_BUDGET, JSON.stringify(budget));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.LABOR_BUDGET), JSON.stringify(budget));
   return budget;
 }
 
@@ -1044,7 +1359,7 @@ export async function saveLaborBudget(budget) {
 
 export async function getUSGRecords() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USG_RECORDS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.USG_RECORDS));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -1060,14 +1375,14 @@ export async function saveUSGRecord(record) {
   };
   // Prepend so latest visit is first
   records.unshift(newRecord);
-  localStorage.setItem(STORAGE_KEYS.USG_RECORDS, JSON.stringify(records));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.USG_RECORDS), JSON.stringify(records));
   return newRecord;
 }
 
 export async function deleteUSGRecord(id) {
   const records = await getUSGRecords();
   const filtered = records.filter((r) => r.id !== id);
-  localStorage.setItem(STORAGE_KEYS.USG_RECORDS, JSON.stringify(filtered));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.USG_RECORDS), JSON.stringify(filtered));
   return filtered;
 }
 
@@ -1075,7 +1390,7 @@ export async function deleteUSGRecord(id) {
 
 export async function getMaternalVitals() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MATERNAL_VITALS);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.MATERNAL_VITALS));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -1090,21 +1405,108 @@ export async function saveMaternalVital(vital) {
     createdAt: new Date().toISOString(),
   };
   vitals.unshift(newVital);
-  localStorage.setItem(STORAGE_KEYS.MATERNAL_VITALS, JSON.stringify(vitals));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.MATERNAL_VITALS), JSON.stringify(vitals));
   return newVital;
 }
 
 export async function deleteMaternalVital(id) {
   const vitals = await getMaternalVitals();
   const filtered = vitals.filter((v) => v.id !== id);
-  localStorage.setItem(STORAGE_KEYS.MATERNAL_VITALS, JSON.stringify(filtered));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.MATERNAL_VITALS), JSON.stringify(filtered));
+  return filtered;
+}
+
+// ---- Islamic Daily Targets, Pustaka Checklist & Pregnancy Journal ----
+
+export async function getIslamicDailyLogs() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.ISLAMIC_DAILY));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function toggleIslamicDailyTask(dateStr, taskId) {
+  const logs = await getIslamicDailyLogs();
+  const list = Array.isArray(logs[dateStr]) ? [...logs[dateStr]] : [];
+  const idx = list.indexOf(taskId);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+  } else {
+    list.push(taskId);
+  }
+  logs[dateStr] = list;
+  localStorage.setItem(scopedKey(STORAGE_KEYS.ISLAMIC_DAILY), JSON.stringify(logs));
+  return logs;
+}
+
+export async function getIslamicLibraryDone() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.ISLAMIC_LIBRARY));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function toggleIslamicLibraryItem(itemId) {
+  const done = await getIslamicLibraryDone();
+  const idx = done.indexOf(itemId);
+  if (idx >= 0) {
+    done.splice(idx, 1);
+  } else {
+    done.push(itemId);
+  }
+  localStorage.setItem(scopedKey(STORAGE_KEYS.ISLAMIC_LIBRARY), JSON.stringify(done));
+  return done;
+}
+
+export async function getJournalEntries() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.JOURNAL_ENTRIES));
+    const entries = raw ? JSON.parse(raw) : [];
+    return [...entries].sort((a, b) => {
+      const dateDiff = String(b.date || '').localeCompare(String(a.date || ''));
+      if (dateDiff !== 0) return dateDiff;
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function saveJournalEntry(entry) {
+  const entries = await getJournalEntries();
+  const newEntry = {
+    ...entry,
+    id: entry.id || `journal_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    createdAt: entry.createdAt || new Date().toISOString(),
+  };
+  entries.unshift(newEntry);
+  localStorage.setItem(scopedKey(STORAGE_KEYS.JOURNAL_ENTRIES), JSON.stringify(entries));
+  return newEntry;
+}
+
+export async function deleteJournalEntry(id) {
+  const entries = await getJournalEntries();
+  const filtered = entries.filter((e) => e.id !== id);
+  localStorage.setItem(scopedKey(STORAGE_KEYS.JOURNAL_ENTRIES), JSON.stringify(filtered));
   return filtered;
 }
 
 // ---- Reset ----
 
 export async function resetAllData() {
+  const toRemove = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('bumpbuddy_')) {
+      toRemove.push(k);
+    }
+  }
+  toRemove.forEach((k) => localStorage.removeItem(k));
   Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
 }
 
-export { STORAGE_KEYS };
+export { STORAGE_KEYS, DEFAULT_PREGNANCY_ID, PER_PREGNANCY_KEYS };

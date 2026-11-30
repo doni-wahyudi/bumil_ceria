@@ -15,6 +15,7 @@ import {
   PhoneCall,
   AlertTriangle,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LAMPUNG_HOSPITALS } from '../data/lampungHospitals';
@@ -31,6 +32,7 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
     { path: '/', label: 'Beranda', icon: Home },
     { path: '/timeline', label: 'Timeline & Jadwal USG', icon: Calendar },
     { path: '/checklist', label: 'Checklist Kehamilan', icon: CheckSquare },
+    { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
     { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
     { path: '/doctor-notes', label: 'Catatan & Tanya Dokter', icon: Stethoscope },
     { path: '/nutrition', label: 'Nutrisi & Mitos', icon: Apple },
@@ -77,10 +79,10 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
           {pregnancyData && (
             <div className="desk-pregnancy-metric">
               <div className="desk-week-pill tabular-nums">
-                Minggu ke-<strong>{pregnancyData.currentWeek}</strong> (+{pregnancyData.currentDay} hari)
+                Anak ke-{profile.childNumber || 1} · Mg {pregnancyData.currentWeek}, Hr {pregnancyData.currentDay}
               </div>
               <p className="text-xs text-secondary tabular-nums" style={{ marginTop: '6px' }}>
-                {pregnancyData.trimester?.label || 'Trimester'} · Sisa {pregnancyData.daysRemaining} hari menuju HPL
+                {pregnancyData.trimester?.label || 'Trimester'} · {pregnancyData.exactProgress ?? pregnancyData.progress}% · Sisa {pregnancyData.daysRemaining} hr
               </p>
             </div>
           )}

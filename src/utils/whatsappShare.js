@@ -113,3 +113,27 @@ export function buildUsgPredictionMessage({ profile, prediction, latestUsg }) {
   lines.push('\nCatatan: Proyeksi ini bersifat skrining matematis dan tetap dikonfirmasi langsung oleh Sp.OG saat kontrol berikutnya.');
   return lines.join('\n');
 }
+
+export function buildJournalRecapMessage({
+  profile,
+  pregnancyData,
+  journalCount = 0,
+  totalCheckmarks = 0,
+  latestPrayer = '',
+}) {
+  const mama = profile?.mamaName || 'Mama';
+  const childLabel = `Anak ke-${profile?.childNumber || 1}${profile?.babyNickname ? ` (${profile.babyNickname})` : ''}`;
+  const wk = pregnancyData?.currentWeek || 1;
+  const day = pregnancyData?.currentDay || 0;
+  const lines = [
+    `Rekap Perjalanan ${childLabel} (${mama})`,
+    `- Usia Kehamilan: Minggu ${wk}, Hari ke-${day}`,
+    `- Catatan Bumil Tertulis: ${journalCount} catatan`,
+    `- Konsistensi Target Islami: ${totalCheckmarks} amalan tercentang`,
+  ];
+  if (latestPrayer) {
+    lines.push(`\nDoa Mama Terbaru:\n"${latestPrayer}"`);
+  }
+  lines.push('\nMohon doa dan dukungannya terus ya Pa!');
+  return lines.join('\n');
+}

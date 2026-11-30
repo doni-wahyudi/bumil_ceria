@@ -52,6 +52,7 @@ import {
   Eye,
   EyeOff,
   Trash2,
+  Plus,
 } from 'lucide-react';
 import './Profile.css';
 
@@ -63,13 +64,34 @@ const insuranceLabels = {
 
 function Profile() {
   const navigate = useNavigate();
-  const { profile, refreshProfile, pregnancyData, handleLogout, session } = useApp();
+  const {
+    profile,
+    refreshProfile,
+    pregnancies,
+    activePregnancyId,
+    switchPregnancy,
+    addNewPregnancy,
+    updatePregnancy,
+    removePregnancy,
+    pregnancyData,
+    handleLogout,
+    session,
+  } = useApp();
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [showReset, setShowReset] = useState(false);
   const [saved, setSaved] = useState(false);
   const [cloudStatus, setCloudStatus] = useState(null);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  const [showAddPreg, setShowAddPreg] = useState(false);
+  const [newPregForm, setNewPregForm] = useState({
+    childNumber: 2,
+    babyNickname: '',
+    hpht: new Date().toISOString().split('T')[0],
+  });
+  const [editingPregId, setEditingPregId] = useState(null);
+  const [pregEditForm, setPregEditForm] = useState({});
 
   const [aiForm, setAiForm] = useState(() => getAIConfig());
   const [showAiKey, setShowAiKey] = useState(false);
@@ -214,6 +236,28 @@ function Profile() {
     setAiTestStatus({ ok: true, message: 'API Key dihapus dari perangkat ini.' });
   };
 
+  const handleCreatePregnancy = async (e) => {
+    e.preventDefault();
+    if (!newPregForm.hpht) return;
+    await addNewPregnancy({
+      childNumber: newPregForm.childNumber,
+      babyNickname: newPregForm.babyNickname,
+      hpht: newPregForm.hpht,
+    });
+    setShowAddPreg(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleSavePregMeta = async (e) => {
+    e.preventDefault();
+    if (!editingPregId) return;
+    await updatePregnancy(editingPregId, pregEditForm);
+    setEditingPregId(null);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
   const handleReset = async () => {
     await resetAllData();
     window.location.reload();
@@ -273,9 +317,26 @@ function Profile() {
       {/* Pregnancy summary card */}
       <section className="profile-summary card animate-fade-in-up" style={{ animationDelay: '40ms' }} aria-label="Ringkasan usia kehamilan">
         <div className="profile-summary__row">
+          <Sparkles size={18} color="var(--color-secondary-dark)" aria-hidden="true" />
+          <span>Kehamilan Aktif</span>
+          <strong>
+            Anak ke-{profile.childNumber || 1}
+            {profile.babyNickname ? ` (${profile.babyNickname})` : ''}
+          </strong>
+        </div>
+        <div className="profile-summary__row">
           <Baby size={18} color="var(--color-primary)" aria-hidden="true" />
           <span>Usia Kehamilan</span>
-          <strong className="tabular-nums">Minggu {pregnancyData?.currentWeek || '-'}</strong>
+          <strong className="tabular-nums">
+            Minggu {pregnancyData?.currentWeek || '-'}, Hari ke-{pregnancyData?.currentDay ?? 0}
+          </strong>
+        </div>
+        <div className="profile-summary__row">
+          <Target size={18} color="var(--color-primary-dark)" aria-hidden="true" />
+          <span>Progres Hari</span>
+          <strong className="tabular-nums">
+            Hari ke-{pregnancyData?.totalDaysElapsed ?? 0} / 280 ({pregnancyData?.exactProgress ?? pregnancyData?.progress ?? 0}%)
+          </strong>
         </div>
         <div className="profile-summary__row">
           <Calendar size={18} color="var(--color-secondary-dark)" aria-hidden="true" />
@@ -290,7 +351,231 @@ function Profile() {
         <div className="profile-summary__row">
           <Clock size={18} color="var(--color-papa)" aria-hidden="true" />
           <span>Sisa Hari</span>
-          <strong className="tabular-nums">{pregnancyData?.daysRemaining || '-'} hari</strong>
+          <strong className="tabular-nums">{pregnancyData?.daysRemaining ?? '-'} hari</strong>
+        </div>
+      </section>
+
+      {/* Multi-Pregnancy & Child Order Card */}
+      <section className="profile-preg-card card animate-fade-in-up" style={{ animationDelay: '50ms' }} aria-label="Kelola kehamilan anak ke-1, 2, 3">
+        <div className="profile-preg-head">
+          <div>
+            <h2 className="eyebrow">Kehamilan &amp; Anak (Ke-1, 2, 3...)</h2>
+            <p className="text-xs text-secondary">
+              Simpan data terpisah untuk tiap anak: riwayat USG, checklist, target Islami, &amp; catatan bumil.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm profile-preg-add-btn"
+            onClick={() => {
+              setNewPregForm({
+                childNumber: (pregnancies?.length || 1) + 1,
+                babyNickname: '',
+                hpht: new Date().toISOString().split('T')[0],
+              });
+              setShowAddPreg((prev) => !prev);
+            }}
+            aria-expanded={showAddPreg}
+          >
+            <Plus size={15} aria-hidden="true" />
+            <span>{showAddPreg ? 'Tutup' : 'Tambah Anak'}</span>
+          </button>
+        </div>
+
+        {showAddPreg && (
+          <form className="profile-preg-form animate-fade-in-up" onSubmit={handleCreatePregnancy}>
+            <div className="profile-p4k-row">
+              <div className="input-group">
+                <label htmlFor="new-preg-child-num">Anak ke-</label>
+                <input
+                  id="new-preg-child-num"
+                  type="number"
+                  min="1"
+                  max="15"
+                  className="input-field tabular-nums"
+                  value={newPregForm.childNumber}
+                  onChange={(e) =>
+                    setNewPregForm((f) => ({ ...f, childNumber: parseInt(e.target.value, 10) || 1 }))
+                  }
+                  required
+                />
+              </div>
+              <div className="input-group">
+                <label htmlFor="new-preg-nickname">Nama Panggilan (opsional)</label>
+                <input
+                  id="new-preg-nickname"
+                  type="text"
+                  className="input-field"
+                  placeholder="cth: Adek"
+                  value={newPregForm.babyNickname}
+                  onChange={(e) => setNewPregForm((f) => ({ ...f, babyNickname: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="input-group">
+              <label htmlFor="new-preg-hpht">Tanggal HPHT Kehamilan Ini *</label>
+              <input
+                id="new-preg-hpht"
+                type="date"
+                className="input-field"
+                value={newPregForm.hpht}
+                onChange={(e) => setNewPregForm((f) => ({ ...f, hpht: e.target.value }))}
+                max={new Date().toISOString().split('T')[0]}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary btn-full">
+              <Save size={15} aria-hidden="true" />
+              <span>Simpan &amp; Beralih ke Anak ke-{newPregForm.childNumber}</span>
+            </button>
+          </form>
+        )}
+
+        <div className="profile-preg-list">
+          {(pregnancies && pregnancies.length > 0
+            ? pregnancies
+            : [{ id: activePregnancyId, childNumber: profile.childNumber || 1, babyNickname: profile.babyNickname || '', hpht: profile.hpht, status: 'active' }]
+          ).map((p) => {
+            const isActive = p.id === activePregnancyId;
+            const isEditingThis = editingPregId === p.id;
+            return (
+              <div key={p.id} className={`profile-preg-item ${isActive ? 'profile-preg-item--active' : ''}`}>
+                <div className="profile-preg-item-top">
+                  <div className="profile-preg-item-info">
+                    <strong>
+                      Anak ke-{p.childNumber || 1}
+                      {p.babyNickname ? ` · ${p.babyNickname}` : ''}
+                    </strong>
+                    <span className="tabular-nums">
+                      HPHT {p.hpht ? formatDateID(p.hpht) : '-'} ·{' '}
+                      {p.status === 'born'
+                        ? `Sudah Lahir${p.birthWeightGrams ? ` (${p.birthWeightGrams} g)` : ''}`
+                        : 'Sedang Berlangsung'}
+                    </span>
+                  </div>
+                  <div className="profile-preg-item-actions">
+                    {isActive ? (
+                      <span className="profile-preg-active-pill">Aktif</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm profile-preg-btn"
+                        onClick={() => switchPregnancy(p.id)}
+                      >
+                        Pilih
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm profile-preg-btn"
+                      onClick={() => {
+                        if (isEditingThis) {
+                          setEditingPregId(null);
+                        } else {
+                          setEditingPregId(p.id);
+                          setPregEditForm({
+                            childNumber: p.childNumber || 1,
+                            babyNickname: p.babyNickname || '',
+                            status: p.status || 'active',
+                            birthDate: p.birthDate || '',
+                            birthWeightGrams: p.birthWeightGrams || '',
+                          });
+                        }
+                      }}
+                    >
+                      {isEditingThis ? 'Batal' : 'Ubah'}
+                    </button>
+                    {pregnancies.length > 1 && (
+                      <button
+                        type="button"
+                        className="profile-preg-del-btn"
+                        onClick={() => {
+                          if (window.confirm(`Hapus data kehamilan Anak ke-${p.childNumber || 1}?`)) {
+                            removePregnancy(p.id);
+                          }
+                        }}
+                        aria-label={`Hapus data Anak ke-${p.childNumber || 1}`}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {isEditingThis && (
+                  <form className="profile-preg-edit-form animate-fade-in-up" onSubmit={handleSavePregMeta}>
+                    <div className="profile-p4k-row">
+                      <div className="input-group">
+                        <label htmlFor={`preg-num-${p.id}`}>Anak ke-</label>
+                        <input
+                          id={`preg-num-${p.id}`}
+                          type="number"
+                          min="1"
+                          max="15"
+                          className="input-field tabular-nums"
+                          value={pregEditForm.childNumber}
+                          onChange={(e) =>
+                            setPregEditForm((f) => ({ ...f, childNumber: parseInt(e.target.value, 10) || 1 }))
+                          }
+                        />
+                      </div>
+                      <div className="input-group">
+                        <label htmlFor={`preg-nick-${p.id}`}>Nama Panggilan</label>
+                        <input
+                          id={`preg-nick-${p.id}`}
+                          type="text"
+                          className="input-field"
+                          value={pregEditForm.babyNickname}
+                          onChange={(e) => setPregEditForm((f) => ({ ...f, babyNickname: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+                    <div className="input-group">
+                      <label htmlFor={`preg-status-${p.id}`}>Status Kehamilan</label>
+                      <select
+                        id={`preg-status-${p.id}`}
+                        className="input-field"
+                        value={pregEditForm.status}
+                        onChange={(e) => setPregEditForm((f) => ({ ...f, status: e.target.value }))}
+                      >
+                        <option value="active">Sedang Berlangsung</option>
+                        <option value="born">Sudah Lahir (Arsip Kenangan)</option>
+                      </select>
+                    </div>
+                    {pregEditForm.status === 'born' && (
+                      <div className="profile-p4k-row">
+                        <div className="input-group">
+                          <label htmlFor={`preg-bdate-${p.id}`}>Tanggal Lahir</label>
+                          <input
+                            id={`preg-bdate-${p.id}`}
+                            type="date"
+                            className="input-field"
+                            value={pregEditForm.birthDate}
+                            onChange={(e) => setPregEditForm((f) => ({ ...f, birthDate: e.target.value }))}
+                          />
+                        </div>
+                        <div className="input-group">
+                          <label htmlFor={`preg-bw-${p.id}`}>Berat Lahir (gram)</label>
+                          <input
+                            id={`preg-bw-${p.id}`}
+                            type="number"
+                            className="input-field tabular-nums"
+                            placeholder="cth: 3200"
+                            value={pregEditForm.birthWeightGrams}
+                            onChange={(e) => setPregEditForm((f) => ({ ...f, birthWeightGrams: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <button type="submit" className="btn btn-primary btn-sm">
+                      <Save size={14} aria-hidden="true" />
+                      <span>Simpan Info Anak</span>
+                    </button>
+                  </form>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
