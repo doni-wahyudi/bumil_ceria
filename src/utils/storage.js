@@ -45,6 +45,8 @@ const STORAGE_KEYS = {
   ISLAMIC_DAILY: 'bumpbuddy_islamic_daily',
   ISLAMIC_LIBRARY: 'bumpbuddy_islamic_library',
   JOURNAL_ENTRIES: 'bumpbuddy_journal_entries',
+  SUPPLEMENT_LOGS: 'bumpbuddy_supplement_logs',
+  SUPPLEMENT_SETTINGS: 'bumpbuddy_supplement_settings',
 };
 
 const PER_PREGNANCY_KEYS = [
@@ -64,6 +66,8 @@ const PER_PREGNANCY_KEYS = [
   STORAGE_KEYS.ISLAMIC_DAILY,
   STORAGE_KEYS.ISLAMIC_LIBRARY,
   STORAGE_KEYS.JOURNAL_ENTRIES,
+  STORAGE_KEYS.SUPPLEMENT_LOGS,
+  STORAGE_KEYS.SUPPLEMENT_SETTINGS,
 ];
 
 export function getActivePregnancyId() {
@@ -640,6 +644,92 @@ export async function getTTDStats() {
   }
 }
 
+// ---- Supplement Reminders (Suplemen & Vitamin Kehamilan) ----
+
+const SUPPLEMENT_CHANGE_EVENT = 'bumil:supplements-changed';
+const DEFAULT_SUPPLEMENT_SETTINGS = { enabled: {}, times: {}, custom: [] };
+
+function notifySupplementChange() {
+  try {
+    window.dispatchEvent(new Event(SUPPLEMENT_CHANGE_EVENT));
+  } catch {
+    // non-browser context
+  }
+}
+
+export function getSupplementChangeEventName() {
+  return SUPPLEMENT_CHANGE_EVENT;
+}
+
+/**
+ * Settings shape: { enabled: { [id]: boolean }, times: { [id]: 'HH:MM' }, custom: [{ id, name, dose, time }] }
+ */
+export async function getSupplementSettings() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS));
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      enabled: parsed.enabled && typeof parsed.enabled === 'object' ? parsed.enabled : {},
+      times: parsed.times && typeof parsed.times === 'object' ? parsed.times : {},
+      custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+    };
+  } catch {
+    return { ...DEFAULT_SUPPLEMENT_SETTINGS };
+  }
+}
+
+export async function saveSupplementSettings(settings) {
+  const clean = {
+    enabled: settings?.enabled || {},
+    times: settings?.times || {},
+    custom: Array.isArray(settings?.custom) ? settings.custom : [],
+  };
+  localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS), JSON.stringify(clean));
+  notifySupplementChange();
+  return clean;
+}
+
+/**
+ * Daily supplement log: { 'YYYY-MM-DD': ['folat', 'kalsium'] }.
+ * The 'ttd' id is mirrored onto the legacy Buku KIA daily log (tookVitamin)
+ * so the 90-tablet counter and the supplement checklist never disagree.
+ */
+export async function getSupplementLogs() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_LOGS));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function getSupplementTakenIds(dateStr) {
+  const [logs, daily] = await Promise.all([getSupplementLogs(), getDailyLog(dateStr)]);
+  const ids = Array.isArray(logs[dateStr]) ? logs[dateStr].filter((id) => id !== 'ttd') : [];
+  if (daily?.tookVitamin) ids.push('ttd');
+  return ids;
+}
+
+export async function toggleSupplementTaken(dateStr, supplementId) {
+  if (supplementId === 'ttd') {
+    const daily = await getDailyLog(dateStr);
+    await updateDailyLog(dateStr, { tookVitamin: !daily?.tookVitamin });
+  } else {
+    const logs = await getSupplementLogs();
+    const list = Array.isArray(logs[dateStr]) ? [...logs[dateStr]] : [];
+    const idx = list.indexOf(supplementId);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+    } else {
+      list.push(supplementId);
+    }
+    logs[dateStr] = list;
+    localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_LOGS), JSON.stringify(logs));
+  }
+  notifySupplementChange();
+  return getSupplementTakenIds(dateStr);
+}
+
 // ---- Supabase Cloud Sync (Phase 3) ----
 
 export async function isCloudConnected() {
@@ -983,6 +1073,24 @@ export async function syncLocalToSupabase() {
       );
     }
 
+    // 16. Sync Supplement Reminders (non-fatal: table is added by supabase_migration_update.sql)
+    try {
+      const supplementLogs = await getSupplementLogs();
+      const supplementSettings = await getSupplementSettings();
+      const { error: supplementError } = await supabase.from('supplement_progress').upsert({
+        user_id: userId,
+        pregnancy_id: activePregnancyId,
+        daily_logs: supplementLogs,
+        settings: supplementSettings,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,pregnancy_id' });
+      if (supplementError) {
+        console.warn('[supplement_progress] sync skipped:', supplementError.message);
+      }
+    } catch (supplementErr) {
+      console.warn('[supplement_progress] sync skipped:', supplementErr);
+    }
+
     return {
       success: true,
       message: 'Seluruh data lokal & progres medis berhasil disinkronkan ke cloud Supabase!',
@@ -1276,6 +1384,32 @@ export async function fetchSupabaseToLocal() {
         createdAt: j.created_at,
       }));
       localStorage.setItem(scopedKey(STORAGE_KEYS.JOURNAL_ENTRIES), JSON.stringify(formatted));
+    }
+
+    // 16. Fetch Supplement Reminders (non-fatal when the table is not migrated yet)
+    try {
+      const { data: supplementData, error: supplementError } = await supabase
+        .from('supplement_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('pregnancy_id', activePregnancyId)
+        .maybeSingle();
+      if (!supplementError && supplementData) {
+        if (supplementData.daily_logs) {
+          localStorage.setItem(
+            scopedKey(STORAGE_KEYS.SUPPLEMENT_LOGS),
+            JSON.stringify(supplementData.daily_logs),
+          );
+        }
+        if (supplementData.settings) {
+          localStorage.setItem(
+            scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS),
+            JSON.stringify(supplementData.settings),
+          );
+        }
+      }
+    } catch (supplementErr) {
+      console.warn('[supplement_progress] fetch skipped:', supplementErr);
     }
 
     return {

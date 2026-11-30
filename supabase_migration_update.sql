@@ -281,3 +281,26 @@ create policy "Scoped access on pregnancy_journals" on public.pregnancy_journals
   for all to authenticated, anon
   using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
   with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));
+
+-- Supplement reminders (Suplemen & Vitamin Kehamilan)
+create table if not exists public.supplement_progress (
+  id uuid primary key default uuid_generate_v4(),
+  user_id text not null,
+  pregnancy_id text not null default 'preg_1',
+  daily_logs jsonb default '{}'::jsonb,
+  settings jsonb default '{}'::jsonb,
+  updated_at timestamptz default now(),
+  unique(user_id, pregnancy_id)
+);
+
+create index if not exists idx_supplement_progress_user on public.supplement_progress(user_id, pregnancy_id);
+
+grant select, insert, update, delete on public.supplement_progress to anon, authenticated;
+
+alter table public.supplement_progress enable row level security;
+
+drop policy if exists "Scoped access on supplement_progress" on public.supplement_progress;
+create policy "Scoped access on supplement_progress" on public.supplement_progress
+  for all to authenticated, anon
+  using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
+  with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));

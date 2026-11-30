@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   ShieldAlert,
   Sparkles,
+  Pill,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LAMPUNG_HOSPITALS } from '../data/lampungHospitals';
@@ -32,6 +33,7 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
     { path: '/', label: 'Beranda', icon: Home },
     { path: '/timeline', label: 'Timeline & Jadwal USG', icon: Calendar },
     { path: '/checklist', label: 'Checklist Kehamilan', icon: CheckSquare },
+    { path: '/supplements', label: 'Suplemen & Vitamin', icon: Pill },
     { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
     { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
     { path: '/doctor-notes', label: 'Catatan & Tanya Dokter', icon: Stethoscope },

@@ -8,16 +8,17 @@ import {
   BookOpen,
   ArrowRight,
 } from 'lucide-react';
-import { PREGNANCY_DUAS } from '../data/islamicGuideData';
+import { getDuasForTrimester } from '../data/islamicGuideData';
 import './HomeDuaCard.css';
 
-function HomeDuaCard({ currentWeek = 1, onOpenAll }) {
-  const defaultIdx = Math.max(0, (currentWeek || 1) - 1) % PREGNANCY_DUAS.length;
-  const [selection, setSelection] = useState({ week: currentWeek, idx: defaultIdx });
+function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
+  const orderedDuas = getDuasForTrimester(trimesterNumber);
+  const [selection, setSelection] = useState({ key: `${trimesterNumber}-${currentWeek}`, idx: 0 });
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(null);
 
-  const duaIdx = selection.week === currentWeek ? selection.idx : defaultIdx;
+  const selectionKey = `${trimesterNumber}-${currentWeek}`;
+  const duaIdx = selection.key === selectionKey ? selection.idx : 0;
 
   useEffect(() => {
     return () => {
@@ -25,20 +26,20 @@ function HomeDuaCard({ currentWeek = 1, onOpenAll }) {
     };
   }, []);
 
-  const currentDua = PREGNANCY_DUAS[duaIdx] || PREGNANCY_DUAS[0];
+  const currentDua = orderedDuas[duaIdx] || orderedDuas[0];
 
   const handlePrev = () => {
     setSelection({
-      week: currentWeek,
-      idx: (duaIdx - 1 + PREGNANCY_DUAS.length) % PREGNANCY_DUAS.length,
+      key: selectionKey,
+      idx: (duaIdx - 1 + orderedDuas.length) % orderedDuas.length,
     });
     setCopied(false);
   };
 
   const handleNext = () => {
     setSelection({
-      week: currentWeek,
-      idx: (duaIdx + 1) % PREGNANCY_DUAS.length,
+      key: selectionKey,
+      idx: (duaIdx + 1) % orderedDuas.length,
     });
     setCopied(false);
   };
@@ -62,7 +63,7 @@ function HomeDuaCard({ currentWeek = 1, onOpenAll }) {
       <div className="home-dua-header">
         <div className="home-dua-badge">
           <Sparkles size={14} aria-hidden="true" />
-          <span>Doa Pilihan Hari Ini</span>
+          <span>{currentDua.stageLabel || `Doa Trimester ${trimesterNumber}`}</span>
         </div>
 
         <div className="home-dua-controls">
@@ -75,7 +76,7 @@ function HomeDuaCard({ currentWeek = 1, onOpenAll }) {
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
           <span className="home-dua-counter" aria-live="polite">
-            {duaIdx + 1}/{PREGNANCY_DUAS.length}
+            {duaIdx + 1}/{orderedDuas.length}
           </span>
           <button
             type="button"

@@ -29,8 +29,10 @@ import {
 import {
   ISLAMIC_DAILY_TARGETS,
   ISLAMIC_LIBRARY_ITEMS,
-  PREGNANCY_DUAS,
   JOURNAL_MOODS,
+  TRIMESTER_ISLAMIC_GUIDANCE,
+  getDuasForTrimester,
+  isLibraryForTrimester,
 } from '../data/islamicGuideData';
 import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { openWhatsAppMessage, buildJournalRecapMessage } from '../utils/whatsappShare';
@@ -70,7 +72,7 @@ function IslamicCompanion() {
 
   const [dailyLogs, setDailyLogs] = useState({});
   const [libraryDone, setLibraryDone] = useState([]);
-  const [libFilter, setLibFilter] = useState('all'); // 'all' | 'buku' | 'podcast' | 'murottal'
+  const [libFilter, setLibFilter] = useState('trimester'); // 'trimester' | 'all' | 'buku' | 'podcast' | 'murottal'
 
   const [journals, setJournals] = useState([]);
   const [recapFilter, setRecapFilter] = useState('all'); // 'all' | '1' | '2' | '3'
@@ -159,10 +161,22 @@ function IslamicCompanion() {
     return { activeDays, totalCheckmarks, tmCounts, consistencyPct };
   }, [dailyLogs, totalDaysElapsed]);
 
+  const orderedDuas = useMemo(() => getDuasForTrimester(selectedTrimester), [selectedTrimester]);
+
   const filteredLibrary = useMemo(() => {
-    if (libFilter === 'all') return ISLAMIC_LIBRARY_ITEMS;
-    return ISLAMIC_LIBRARY_ITEMS.filter((item) => item.type === libFilter);
-  }, [libFilter]);
+    const base =
+      libFilter === 'trimester'
+        ? ISLAMIC_LIBRARY_ITEMS.filter((item) => isLibraryForTrimester(item, currentTrimester))
+        : libFilter === 'all'
+          ? ISLAMIC_LIBRARY_ITEMS
+          : ISLAMIC_LIBRARY_ITEMS.filter((item) => item.type === libFilter);
+
+    return [...base].sort((a, b) => {
+      const aMatch = isLibraryForTrimester(a, currentTrimester) ? 0 : 1;
+      const bMatch = isLibraryForTrimester(b, currentTrimester) ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [libFilter, currentTrimester]);
 
   const filteredJournals = useMemo(() => {
     if (recapFilter === 'all') return journals;
@@ -300,8 +314,8 @@ function IslamicCompanion() {
           {/* Trimester Selector (Adaptive Target Difficulty) */}
           <div className="ic-tm-row" role="group" aria-label="Pilih target sesuai trimester">
             {[
-              { tm: 1, title: 'TM 1', sub: 'Ringan (Mual)' },
-              { tm: 2, title: 'TM 2', sub: 'Bertumbuh' },
+              { tm: 1, title: 'TM 1', sub: 'Istirahat & Murottal' },
+              { tm: 2, title: 'TM 2', sub: 'Tilawah & Belajar' },
               { tm: 3, title: 'TM 3', sub: 'Siap Lahir' },
             ].map((item) => (
               <button
@@ -318,11 +332,7 @@ function IslamicCompanion() {
           </div>
 
           <p className="ic-tm-note">
-            {selectedTrimester === 1
-              ? 'Target Trimester 1 dibuat sangat ringan agar Mama tetap tenang beribadah meski sedang mual atau cepat lelah.'
-              : selectedTrimester === 2
-                ? 'Saat energi mulai pulih di Trimester 2, target ditambah bertahap dengan tilawah, bacaan parenting, dan sedekah.'
-                : 'Target Trimester 3 berfokus pada ketenangan batin, doa kemudahan persalinan, dan ilmu merawat bayi baru lahir.'}
+            {(TRIMESTER_ISLAMIC_GUIDANCE[selectedTrimester] || TRIMESTER_ISLAMIC_GUIDANCE[1]).note}
           </p>
 
           {/* Daily Checklist */}
@@ -361,16 +371,17 @@ function IslamicCompanion() {
               aria-expanded={showDuas}
             >
               <div>
-                <strong>Doa Pilihan Ibu Hamil &amp; Menjelang Lahir</strong>
-                <span>4 doa Al-Qur&apos;an dan doa kelapangan berserta arti</span>
+                <strong>Doa Pilihan Trimester {selectedTrimester} &amp; Menjelang Lahir</strong>
+                <span>{orderedDuas.length} doa Al-Qur&apos;an dan doa kelapangan beserta arti</span>
               </div>
               {showDuas ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
             </button>
 
             {showDuas && (
               <div className="ic-duas-list animate-fade-in-up">
-                {PREGNANCY_DUAS.map((dua) => (
+                {orderedDuas.map((dua) => (
                   <article key={dua.id} className="ic-dua-item">
+                    {dua.stageLabel && <span className="ic-cat-pill">{dua.stageLabel}</span>}
                     <h3>{dua.title}</h3>
                     <p className="ic-dua-arabic" dir="rtl" lang="ar">
                       {dua.arabic}
@@ -405,10 +416,11 @@ function IslamicCompanion() {
 
           <div className="ic-filter-row" role="group" aria-label="Filter kategori pustaka">
             {[
+              { id: 'trimester', label: `Cocok TM ${currentTrimester}` },
               { id: 'all', label: 'Semua' },
-              { id: 'buku', label: 'Buku Bacaan' },
-              { id: 'podcast', label: 'Podcast Parenting' },
               { id: 'murottal', label: 'Murottal' },
+              { id: 'podcast', label: 'Podcast' },
+              { id: 'buku', label: 'Buku Bacaan' },
             ].map((f) => (
               <button
                 key={f.id}

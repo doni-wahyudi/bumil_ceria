@@ -9,7 +9,8 @@ import {
   Clock,
 } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
-import { RELAXATION_SOUNDS } from '../data/audioSounds';
+import { useApp } from '../context/AppContext';
+import { RELAXATION_SOUNDS, getTrimesterAudioGuide } from '../data/audioSounds';
 import './AudioRelaxationModal.css';
 
 export default function AudioRelaxationModal({
@@ -20,6 +21,15 @@ export default function AudioRelaxationModal({
   isPlaying: controlledPlaying,
   setIsPlaying: setControlledPlaying,
 }) {
+  const { pregnancyData } = useApp();
+  const trimester = pregnancyData?.trimester?.number || 1;
+  const audioGuide = getTrimesterAudioGuide(trimester);
+  const sortedSounds = [...RELAXATION_SOUNDS].sort((a, b) => {
+    const aRec = a.recommendedTrimesters?.includes(trimester) ? 0 : 1;
+    const bRec = b.recommendedTrimesters?.includes(trimester) ? 0 : 1;
+    return aRec - bRec;
+  });
+
   const [internalSound, setInternalSound] = useState('heartbeat');
   const [internalPlaying, setInternalPlaying] = useState(false);
 
@@ -191,6 +201,12 @@ export default function AudioRelaxationModal({
           </button>
         </div>
 
+        {/* Trimester Recommendation Note */}
+        <div className="audio-stage-banner">
+          <strong>{audioGuide.title}</strong>
+          <p>{audioGuide.summary}</p>
+        </div>
+
         {/* 4-7-8 Interactive Breathing Visualizer */}
         {activeSound === 'breathe' && isPlaying && (
           <div className="breathe-visualizer-card">
@@ -212,10 +228,11 @@ export default function AudioRelaxationModal({
 
         {/* Sound Selection Grid */}
         <div className="audio-sound-grid">
-          {RELAXATION_SOUNDS.map((sound) => {
+          {sortedSounds.map((sound) => {
             const Icon = sound.icon;
             const isThisActive = activeSound === sound.id;
             const isThisPlaying = isThisActive && isPlaying;
+            const isRecommended = sound.recommendedTrimesters?.includes(trimester);
 
             return (
               <button
@@ -238,11 +255,13 @@ export default function AudioRelaxationModal({
                 <span className="audio-sound-info">
                   <span className="audio-sound-top">
                     <strong>{sound.title}</strong>
-                    {isThisPlaying && (
+                    {isThisPlaying ? (
                       <span className="audio-live-indicator">
                         <span className="audio-live-dot" aria-hidden="true" /> Aktif
                       </span>
-                    )}
+                    ) : isRecommended ? (
+                      <span className="audio-rec-badge">Cocok TM {trimester}</span>
+                    ) : null}
                   </span>
                   <span className="audio-sound-desc text-xs text-secondary">{sound.desc}</span>
                 </span>

@@ -15,7 +15,8 @@ import './HospitalBag.css';
 
 function HospitalBag({ hideBackButton = false, isEmbedded = false }) {
   const navigate = useNavigate();
-  const { profile } = useApp();
+  const { profile, pregnancyData } = useApp();
+  const currentWeek = pregnancyData?.currentWeek || 1;
   const [packedIds, setPackedIds] = useState([]);
   const [customItems, setCustomItems] = useState([]);
   const [activeCategory, setActiveCategory] = useState('mama');
@@ -151,7 +152,23 @@ function HospitalBag({ hideBackButton = false, isEmbedded = false }) {
         <div className="hb-tip-box">
           <Info size={16} className="hb-tip-icon" aria-hidden="true" />
           <p>
-            <strong>Waktu Ideal:</strong> Mulai dicicil di Minggu 32, dan siapkan di dekat pintu utama atau bagasi sebelum Minggu 36.
+            {currentWeek < 14 ? (
+              <>
+                <strong>Trimester 1 (Minggu {currentWeek}):</strong> Belum perlu terburu-buru berkemas. Fokus istirahat dulu; Anda bisa melihat daftar ini sebagai gambaran atau cukup mulai merapikan dokumen KTP, KK, dan BPJS.
+              </>
+            ) : currentWeek < 28 ? (
+              <>
+                <strong>Trimester 2 (Minggu {currentWeek}):</strong> Waktu santai untuk mulai mencicil perlengkapan ibu dan bayi sedikit demi sedikit tanpa tergesa-gesa.
+              </>
+            ) : currentWeek < 36 ? (
+              <>
+                <strong>Trimester 3 (Minggu {currentWeek}):</strong> Saat ideal mulai mencuci pakaian bayi dan memasukkan perlengkapan ke dalam tas persalinan.
+              </>
+            ) : (
+              <>
+                <strong>Siaga Persalinan (Minggu {currentWeek}):</strong> Pastikan tas sudah lengkap dan diletakkan di dekat pintu utama atau bagasi agar siap dibawa kapan saja.
+              </>
+            )}
           </p>
         </div>
         <div className="hb-share-row">

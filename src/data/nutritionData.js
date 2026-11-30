@@ -2,6 +2,34 @@
  * Comprehensive Nutrition & Myth Buster Data for Indonesian Expectant Parents
  */
 
+export const TRIMESTER_NUTRITION_GUIDE = {
+  1: {
+    title: 'Pola Makan Trimester 1: Kecil Tapi Sering & Ramah Mual',
+    calorieDelta: '+180 kkal / hari (fokus kualitas, bukan porsi besar)',
+    pattern:
+      'Makan 5-6 kali porsi kecil bila sering mual. Pilih makanan hangat/kering (biskuit gandum, roti panggang, sup bening), dan hindari gorengan berbau tajam.',
+    focusNutrients: 'Asam Folat, Vitamin B6, Kolin, Cairan cukup (minum sedikit-sedikit tapi sering)',
+  },
+  2: {
+    title: 'Pola Makan Trimester 2: Bangun Tulang, Darah & Otak',
+    calorieDelta: '+300 kkal / hari (setara 1 mangkuk oatmeal + telur rebus)',
+    pattern:
+      'Nafsu makan biasanya mulai pulih. Lengkapi setiap piring dengan protein hewani/nabati, sayuran hijau, dan sumber kalsium.',
+    focusNutrients: 'Protein tinggi, Zat Besi, Kalsium, Vitamin D, dan DHA / Omega-3',
+  },
+  3: {
+    title: 'Pola Makan Trimester 3: Padat Gizi & Cegah Heartburn',
+    calorieDelta: '+300 s/d +450 kkal / hari',
+    pattern:
+      'Lambung mulai tertekan rahim yang membesar; kembali ke porsi sedang namun padat gizi, hindari langsung berbaring setelah makan, dan tambahkan kurma mulai Minggu 36.',
+    focusNutrients: 'Zat Besi (cadangan lahir), Kalsium, DHA (puncak otak), Serat & Cairan',
+  },
+};
+
+export function getTrimesterNutritionGuide(trimesterNumber = 1) {
+  return TRIMESTER_NUTRITION_GUIDE[trimesterNumber] || TRIMESTER_NUTRITION_GUIDE[1];
+}
+
 export const BALANCED_PLATE = {
   title: 'Isi Piringku Ibu Hamil (Standar Kemenkes RI)',
   description: 'Porsi gizi seimbang setiap kali makan untuk mencukupi kebutuhan Mama dan perkembangan janin.',
@@ -46,14 +74,16 @@ export const LOCAL_SUPERFOODS = [
     id: 'sf_ikan_kembung',
     name: 'Ikan Kembung',
     badge: 'Kaya DHA & Omega-3',
+    bestTrimesters: [2, 3],
     emoji: '🐟',
     desc: 'Kandungan Omega-3 dan DHA pada ikan kembung setara atau bahkan lebih tinggi dari salmon, dengan harga terjangkau dan selalu segar di pasar lokal.',
-    benefit: 'Mendukung pembentukan jutaan sel saraf dan kecerdasan otak janin.',
+    benefit: 'Mendukung pembentukan jutaan sel saraf dan kecerdasan otak janin, terutama pesat di TM 2 dan TM 3.',
   },
   {
     id: 'sf_tempe_tahu',
     name: 'Tempe & Tahu',
     badge: 'Protein & Kalsium Nabati',
+    bestTrimesters: [2, 3],
     emoji: '🌱',
     desc: 'Fermentasi kedelai pada tempe menghasilkan protein bermutu tinggi yang sangat mudah dicerna oleh lambung ibu hamil yang sensitif.',
     benefit: 'Membantu pembentukan tulang dan gigi janin tanpa kolesterol jahat.',
@@ -62,33 +92,37 @@ export const LOCAL_SUPERFOODS = [
     id: 'sf_bayam_katuk',
     name: 'Bayam & Daun Katuk',
     badge: 'Zat Besi & Asam Folat',
+    bestTrimesters: [1, 2, 3],
     emoji: '🥬',
-    desc: 'Sayuran berdaun hijau gelap kaya akan zat besi alami pembentuk hemoglobin serta klorofil yang menyegarkan.',
-    benefit: 'Mencegah anemia kehamilan dan merangsang produksi ASI menjelang persalinan.',
+    desc: 'Sayuran berdaun hijau gelap kaya akan asam folat dan zat besi alami pembentuk hemoglobin serta klorofil yang menyegarkan.',
+    benefit: 'Mendukung penutupan tabung saraf di TM 1, mencegah anemia di TM 2-3, dan bantu persiapan ASI.',
   },
   {
     id: 'sf_telur',
     name: 'Telur Ayam (Matang Sempurna)',
     badge: 'Kolin & Asam Amino Lengkap',
+    bestTrimesters: [1, 2, 3],
     emoji: '🥚',
     desc: 'Salah satu makanan paling padat nutrisi di dunia. Kuning telur kaya akan kolin yang penting bagi tabung saraf janin.',
-    benefit: 'Menurunkan risiko cacat tabung saraf dan mendukung perkembangan kognitif.',
+    benefit: 'Menurunkan risiko cacat tabung saraf sejak TM 1 dan mendukung perkembangan kognitif.',
   },
   {
     id: 'sf_alpukat',
     name: 'Buah Alpukat',
-    badge: 'Lemak Sehat & Kalium',
+    badge: 'Folat, B6 & Lemak Sehat',
+    bestTrimesters: [1, 2],
     emoji: '🥑',
-    desc: 'Mengandung asam lemak tak jenuh tunggal yang lembut di perut, kaya vitamin B6 yang efektif meredakan morning sickness.',
-    benefit: 'Mencegah kram kaki di malam hari berkat kandungan kalium yang tinggi.',
+    desc: 'Mengandung asam lemak tak jenuh tunggal yang lembut di perut, kaya asam folat dan vitamin B6 yang membantu meredakan mual di TM 1.',
+    benefit: 'Ramah lambung saat morning sickness dan membantu mencegah kram kaki berkat kalium tinggi.',
   },
   {
     id: 'sf_kurma',
     name: 'Buah Kurma',
-    badge: 'Energi & Serat Alami',
+    badge: 'Energi & Persiapan Lahir TM 3',
+    bestTrimesters: [3],
     emoji: '🌴',
-    desc: 'Kaya akan fruktosa alami dan serat pangan. Penelitian menunjukkan konsumsi kurma di trimester 3 membantu proses pematangan serviks.',
-    benefit: 'Memberikan energi instan saat kontraksi dan memperlancar persalinan.',
+    desc: 'Kaya akan fruktosa alami dan serat pangan. Konsumsi rutin 4-6 butir per hari di akhir Trimester 3 (mulai Minggu 36, bila gula darah normal) dikaitkan dengan kelancaran persalinan.',
+    benefit: 'Memberikan energi alami menjelang kontraksi dan membantu mencegah sembelit di TM 3.',
   },
 ];
 

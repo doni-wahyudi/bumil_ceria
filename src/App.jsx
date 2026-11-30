@@ -28,6 +28,8 @@ import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
 import BottomNav from './components/BottomNav';
 import DesktopCompanionSidebar from './components/DesktopCompanionSidebar';
+import MobileStickyHeader from './components/MobileStickyHeader';
+import SupplementReminderToast from './components/SupplementReminderToast';
 import AudioMiniPlayer from './components/AudioMiniPlayer';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import { audioSynth } from './utils/audioSynth';
@@ -45,6 +47,7 @@ const HospitalDirectory = lazy(() => import('./pages/HospitalDirectory'));
 const LaborTools = lazy(() => import('./pages/LaborTools'));
 const CostSimulator = lazy(() => import('./pages/CostSimulator'));
 const IslamicCompanion = lazy(() => import('./pages/IslamicCompanion'));
+const Supplements = lazy(() => import('./pages/Supplements'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 
 const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
@@ -90,6 +93,8 @@ function AuthenticatedAppLayout({
       {isDesktop && <DesktopCompanionSidebar onOpenAudio={() => setShowAudioModal(true)} />}
 
       <div className={`app-container ${!isMainRoute ? 'app-container--subpage' : ''}`}>
+        {!isDesktop && <MobileStickyHeader onOpenAudio={() => setShowAudioModal(true)} />}
+
         <main id="main-content" className="app-main">
           <Suspense
             fallback={
@@ -126,10 +131,14 @@ function AuthenticatedAppLayout({
               <Route path="/labor-tools" element={<LaborTools />} />
               <Route path="/cost-simulator" element={<CostSimulator />} />
               <Route path="/islamic-companion" element={<IslamicCompanion />} />
+              <Route path="/supplements" element={<Supplements />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </main>
+
+        {/* In-app Supplement Reminder Toast */}
+        <SupplementReminderToast />
 
         {/* Bottom Navigation is displayed on mobile/tablet main tabs; desktop uses sidebar */}
         {isMainRoute && !isDesktop && <BottomNav />}

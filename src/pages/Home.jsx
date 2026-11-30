@@ -37,6 +37,7 @@ import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
 import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { getNextUSG } from '../data/usgSchedule';
+import { getTrimesterAudioGuide } from '../data/audioSounds';
 import ProgressRing from '../components/ProgressRing';
 import RoleToggle from '../components/RoleToggle';
 import ChecklistItem from '../components/ChecklistItem';
@@ -44,6 +45,8 @@ import FetalWombVisualizer from '../components/FetalWombVisualizer';
 import HomeDuaCard from '../components/HomeDuaCard';
 import HomeIslamicDailyCard from '../components/HomeIslamicDailyCard';
 import HomeQuickJournal from '../components/HomeQuickJournal';
+import HomeSupplementCard from '../components/HomeSupplementCard';
+import { useSupplements } from '../hooks/useSupplements';
 import './Home.css';
 import './HomeBento.css';
 
@@ -53,7 +56,6 @@ function Home() {
   const [completedItems, setCompletedItems] = useState([]);
   const todayStr = formatLocalYMD(new Date());
   const [dailyWater, setDailyWater] = useState(0);
-  const [tookVitamin, setTookVitamin] = useState(false);
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
   const [complaintSelection, setComplaintSelection] = useState({
     week: pregnancyData?.currentWeek,
@@ -70,31 +72,37 @@ function Home() {
   const selectedComplaintIdx =
     complaintSelection.week === pregnancyData?.currentWeek ? complaintSelection.idx : 0;
 
+  const supplements = useSupplements(pregnancyData?.trimester?.number || 1);
+  const tookVitamin = supplements.takenIds.includes('ttd');
+
   useEffect(() => {
     async function load() {
-      const [items, log, stats, iLogs, iLib, jList] = await Promise.all([
+      const [items, log, iLogs, iLib, jList] = await Promise.all([
         getCompletedItems(),
         getDailyLog(todayStr),
-        getTTDStats(),
         getIslamicDailyLogs(),
         getIslamicLibraryDone(),
         getJournalEntries(),
       ]);
       setCompletedItems(items);
-      if (log) {
-        setDailyWater(log.water || 0);
-        setTookVitamin(Boolean(log.vitamin));
-      } else {
-        setDailyWater(0);
-        setTookVitamin(false);
-      }
-      if (stats) setTtdStats(stats);
+      setDailyWater(log?.waterGlasses || 0);
       setIslamicDailyLogs(iLogs || {});
       setIslamicLibraryDone(Array.isArray(iLib) ? iLib : []);
       setJournals(Array.isArray(jList) ? jList : []);
     }
     load();
   }, [todayStr, pregnancyData?.childNumber]);
+
+  // Keep the Buku KIA 90-tablet counter in sync with the supplement checklist (TTD)
+  useEffect(() => {
+    let cancelled = false;
+    getTTDStats().then((stats) => {
+      if (!cancelled && stats) setTtdStats(stats);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tookVitamin]);
 
   const handleToggle = async (id) => {
     const updated = await toggleChecklistItem(id);
@@ -104,16 +112,10 @@ function Home() {
   const handleWaterClick = async () => {
     const next = Math.min(12, dailyWater + 1);
     setDailyWater(next);
-    await updateDailyLog(todayStr, { water: next });
+    await updateDailyLog(todayStr, { waterGlasses: next });
   };
 
-  const handleVitaminClick = async () => {
-    const next = !tookVitamin;
-    setTookVitamin(next);
-    await updateDailyLog(todayStr, { vitamin: next });
-    const stats = await getTTDStats();
-    setTtdStats(stats);
-  };
+  const handleVitaminClick = () => supplements.toggleTaken('ttd');
 
   const handleToggleIslamicTask = async (taskId) => {
     const updated = await toggleIslamicDailyTask(todayStr, taskId);
@@ -134,6 +136,7 @@ function Home() {
     role === 'mama' ? profile.name || 'Mama' : profile.partnerName || 'Papa';
 
   const currentTrimesterNumber = pregnancyData.trimester?.number || 1;
+  const audioGuide = getTrimesterAudioGuide(currentTrimesterNumber);
   const todayIslamicIds = Array.isArray(islamicDailyLogs[todayStr])
     ? islamicDailyLogs[todayStr]
     : [];
@@ -142,6 +145,69 @@ function Home() {
     0,
   );
   const totalAmalan = totalDailyAmalan + islamicLibraryDone.length;
+
+  // Order the 6 toolkit shortcuts so tools most needed at the current trimester appear first
+  const toolkitCards = [
+    {
+      path: '/nutrition',
+      title: 'Nutrisi & Mitos',
+      sub:
+        currentTrimesterNumber === 1
+          ? 'Porsi kecil ramah mual'
+          : currentTrimesterNumber === 2
+            ? 'Protein, Zat Besi & DHA'
+            : 'Padat gizi & kurma TM 3',
+      icon: Apple,
+      colorClass: 'home-qa-icon--honey',
+      priority: { 1: 1, 2: 2, 3: 5 },
+    },
+    {
+      path: '/doctor-notes',
+      title: 'Catatan & USG',
+      sub: 'Kunjungan & Analisa AI',
+      icon: Stethoscope,
+      colorClass: 'home-qa-icon--teal',
+      priority: { 1: 2, 2: 1, 3: 3 },
+    },
+    {
+      path: '/calculator',
+      title: 'Kalkulator HPL',
+      sub: 'Hitung Usia & Tanggal Lahir',
+      icon: Calculator,
+      colorClass: 'home-qa-icon--blue',
+      priority: { 1: 3, 2: 4, 3: 6 },
+    },
+    {
+      path: '/cost-simulator',
+      title: 'Simulasi Biaya',
+      sub: 'Estimasi Biaya & BPJS',
+      icon: Coins,
+      colorClass: 'home-qa-icon--gold',
+      priority: { 1: 4, 2: 3, 3: 4 },
+    },
+    {
+      path: '/hospital-bag',
+      title: 'Tas Bersalin',
+      sub:
+        currentTrimesterNumber === 3
+          ? 'Siapkan & cek kelengkapan'
+          : 'Gambaran perlengkapan RS',
+      icon: Luggage,
+      colorClass: 'home-qa-icon--pink',
+      priority: { 1: 5, 2: 5, 3: 2 },
+    },
+    {
+      path: '/labor-tools',
+      title: 'Alat Persalinan',
+      sub:
+        pregnancyData.currentWeek >= 24
+          ? 'Gerak Janin & Kontraksi'
+          : 'Mulai rutin di Minggu 24+',
+      icon: Activity,
+      colorClass: 'home-qa-icon--coral',
+      priority: { 1: 6, 2: 6, 3: 1 },
+    },
+  ].sort((a, b) => a.priority[currentTrimesterNumber] - b.priority[currentTrimesterNumber]);
 
   return (
     <div className="page-content home-page" id="home-page">
@@ -279,9 +345,20 @@ function Home() {
         )}
       </section>
 
+      {/* Today's Supplement & Vitamin Reminders */}
+      <HomeSupplementCard
+        trimesterNumber={currentTrimesterNumber}
+        loaded={supplements.loaded}
+        activeReminders={supplements.activeReminders}
+        takenIds={supplements.takenIds}
+        onToggle={supplements.toggleTaken}
+        onOpen={() => navigate('/supplements')}
+      />
+
       {/* Daily Pregnancy Dua Spotlight */}
       <HomeDuaCard
         currentWeek={pregnancyData.currentWeek}
+        trimesterNumber={currentTrimesterNumber}
         onOpenAll={(path) => navigate(path)}
       />
 
@@ -363,11 +440,9 @@ function Home() {
               <Headphones size={20} />
             </div>
             <div className="home-priority-body">
-              <span className="home-priority-eyebrow">Relaksasi Harian</span>
+              <span className="home-priority-eyebrow">Relaksasi TM {currentTrimesterNumber}</span>
               <strong className="home-priority-title">Audio &amp; Hipnobirthing</strong>
-              <span className="home-priority-sub">
-                Denyut rahim, ombak tenang &amp; napas 4-7-8
-              </span>
+              <span className="home-priority-sub">{audioGuide.shortBanner}</span>
             </div>
             <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
           </button>
@@ -391,71 +466,31 @@ function Home() {
         </button>
       </section>
 
-      {/* Balanced 6-Card Toolkit Grid */}
+      {/* Balanced 6-Card Toolkit Grid (ordered by current trimester relevance) */}
       <section className="section animate-fade-in-up" style={{ animationDelay: '150ms' }}>
         <div className="section-header">
-          <h2 className="section-title">Alat &amp; Persiapan</h2>
+          <h2 className="section-title">Alat &amp; Persiapan Trimester {currentTrimesterNumber}</h2>
         </div>
         <div className="home-quick-actions">
-          <button type="button" className="home-qa-card card" onClick={() => navigate('/hospital-bag')}>
-            <div className="home-qa-icon-wrap home-qa-icon--pink">
-              <Luggage size={20} aria-hidden="true" />
-            </div>
-            <div className="home-qa-info">
-              <span className="home-qa-title">Tas Bersalin</span>
-              <span className="home-qa-sub">Perlengkapan Ibu &amp; Bayi</span>
-            </div>
-          </button>
-
-          <button type="button" className="home-qa-card card" onClick={() => navigate('/doctor-notes')}>
-            <div className="home-qa-icon-wrap home-qa-icon--teal">
-              <Stethoscope size={20} aria-hidden="true" />
-            </div>
-            <div className="home-qa-info">
-              <span className="home-qa-title">Catatan &amp; USG</span>
-              <span className="home-qa-sub">Kunjungan &amp; Analisa AI</span>
-            </div>
-          </button>
-
-          <button type="button" className="home-qa-card card" onClick={() => navigate('/nutrition')}>
-            <div className="home-qa-icon-wrap home-qa-icon--honey">
-              <Apple size={20} aria-hidden="true" />
-            </div>
-            <div className="home-qa-info">
-              <span className="home-qa-title">Nutrisi &amp; Mitos</span>
-              <span className="home-qa-sub">Panduan Makan &amp; Obat</span>
-            </div>
-          </button>
-
-          <button type="button" className="home-qa-card card" onClick={() => navigate('/calculator')}>
-            <div className="home-qa-icon-wrap home-qa-icon--blue">
-              <Calculator size={20} aria-hidden="true" />
-            </div>
-            <div className="home-qa-info">
-              <span className="home-qa-title">Kalkulator HPL</span>
-              <span className="home-qa-sub">Hitung Usia &amp; Tanggal Lahir</span>
-            </div>
-          </button>
-
-          <button type="button" className="home-qa-card card" onClick={() => navigate('/labor-tools')}>
-            <div className="home-qa-icon-wrap home-qa-icon--coral">
-              <Activity size={20} aria-hidden="true" />
-            </div>
-            <div className="home-qa-info">
-              <span className="home-qa-title">Alat Persalinan</span>
-              <span className="home-qa-sub">Gerak Janin &amp; Kontraksi</span>
-            </div>
-          </button>
-
-          <button type="button" className="home-qa-card card" onClick={() => navigate('/cost-simulator')}>
-            <div className="home-qa-icon-wrap home-qa-icon--gold">
-              <Coins size={20} aria-hidden="true" />
-            </div>
-            <div className="home-qa-info">
-              <span className="home-qa-title">Simulasi Biaya</span>
-              <span className="home-qa-sub">Estimasi Biaya &amp; BPJS</span>
-            </div>
-          </button>
+          {toolkitCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.path}
+                type="button"
+                className="home-qa-card card"
+                onClick={() => navigate(card.path)}
+              >
+                <div className={`home-qa-icon-wrap ${card.colorClass}`}>
+                  <Icon size={20} aria-hidden="true" />
+                </div>
+                <div className="home-qa-info">
+                  <span className="home-qa-title">{card.title}</span>
+                  <span className="home-qa-sub">{card.sub}</span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 

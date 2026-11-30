@@ -19,7 +19,11 @@ import {
   LOCAL_SUPERFOODS,
   MEDICAL_RESTRICTIONS,
   MYTHS_AND_FACTS,
+  getTrimesterNutritionGuide,
 } from '../data/nutritionData';
+import { useApp } from '../context/AppContext';
+import { useSupplements } from '../hooks/useSupplements';
+import { formatLocalYMD } from '../utils/pregnancyCalc';
 import { getDailyLog, updateDailyLog, getTTDStats } from '../utils/storage';
 import './NutritionGuide.css';
 
@@ -32,26 +36,36 @@ const PORTION_TEXT_COLORS = [
 
 function NutritionGuide() {
   const navigate = useNavigate();
+  const { pregnancyData } = useApp();
+  const trimester = pregnancyData?.trimester?.number || 1;
+  const nutritionStage = getTrimesterNutritionGuide(trimester);
+  const supplements = useSupplements(trimester);
+  const tookVitamin = supplements.takenIds.includes('ttd');
+
   const [activeTab, setActiveTab] = useState('plate'); // 'plate' | 'superfoods' | 'restrictions' | 'myths'
   const [expandedMyth, setExpandedMyth] = useState(null);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = formatLocalYMD(new Date());
   const [dailyWater, setDailyWater] = useState(0);
-  const [tookVitamin, setTookVitamin] = useState(false);
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
 
   useEffect(() => {
     async function loadDaily() {
-      const [data, ttd] = await Promise.all([
-        getDailyLog(todayStr),
-        getTTDStats(),
-      ]);
+      const data = await getDailyLog(todayStr);
       setDailyWater(data.waterGlasses || 0);
-      setTookVitamin(!!data.tookVitamin);
-      setTtdStats(ttd);
     }
     loadDaily();
   }, [todayStr]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getTTDStats().then((ttd) => {
+      if (!cancelled && ttd) setTtdStats(ttd);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tookVitamin]);
 
   const handleWaterChange = async (delta) => {
     const newVal = Math.max(0, Math.min(12, dailyWater + delta));
@@ -59,13 +73,13 @@ function NutritionGuide() {
     await updateDailyLog(todayStr, { waterGlasses: newVal });
   };
 
-  const handleToggleVitamin = async () => {
-    const newVal = !tookVitamin;
-    setTookVitamin(newVal);
-    await updateDailyLog(todayStr, { tookVitamin: newVal });
-    const nextTtd = await getTTDStats();
-    setTtdStats(nextTtd);
-  };
+  const handleToggleVitamin = () => supplements.toggleTaken('ttd');
+
+  const sortedSuperfoods = [...LOCAL_SUPERFOODS].sort((a, b) => {
+    const aMatch = a.bestTrimesters?.includes(trimester) ? 0 : 1;
+    const bMatch = b.bestTrimesters?.includes(trimester) ? 0 : 1;
+    return aMatch - bMatch;
+  });
 
   const toggleMyth = (id) => {
     setExpandedMyth((prev) => (prev === id ? null : id));
@@ -179,7 +193,29 @@ function NutritionGuide() {
           <p className="ng-ttd-tip">
             Konsumsi TTD dengan air putih atau sumber vitamin C, dan beri jeda minimal 2 jam dari teh, kopi, atau susu/kalsium agar penyerapan zat besi optimal.
           </p>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ marginTop: '8px', minHeight: '44px' }}
+            onClick={() => navigate('/supplements')}
+          >
+            <Pill size={15} aria-hidden="true" />
+            <span>Atur Pengingat Suplemen Trimester {trimester} ({supplements.doneCount}/{supplements.totalCount})</span>
+          </button>
         </div>
+      </section>
+
+      {/* Trimester-Specific Nutrition Focus */}
+      <section className="card animate-fade-in-up" style={{ padding: '14px 16px', marginBottom: '14px', background: 'var(--color-secondary-subtle)', border: '1px solid rgba(var(--color-secondary-rgb), 0.3)' }}>
+        <strong style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--color-secondary-dark)', marginBottom: '4px' }}>
+          {nutritionStage.title}
+        </strong>
+        <p className="text-xs text-secondary" style={{ margin: '0 0 6px', lineHeight: 1.5 }}>
+          {nutritionStage.pattern}
+        </p>
+        <p className="text-xs" style={{ margin: 0, color: 'var(--color-text-primary)', lineHeight: 1.45 }}>
+          <strong>Tambahan Energi:</strong> {nutritionStage.calorieDelta} · <strong>Fokus Zat Gizi:</strong> {nutritionStage.focusNutrients}
+        </p>
       </section>
 
       {/* Tabs */}
@@ -239,21 +275,34 @@ function NutritionGuide() {
       {activeTab === 'superfoods' && (
         <section className="ng-section animate-fade-in-up" style={{ animationDelay: '120ms' }}>
           <div className="ng-superfoods-grid stagger-children">
-            {LOCAL_SUPERFOODS.map((food) => (
-              <div key={food.id} className="ng-superfood-card card">
-                <div className="ng-sf-header">
-                  <span className="ng-sf-emoji" aria-hidden="true">{food.emoji}</span>
-                  <div>
-                    <h2 className="ng-sf-title">{food.name}</h2>
-                    <span className="ng-sf-badge">{food.badge}</span>
+            {sortedSuperfoods.map((food) => {
+              const isPriority = food.bestTrimesters?.includes(trimester);
+              return (
+                <div key={food.id} className="ng-superfood-card card">
+                  <div className="ng-sf-header">
+                    <span className="ng-sf-emoji" aria-hidden="true">{food.emoji}</span>
+                    <div>
+                      <h2 className="ng-sf-title">{food.name}</h2>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
+                        <span className="ng-sf-badge">{food.badge}</span>
+                        {isPriority && (
+                          <span
+                            className="ng-sf-badge"
+                            style={{ background: 'var(--color-secondary-light)', color: 'var(--color-secondary-dark)' }}
+                          >
+                            Prioritas TM {trimester}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="ng-sf-desc">{food.desc}</p>
+                  <div className="ng-sf-benefit">
+                    <strong>Khasiat Janin:</strong> {food.benefit}
                   </div>
                 </div>
-                <p className="ng-sf-desc">{food.desc}</p>
-                <div className="ng-sf-benefit">
-                  <strong>Khasiat Janin:</strong> {food.benefit}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

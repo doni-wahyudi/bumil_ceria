@@ -26,7 +26,7 @@ import {
   saveContractionRecord,
   clearContractionRecords,
 } from '../utils/storage';
-import { formatDateID } from '../utils/pregnancyCalc';
+import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import {
   openWhatsAppMessage,
   buildContractionAlertMessage,
@@ -36,7 +36,8 @@ import './LaborTools.css';
 
 function LaborTools() {
   const navigate = useNavigate();
-  const { profile } = useApp();
+  const { profile, pregnancyData } = useApp();
+  const currentWeek = pregnancyData?.currentWeek || 1;
   const [activeTab, setActiveTab] = useState('kick'); // 'kick' | 'contraction'
 
   // Kick Counter State
@@ -115,7 +116,7 @@ function LaborTools() {
 
   const handleSaveKickSession = async () => {
     const session = {
-      date: new Date().toISOString().split('T')[0],
+      date: formatLocalYMD(new Date()),
       startTime: kickStartTime ? kickStartTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-',
       durationSeconds: kickElapsedSeconds,
       kicks,
@@ -246,7 +247,19 @@ function LaborTools() {
           <div className="lt-info-box card">
             <Heart size={18} color="var(--color-primary)" className="lt-info-icon" aria-hidden="true" />
             <p>
-              <strong>Metode Cardiff Count-to-10:</strong> Hitung minimal <strong>10 gerakan janin</strong> dalam kurun waktu <strong>2 jam</strong> mulai usia kehamilan 28 minggu.
+              {currentWeek < 24 ? (
+                <>
+                  <strong>Usia Minggu {currentWeek}:</strong> Tidak perlu cemas bila tendangan belum terasa teratur. Gerakan janin umumnya mulai terasa jelas di Minggu 18-22, dan penghitungan rutin <strong>10 gerakan dalam 2 jam (Cardiff 10)</strong> baru disarankan mulai <strong>Minggu 24-28</strong>.
+                </>
+              ) : currentWeek < 28 ? (
+                <>
+                  <strong>Usia Minggu {currentWeek} (Persiapan Pemantauan):</strong> Anda sudah bisa mulai membiasakan diri mengenali jam aktif si Kecil. Mulai Minggu 28, lakukan hitungan rutin minimal <strong>10 gerakan dalam 2 jam</strong>.
+                </>
+              ) : (
+                <>
+                  <strong>Metode Cardiff Count-to-10 (Minggu {currentWeek}):</strong> Hitung minimal <strong>10 gerakan janin</strong> dalam kurun waktu <strong>2 jam</strong> setiap hari di jam aktif si Kecil.
+                </>
+              )}
             </p>
           </div>
 
@@ -418,7 +431,15 @@ function LaborTools() {
             <div className="lt-info-box card">
               <Timer size={18} color="var(--color-secondary-dark)" className="lt-info-icon" aria-hidden="true" />
               <p>
-                <strong>Rumus Medis 5-1-1:</strong> Segera ke rumah sakit jika kontraksi terjadi <strong>setiap 5 menit</strong>, berdurasi <strong>minimal 1 menit (60 detik)</strong>, dan konsisten selama <strong>1 jam</strong>.
+                {currentWeek < 36 ? (
+                  <>
+                    <strong>Usia Minggu {currentWeek}:</strong> Kencang ringan tidak teratur di usia ini umumnya adalah kontraksi palsu (Braxton Hicks) dan mereda saat istirahat. Namun jika terasa <strong>teratur, makin nyeri, atau disertai flek/rembesan</strong> sebelum Minggu 37, segera periksa ke dokter/IGD.
+                  </>
+                ) : (
+                  <>
+                    <strong>Rumus Medis 5-1-1 (Minggu {currentWeek}):</strong> Segera ke rumah sakit jika kontraksi terjadi <strong>setiap 5 menit</strong>, berdurasi <strong>minimal 1 menit (60 detik)</strong>, dan konsisten selama <strong>1 jam</strong>.
+                  </>
+                )}
               </p>
             </div>
           )}

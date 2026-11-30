@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Moon, BookOpen, Headphones, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
-import { ISLAMIC_DAILY_TARGETS } from '../data/islamicGuideData';
+import { ISLAMIC_DAILY_TARGETS, TRIMESTER_ISLAMIC_GUIDANCE } from '../data/islamicGuideData';
 import './HomeIslamicDailyCard.css';
 
 function HomeIslamicDailyCard({
@@ -12,6 +12,7 @@ function HomeIslamicDailyCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const tasks = ISLAMIC_DAILY_TARGETS[trimesterNumber] || ISLAMIC_DAILY_TARGETS[1];
+  const guidance = TRIMESTER_ISLAMIC_GUIDANCE[trimesterNumber] || TRIMESTER_ISLAMIC_GUIDANCE[1];
   const doneCount = tasks.filter((t) => completedTaskIds.includes(t.id)).length;
   const pct = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
   const visibleTasks = expanded ? tasks : tasks.slice(0, 3);
@@ -33,7 +34,7 @@ function HomeIslamicDailyCard({
                 : 'Target Islami Hari Ini'}
             </h3>
             <p className="home-islamic-sub">
-              Ritme ringan Trimester {trimesterNumber} · {doneCount}/{tasks.length} tercapai
+              TM {trimesterNumber}: {guidance.shortLabel} · {doneCount}/{tasks.length}
             </p>
           </div>
         </div>
