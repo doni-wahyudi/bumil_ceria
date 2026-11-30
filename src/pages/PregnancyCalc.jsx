@@ -12,78 +12,109 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { updateProfile } from '../utils/storage';
-import { formatDateID } from '../utils/pregnancyCalc';
+import {
+  formatDateID,
+  formatLocalYMD,
+  deriveHphtFromHpl,
+  deriveHphtFromGestationAge,
+  calculateDueDate,
+  getCurrentWeek,
+  getCurrentDay,
+} from '../utils/pregnancyCalc';
 import './PregnancyCalc.css';
 
 function PregnancyCalc() {
   const navigate = useNavigate();
   const { profile, refreshProfile } = useApp();
 
-  const [calcMethod, setCalcMethod] = useState('hpht'); // 'hpht' | 'usg'
-  const [hphtDate, setHphtDate] = useState(profile?.hpht || new Date().toISOString().split('T')[0]);
+  const todayYMD = formatLocalYMD(new Date());
+  const defaultHpht = profile?.hpht || todayYMD;
+
+  const [calcMethod, setCalcMethod] = useState('hpht'); // 'hpht' | 'usg_hpl' | 'gestation_age' | 'usg'
+  const [hphtDate, setHphtDate] = useState(defaultHpht);
   const [cycleLength, setCycleLength] = useState(28); // 21 - 35 days
 
-  const [usgDate, setUsgDate] = useState(new Date().toISOString().split('T')[0]);
+  const [hplDate, setHplDate] = useState(() => formatLocalYMD(calculateDueDate(defaultHpht)));
+  const [ageWeeks, setAgeWeeks] = useState(() => String(getCurrentWeek(defaultHpht)));
+  const [ageDays, setAgeDays] = useState(() => String(getCurrentDay(defaultHpht)));
+
+  const [usgDate, setUsgDate] = useState(todayYMD);
   const [usgWeeks, setUsgWeeks] = useState(8);
   const [usgDays, setUsgDays] = useState(0);
 
   const [appliedSuccess, setAppliedSuccess] = useState(false);
 
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
   let calculatedDueDate = null;
   let calculatedHpht = null;
-  let currentGestationalDays = 0;
+  let currentWeeks = 1;
+  let currentRemainingDays = 0;
   let estimatedConception = null;
   let trimester2Date = null;
   let trimester3Date = null;
   let fullTermStartDate = null;
   let fullTermEndDate = null;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
   if (calcMethod === 'hpht' && hphtDate) {
-    const hpht = new Date(hphtDate);
-    hpht.setHours(0, 0, 0, 0);
-    calculatedHpht = hphtDate;
-
+    const parts = hphtDate.split('-').map(Number);
+    const hpht = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
     const cycleAdjustment = (Number(cycleLength) || 28) - 28;
-    const dueTime = hpht.getTime() + (280 + cycleAdjustment) * 24 * 60 * 60 * 1000;
-    calculatedDueDate = new Date(dueTime);
-
-    currentGestationalDays = Math.floor((today - hpht) / (24 * 60 * 60 * 1000));
-
-    const conceptionTime = hpht.getTime() + (Number(cycleLength) - 14) * 24 * 60 * 60 * 1000;
-    estimatedConception = new Date(conceptionTime);
-
-    trimester2Date = new Date(hpht.getTime() + 14 * 7 * 24 * 60 * 60 * 1000);
-    trimester3Date = new Date(hpht.getTime() + 28 * 7 * 24 * 60 * 60 * 1000);
-    fullTermStartDate = new Date(hpht.getTime() + 37 * 7 * 24 * 60 * 60 * 1000);
-    fullTermEndDate = new Date(hpht.getTime() + 42 * 7 * 24 * 60 * 60 * 1000);
+    const adjustedHpht = new Date(hpht.getTime() + cycleAdjustment * MS_PER_DAY);
+    calculatedHpht = formatLocalYMD(adjustedHpht);
+    calculatedDueDate = calculateDueDate(calculatedHpht);
+    currentWeeks = getCurrentWeek(calculatedHpht);
+    currentRemainingDays = getCurrentDay(calculatedHpht);
+    estimatedConception = new Date(hpht.getTime() + (Number(cycleLength) - 14) * MS_PER_DAY);
+  } else if (calcMethod === 'usg_hpl' && hplDate) {
+    calculatedHpht = deriveHphtFromHpl(hplDate);
+    if (calculatedHpht) {
+      calculatedDueDate = calculateDueDate(calculatedHpht);
+      currentWeeks = getCurrentWeek(calculatedHpht);
+      currentRemainingDays = getCurrentDay(calculatedHpht);
+      estimatedConception = new Date(calculatedDueDate.getTime() - 266 * MS_PER_DAY);
+    }
+  } else if (calcMethod === 'gestation_age' && ageWeeks) {
+    calculatedHpht = deriveHphtFromGestationAge({ weeks: ageWeeks, days: ageDays });
+    if (calculatedHpht) {
+      calculatedDueDate = calculateDueDate(calculatedHpht);
+      currentWeeks = getCurrentWeek(calculatedHpht);
+      currentRemainingDays = getCurrentDay(calculatedHpht);
+      estimatedConception = new Date(calculatedDueDate.getTime() - 266 * MS_PER_DAY);
+    }
   } else if (calcMethod === 'usg' && usgDate) {
-    const uDate = new Date(usgDate);
-    uDate.setHours(0, 0, 0, 0);
-    const totalUsgDays = Number(usgWeeks) * 7 + Number(usgDays);
-
-    const equivHphtTime = uDate.getTime() - totalUsgDays * 24 * 60 * 60 * 1000;
-    const equivHpht = new Date(equivHphtTime);
-    calculatedHpht = equivHpht.toISOString().split('T')[0];
-
-    calculatedDueDate = new Date(equivHphtTime + 280 * 24 * 60 * 60 * 1000);
-    currentGestationalDays = Math.floor((today - equivHpht) / (24 * 60 * 60 * 1000));
-    estimatedConception = new Date(equivHphtTime + 14 * 24 * 60 * 60 * 1000);
-
-    trimester2Date = new Date(equivHphtTime + 14 * 7 * 24 * 60 * 60 * 1000);
-    trimester3Date = new Date(equivHphtTime + 28 * 7 * 24 * 60 * 60 * 1000);
-    fullTermStartDate = new Date(equivHphtTime + 37 * 7 * 24 * 60 * 60 * 1000);
-    fullTermEndDate = new Date(equivHphtTime + 42 * 7 * 24 * 60 * 60 * 1000);
+    calculatedHpht = deriveHphtFromGestationAge({
+      weeks: usgWeeks,
+      days: usgDays,
+      referenceDate: usgDate,
+    });
+    if (calculatedHpht) {
+      calculatedDueDate = calculateDueDate(calculatedHpht);
+      currentWeeks = getCurrentWeek(calculatedHpht);
+      currentRemainingDays = getCurrentDay(calculatedHpht);
+      estimatedConception = new Date(calculatedDueDate.getTime() - 266 * MS_PER_DAY);
+    }
   }
 
-  const currentWeeks = Math.max(1, Math.min(42, Math.floor(currentGestationalDays / 7)));
-  const currentRemainingDays = Math.max(0, currentGestationalDays % 7);
+  if (calculatedHpht) {
+    const baseParts = calculatedHpht.split('-').map(Number);
+    const baseTime = new Date(baseParts[0], (baseParts[1] || 1) - 1, baseParts[2] || 1).getTime();
+    trimester2Date = new Date(baseTime + 14 * 7 * MS_PER_DAY);
+    trimester3Date = new Date(baseTime + 28 * 7 * MS_PER_DAY);
+    fullTermStartDate = new Date(baseTime + 37 * 7 * MS_PER_DAY);
+    fullTermEndDate = new Date(baseTime + 42 * 7 * MS_PER_DAY);
+  }
 
   const handleApplyToProfile = async () => {
     if (!calculatedHpht) return;
-    await updateProfile({ hpht: calculatedHpht });
+    const mappedSource = calcMethod === 'usg' ? 'usg_hpl' : calcMethod;
+    await updateProfile({
+      hpht: calculatedHpht,
+      hphtSource: mappedSource,
+      clinicalContext: {
+        ...(profile?.clinicalContext || {}),
+        dateSource: mappedSource,
+      },
+    });
     await refreshProfile();
     setAppliedSuccess(true);
     setTimeout(() => setAppliedSuccess(false), 2500);
@@ -125,8 +156,26 @@ function PregnancyCalc() {
           className={`calc-method-btn ${calcMethod === 'hpht' ? 'calc-method-btn--active' : ''}`}
           onClick={() => setCalcMethod('hpht')}
         >
-          <Calendar size={16} aria-hidden="true" />
-          <span>Dari HPHT (Haid Terakhir)</span>
+          <Calendar size={15} aria-hidden="true" />
+          <span>Dari HPHT</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={calcMethod === 'usg_hpl'}
+          className={`calc-method-btn ${calcMethod === 'usg_hpl' ? 'calc-method-btn--active' : ''}`}
+          onClick={() => setCalcMethod('usg_hpl')}
+        >
+          <Baby size={15} aria-hidden="true" />
+          <span>HPL dari USG</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={calcMethod === 'gestation_age'}
+          className={`calc-method-btn ${calcMethod === 'gestation_age' ? 'calc-method-btn--active' : ''}`}
+          onClick={() => setCalcMethod('gestation_age')}
+        >
+          <Clock size={15} aria-hidden="true" />
+          <span>Usia Saat Ini</span>
         </button>
         <button
           type="button"
@@ -134,8 +183,8 @@ function PregnancyCalc() {
           className={`calc-method-btn ${calcMethod === 'usg' ? 'calc-method-btn--active' : ''}`}
           onClick={() => setCalcMethod('usg')}
         >
-          <Baby size={16} aria-hidden="true" />
-          <span>Dari Hasil USG T1</span>
+          <Calculator size={15} aria-hidden="true" />
+          <span>Hasil USG T1</span>
         </button>
       </div>
 
@@ -151,7 +200,7 @@ function PregnancyCalc() {
                 className="input-field"
                 value={hphtDate}
                 onChange={(e) => setHphtDate(e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayYMD}
               />
             </div>
 
@@ -177,6 +226,54 @@ function PregnancyCalc() {
               </div>
             </div>
           </div>
+        ) : calcMethod === 'usg_hpl' ? (
+          <div>
+            <div className="input-group">
+              <label htmlFor="calc-usg-hpl-date">Tanggal HPL / EDD dari USG atau Dokter</label>
+              <input
+                id="calc-usg-hpl-date"
+                type="date"
+                className="input-field"
+                value={hplDate}
+                onChange={(e) => setHplDate(e.target.value)}
+              />
+            </div>
+            <p className="text-xs text-secondary" style={{ marginTop: '10px' }}>
+              Membantu orang tua yang lupa HPHT dan hanya mencatat tanggal perkiraan lahir (HPL) dari dokter atau printout USG.
+            </p>
+          </div>
+        ) : calcMethod === 'gestation_age' ? (
+          <div>
+            <div className="calc-usg-row">
+              <div className="input-group">
+                <label htmlFor="calc-age-weeks">Usia Kandungan Saat Ini (Minggu)</label>
+                <input
+                  id="calc-age-weeks"
+                  type="number"
+                  min="1"
+                  max="42"
+                  className="input-field tabular-nums"
+                  value={ageWeeks}
+                  onChange={(e) => setAgeWeeks(e.target.value)}
+                />
+              </div>
+              <div className="input-group">
+                <label htmlFor="calc-age-days">+ Hari (0-6)</label>
+                <input
+                  id="calc-age-days"
+                  type="number"
+                  min="0"
+                  max="6"
+                  className="input-field tabular-nums"
+                  value={ageDays}
+                  onChange={(e) => setAgeDays(e.target.value)}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-secondary" style={{ marginTop: '10px' }}>
+              Masukkan usia kandungan hari ini (misal 20 minggu 3 hari) untuk menghitung HPL dan menyinkronkan kalender Bumil Ceria.
+            </p>
+          </div>
         ) : (
           <div>
             <div className="input-group">
@@ -187,7 +284,7 @@ function PregnancyCalc() {
                 className="input-field"
                 value={usgDate}
                 onChange={(e) => setUsgDate(e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayYMD}
               />
             </div>
 
@@ -218,7 +315,7 @@ function PregnancyCalc() {
               </div>
             </div>
             <p className="text-xs text-secondary" style={{ marginTop: '10px' }}>
-              USG Trimester 1 (usia 8–12 minggu) berdasarkan panjang CRL adalah metode paling akurat untuk menentukan HPL.
+              USG Trimester 1 (usia 8-12 minggu) berdasarkan panjang CRL adalah metode paling akurat untuk menentukan HPL.
             </p>
           </div>
         )}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Heart, Calendar, Shield, ChevronRight, Building2, CreditCard } from 'lucide-react';
 import { saveProfile, setOnboardingDone } from '../utils/storage';
 import { useApp } from '../context/AppContext';
+import { formatLocalYMD } from '../utils/pregnancyCalc';
+import DueDateMethodInput from '../components/DueDateMethodInput';
 import './Onboarding.css';
 
 const insuranceOptions = [
@@ -19,6 +21,7 @@ function Onboarding() {
     childNumber: 1,
     babyNickname: '',
     hpht: '',
+    hphtSource: 'hpht',
     insuranceType: '',
   });
   const [errors, setErrors] = useState({});
@@ -35,13 +38,16 @@ function Onboarding() {
       if (!form.papaName.trim()) newErrors.papaName = 'Nama Papa wajib diisi';
     }
     if (step === 2) {
-      if (!form.hpht) newErrors.hpht = 'Tanggal HPHT wajib diisi';
-      else {
-        const hphtDate = new Date(form.hpht);
-        const today = new Date();
-        if (hphtDate > today) newErrors.hpht = 'HPHT tidak boleh di masa depan';
-        const diffWeeks = Math.floor((today - hphtDate) / (7 * 24 * 60 * 60 * 1000));
-        if (diffWeeks > 42) newErrors.hpht = 'Tanggal HPHT terlalu lama';
+      if (!form.hpht) {
+        newErrors.hpht = 'Isi tanggal HPHT, HPL dari USG, atau usia kandungan saat ini';
+      } else {
+        const hphtParts = String(form.hpht).split('-').map(Number);
+        const hphtDate = new Date(hphtParts[0], (hphtParts[1] || 1) - 1, hphtParts[2] || 1);
+        const todayStr = formatLocalYMD(new Date()).split('-').map(Number);
+        const today = new Date(todayStr[0], todayStr[1] - 1, todayStr[2]);
+        const diffDays = Math.floor((today.getTime() - hphtDate.getTime()) / (24 * 60 * 60 * 1000));
+        if (diffDays < 0) newErrors.hpht = 'Tanggal patokan belum dimulai atau melewati hari ini';
+        else if (diffDays > 294) newErrors.hpht = 'Perkiraan usia kehamilan melebihi 42 minggu';
       }
     }
     if (step === 3) {
@@ -72,12 +78,14 @@ function Onboarding() {
       childNumber: childNum,
       babyNickname: form.babyNickname.trim(),
       hpht: form.hpht,
+      hphtSource: form.hphtSource || 'hpht',
       insuranceType: form.insuranceType,
       hospitalName: '',
       hospitalAddress: '',
       doctorName: '',
       clinicalContext: {
         parity: childNum > 1 ? 'multipara' : 'first',
+        dateSource: form.hphtSource || 'hpht',
       },
     });
     await setOnboardingDone();
@@ -226,32 +234,30 @@ function Onboarding() {
         </div>
       )}
 
-      {/* Step 2: HPHT */}
+      {/* Step 2: HPHT / HPL USG / Usia Kandungan */}
       {step === 2 && (
         <div className="onboarding__step animate-fade-in-up">
           <div className="onboarding__step-header">
             <div className="onboarding__step-icon" style={{ background: 'var(--color-secondary-light)', color: 'var(--color-secondary-dark)' }}>
               <Calendar size={24} aria-hidden="true" />
             </div>
-            <h1>Kapan HPHT-nya?</h1>
+            <h1>Tentukan Perkiraan Lahir</h1>
             <p className="text-secondary">
-              HPHT (Hari Pertama Haid Terakhir) digunakan untuk menghitung usia kehamilan dan perkiraan lahir.
+              Pilih cara paling mudah: dari tanggal HPHT, langsung dari HPL hasil USG, atau dari usia kandungan saat ini.
             </p>
           </div>
 
           <div className="onboarding__form">
-            <div className="input-group">
-              <label htmlFor="hpht-date">Tanggal HPHT</label>
-              <input
-                id="hpht-date"
-                type="date"
-                className={`input-field ${errors.hpht ? 'input-field--error' : ''}`}
-                value={form.hpht}
-                onChange={(e) => handleChange('hpht', e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
-              />
-              {errors.hpht && <span className="input-error" role="alert">{errors.hpht}</span>}
-            </div>
+            <DueDateMethodInput
+              value={form.hpht}
+              source={form.hphtSource}
+              idPrefix="onboarding-ddm"
+              error={errors.hpht}
+              onChange={(nextHpht, nextSource) => {
+                setForm((prev) => ({ ...prev, hpht: nextHpht, hphtSource: nextSource }));
+                setErrors((prev) => ({ ...prev, hpht: '' }));
+              }}
+            />
           </div>
         </div>
       )}

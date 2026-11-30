@@ -131,8 +131,8 @@ function AuthenticatedAppLayout({
           </Suspense>
         </main>
 
-        {/* Bottom Navigation is displayed exclusively on main tabs */}
-        {isMainRoute && <BottomNav />}
+        {/* Bottom Navigation is displayed on mobile/tablet main tabs; desktop uses sidebar */}
+        {isMainRoute && !isDesktop && <BottomNav />}
 
         {/* Persistent Mini Audio Player when audio session is active */}
         <AudioMiniPlayer
@@ -142,11 +142,11 @@ function AuthenticatedAppLayout({
           onOpenModal={() => setShowAudioModal(true)}
           onStop={handleStopAudio}
           onTogglePlay={handleToggleMiniPlay}
-          hasBottomNav={isMainRoute}
+          hasBottomNav={isMainRoute && !isDesktop}
         />
 
         <PWAInstallPrompt
-          hasBottomNav={isMainRoute}
+          hasBottomNav={isMainRoute && !isDesktop}
           hasMiniPlayer={hasAudioSession && !showAudioModal}
         />
       </div>

@@ -13,8 +13,14 @@ import {
   exportDataToJSON,
   importDataFromJSON,
 } from '../utils/exportData';
-import { formatDateID, calculateDueDate } from '../utils/pregnancyCalc';
+import {
+  formatDateID,
+  calculateDueDate,
+  formatLocalYMD,
+  DATE_SOURCE_LABELS,
+} from '../utils/pregnancyCalc';
 import { calculateBMI } from '../utils/bmiTracker';
+import DueDateMethodInput from '../components/DueDateMethodInput';
 import {
   AI_PROVIDER_PRESETS,
   getAIConfig,
@@ -88,7 +94,8 @@ function Profile() {
   const [newPregForm, setNewPregForm] = useState({
     childNumber: 2,
     babyNickname: '',
-    hpht: new Date().toISOString().split('T')[0],
+    hpht: formatLocalYMD(new Date()),
+    hphtSource: 'hpht',
   });
   const [editingPregId, setEditingPregId] = useState(null);
   const [pregEditForm, setPregEditForm] = useState({});
@@ -124,7 +131,10 @@ function Profile() {
     if (section === 'names') {
       setForm({ mamaName: profile.mamaName, papaName: profile.papaName });
     } else if (section === 'hpht') {
-      setForm({ hpht: profile.hpht });
+      setForm({
+        hpht: profile.hpht,
+        hphtSource: profile.hphtSource || profile.clinicalContext?.dateSource || 'hpht',
+      });
     } else if (section === 'hospital') {
       setForm({
         hospitalName: profile.hospitalName || '',
@@ -197,6 +207,16 @@ function Profile() {
           gdmStatus: form.gdmStatus || 'none',
         },
       });
+    } else if (editing === 'hpht') {
+      if (!form.hpht) return;
+      await updateProfile({
+        hpht: form.hpht,
+        hphtSource: form.hphtSource || 'hpht',
+        clinicalContext: {
+          ...(profile.clinicalContext || {}),
+          dateSource: form.hphtSource || 'hpht',
+        },
+      });
     } else {
       await updateProfile(form);
     }
@@ -243,6 +263,7 @@ function Profile() {
       childNumber: newPregForm.childNumber,
       babyNickname: newPregForm.babyNickname,
       hpht: newPregForm.hpht,
+      hphtSource: newPregForm.hphtSource || 'hpht',
     });
     setShowAddPreg(false);
     setSaved(true);
@@ -371,7 +392,8 @@ function Profile() {
               setNewPregForm({
                 childNumber: (pregnancies?.length || 1) + 1,
                 babyNickname: '',
-                hpht: new Date().toISOString().split('T')[0],
+                hpht: formatLocalYMD(new Date()),
+                hphtSource: 'hpht',
               });
               setShowAddPreg((prev) => !prev);
             }}
@@ -412,19 +434,15 @@ function Profile() {
                 />
               </div>
             </div>
-            <div className="input-group">
-              <label htmlFor="new-preg-hpht">Tanggal HPHT Kehamilan Ini *</label>
-              <input
-                id="new-preg-hpht"
-                type="date"
-                className="input-field"
-                value={newPregForm.hpht}
-                onChange={(e) => setNewPregForm((f) => ({ ...f, hpht: e.target.value }))}
-                max={new Date().toISOString().split('T')[0]}
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-primary btn-full">
+            <DueDateMethodInput
+              value={newPregForm.hpht}
+              source={newPregForm.hphtSource}
+              idPrefix="new-preg-ddm"
+              onChange={(nextHpht, nextSource) =>
+                setNewPregForm((f) => ({ ...f, hpht: nextHpht, hphtSource: nextSource }))
+              }
+            />
+            <button type="submit" className="btn btn-primary btn-full" disabled={!newPregForm.hpht}>
               <Save size={15} aria-hidden="true" />
               <span>Simpan &amp; Beralih ke Anak ke-{newPregForm.childNumber}</span>
             </button>
@@ -677,7 +695,7 @@ function Profile() {
           )}
         </div>
 
-        {/* HPHT */}
+        {/* HPHT / HPL USG / Usia Kandungan */}
         <div className="profile-section card">
           <button
             type="button"
@@ -688,26 +706,26 @@ function Profile() {
             <div className="profile-section__title">
               <Calendar size={18} color="var(--color-text-secondary)" aria-hidden="true" />
               <div>
-                <span className="eyebrow">HPHT</span>
-                <p className="tabular-nums">{formatDateID(profile.hpht)}</p>
+                <span className="eyebrow">Patokan Usia &amp; Tanggal Lahir</span>
+                <p className="tabular-nums">
+                  HPL {formatDateID(calculateDueDate(profile.hpht))} ·{' '}
+                  {DATE_SOURCE_LABELS[profile.hphtSource || profile.clinicalContext?.dateSource || 'hpht']}
+                </p>
               </div>
             </div>
             <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
           </button>
           {editing === 'hpht' && (
             <div className="profile-section__form animate-fade-in-up">
-              <div className="input-group">
-                <label htmlFor="profile-hpht">Tanggal HPHT</label>
-                <input
-                  id="profile-hpht"
-                  type="date"
-                  className="input-field"
-                  value={form.hpht || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, hpht: e.target.value }))}
-                  max={new Date().toISOString().split('T')[0]}
-                />
-              </div>
-              <button type="button" className="btn btn-primary btn-full" onClick={handleSave}>
+              <DueDateMethodInput
+                value={form.hpht || ''}
+                source={form.hphtSource || 'hpht'}
+                idPrefix="profile-ddm"
+                onChange={(nextHpht, nextSource) =>
+                  setForm((f) => ({ ...f, hpht: nextHpht, hphtSource: nextSource }))
+                }
+              />
+              <button type="button" className="btn btn-primary btn-full" onClick={handleSave} disabled={!form.hpht}>
                 <Save size={16} aria-hidden="true" />
                 <span>Simpan</span>
               </button>

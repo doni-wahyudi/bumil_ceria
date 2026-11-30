@@ -179,7 +179,13 @@ export async function updateProfile(updates, pregnancyId = getActivePregnancyId(
   return saveProfile(updated, pregnancyId);
 }
 
-export async function createPregnancy({ childNumber, babyNickname = '', hpht, status = 'active' }) {
+export async function createPregnancy({
+  childNumber,
+  babyNickname = '',
+  hpht,
+  hphtSource = 'hpht',
+  status = 'active',
+}) {
   const list = await ensurePregnancyRegistry();
   const currentProfile = (await getProfile()) || {};
   const nextChildNumber = Math.max(1, parseInt(childNumber, 10) || list.length + 1);
@@ -208,8 +214,10 @@ export async function createPregnancy({ childNumber, babyNickname = '', hpht, st
     childNumber: nextChildNumber,
     babyNickname: String(babyNickname || '').trim(),
     hpht,
+    hphtSource,
     clinicalContext: {
       ...(currentProfile.clinicalContext || {}),
+      dateSource: hphtSource,
       parity: nextChildNumber > 1 ? 'multipara' : 'first',
       ...(nextChildNumber > 1 ? { prevBirthWeight: inferredPrevWeight } : {}),
     },

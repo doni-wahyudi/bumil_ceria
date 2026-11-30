@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -32,13 +32,14 @@ import {
   PREGNANCY_DUAS,
   JOURNAL_MOODS,
 } from '../data/islamicGuideData';
-import { formatDateID } from '../utils/pregnancyCalc';
+import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { openWhatsAppMessage, buildJournalRecapMessage } from '../utils/whatsappShare';
 import { printIslamicJournalRecap } from '../utils/exportData';
 import './IslamicCompanion.css';
 
 function IslamicCompanion() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { profile, pregnancyData } = useApp();
 
   const currentWeek = pregnancyData?.currentWeek || 1;
@@ -46,11 +47,26 @@ function IslamicCompanion() {
   const currentTrimester = pregnancyData?.trimester?.number || 1;
   const totalDaysElapsed = Math.max(1, pregnancyData?.totalDaysElapsed || 1);
   const childNumber = profile?.childNumber || 1;
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = formatLocalYMD(new Date());
 
-  const [activeTab, setActiveTab] = useState('daily'); // 'daily' | 'library' | 'journal'
+  const searchKey = searchParams.toString();
+  const initialTab = searchParams.get('tab');
+  const resolvedTab = ['daily', 'library', 'journal'].includes(initialTab) ? initialTab : 'daily';
+  const resolvedShowDuas = searchParams.get('duas') === '1';
+
+  const [tabState, setTabState] = useState({ key: searchKey, tab: resolvedTab });
+  const activeTab = tabState.key === searchKey ? tabState.tab : resolvedTab;
+  const setActiveTab = (tab) => setTabState({ key: searchKey, tab });
+
   const [selectedTrimester, setSelectedTrimester] = useState(currentTrimester);
-  const [showDuas, setShowDuas] = useState(false);
+  const [duasState, setDuasState] = useState({ key: searchKey, open: resolvedShowDuas });
+  const showDuas = duasState.key === searchKey ? duasState.open : resolvedShowDuas;
+  const setShowDuas = (updater) =>
+    setDuasState((prev) => {
+      const currentVal = prev.key === searchKey ? prev.open : resolvedShowDuas;
+      const nextVal = typeof updater === 'function' ? updater(currentVal) : updater;
+      return { key: searchKey, open: nextVal };
+    });
 
   const [dailyLogs, setDailyLogs] = useState({});
   const [libraryDone, setLibraryDone] = useState([]);

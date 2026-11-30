@@ -29,6 +29,48 @@ function todayLocalMidnight() {
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
+ * Format any Date/ISO string as local YYYY-MM-DD without UTC timezone shift.
+ * @param {string|Date} dateInput
+ * @returns {string}
+ */
+export function formatLocalYMD(dateInput = new Date()) {
+  const d = parseLocalMidnight(dateInput);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Derive canonical HPHT (YYYY-MM-DD) directly from a known HPL / EDD (USG or doctor).
+ * HPL - 280 days = equivalent HPHT.
+ * @param {string|Date} hplDate
+ * @returns {string}
+ */
+export function deriveHphtFromHpl(hplDate) {
+  if (!hplDate) return '';
+  const hpl = parseLocalMidnight(hplDate);
+  if (Number.isNaN(hpl.getTime())) return '';
+  return formatLocalYMD(new Date(hpl.getTime() - 280 * MS_PER_DAY));
+}
+
+/**
+ * Derive canonical HPHT (YYYY-MM-DD) from current gestational age (weeks + days)
+ * relative to a reference date (defaults to today local midnight).
+ * Matches getCurrentWeek / getCurrentDay where Week 1 Day 0 = 0 elapsed days.
+ * @param {{ weeks: number|string, days?: number|string, referenceDate?: string|Date|null }} params
+ * @returns {string}
+ */
+export function deriveHphtFromGestationAge({ weeks, days = 0, referenceDate = null }) {
+  const w = Number(weeks);
+  if (!Number.isFinite(w) || w < 1 || w > 42) return '';
+  const d = Math.max(0, Math.min(6, Number(days) || 0));
+  const ref = referenceDate ? parseLocalMidnight(referenceDate) : todayLocalMidnight();
+  const totalDays = (Math.floor(w) - 1) * 7 + Math.floor(d);
+  return formatLocalYMD(new Date(ref.getTime() - totalDays * MS_PER_DAY));
+}
+
+/**
  * Calculate HPL (Hari Perkiraan Lahir / Due Date) from HPHT.
  * @param {string|Date} hpht - HPHT date (Hari Pertama Haid Terakhir)
  * @returns {Date}
@@ -131,6 +173,12 @@ export function getProgressPercentage(week, day = 0) {
   const totalDays = (w - 1) * 7 + d;
   return Math.min(100, Math.round((totalDays / 280) * 100));
 }
+
+export const DATE_SOURCE_LABELS = {
+  hpht: 'HPHT (Haid Terakhir)',
+  usg_hpl: 'HPL dari USG / Dokter',
+  gestation_age: 'Usia Kandungan Saat Ini',
+};
 
 /**
  * Format a date to Indonesian locale string.
