@@ -1,25 +1,53 @@
 {
+  "id": "/bumil_ceria/",
   "name": "Bumil Ceria: Panduan Kehamilan Mama & Papa",
   "short_name": "Bumil Ceria",
-  "description": "Aplikasi panduan kehamilan minggu demi minggu untuk Mama & Papa, checklist medis, faskes Bandar Lampung, dan alat persalinan.",
+  "description": "Teman hangat perjalanan kehamilan minggu demi minggu untuk Mama & Papa: pengingat suplemen, doa & jurnal, jadwal USG, dan persiapan persalinan.",
   "start_url": "/bumil_ceria/",
   "scope": "/bumil_ceria/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#FDF8F4",
   "theme_color": "#B8527A",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/bumil_ceria/logo.jpg",
-      "sizes": "192x192 512x512",
-      "type": "image/jpeg",
+      "src": "/bumil_ceria/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/bumil_ceria/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/bumil_ceria/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/bumil_ceria/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Suplemen & Vitamin",
+      "short_name": "Suplemen",
+      "url": "/bumil_ceria/supplements",
+      "icons": [{ "src": "/bumil_ceria/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Bumil Islami & Jurnal",
+      "short_name": "Bumil Islami",
+      "url": "/bumil_ceria/islamic-companion",
+      "icons": [{ "src": "/bumil_ceria/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Catatan & USG",
+      "short_name": "Catatan USG",
+      "url": "/bumil_ceria/doctor-notes",
+      "icons": [{ "src": "/bumil_ceria/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "categories": ["medical", "health", "lifestyle"],
