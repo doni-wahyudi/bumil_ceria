@@ -154,19 +154,19 @@ function HospitalBag({ hideBackButton = false, isEmbedded = false }) {
           <p>
             {currentWeek < 14 ? (
               <>
-                <strong>Trimester 1 (Minggu {currentWeek}):</strong> Belum perlu terburu-buru berkemas. Fokus istirahat dulu; Anda bisa melihat daftar ini sebagai gambaran atau cukup mulai merapikan dokumen KTP, KK, dan BPJS.
+                <strong>Trimester 1 (Minggu {currentWeek}):</strong> Santai dulu ya Ma, belum perlu terburu-buru berkemas. Fokus istirahat dan nikmati masa awal kehamilan; daftar ini bisa dilihat sebagai gambaran atau mulai merapikan dokumen KTP, KK, dan BPJS saja.
               </>
             ) : currentWeek < 28 ? (
               <>
-                <strong>Trimester 2 (Minggu {currentWeek}):</strong> Waktu santai untuk mulai mencicil perlengkapan ibu dan bayi sedikit demi sedikit tanpa tergesa-gesa.
+                <strong>Trimester 2 (Minggu {currentWeek}):</strong> Momen seru untuk pelan-pelan melihat dan mencicil perlengkapan ibu serta si Kecil tanpa tergesa-gesa.
               </>
             ) : currentWeek < 36 ? (
               <>
-                <strong>Trimester 3 (Minggu {currentWeek}):</strong> Saat ideal mulai mencuci pakaian bayi dan memasukkan perlengkapan ke dalam tas persalinan.
+                <strong>Trimester 3 (Minggu {currentWeek}):</strong> Sebentar lagi bertemu si Kecil! Waktu yang pas dan menyenangkan untuk mulai mencuci baju bayi serta menyusun isi tas persalinan.
               </>
             ) : (
               <>
-                <strong>Siaga Persalinan (Minggu {currentWeek}):</strong> Pastikan tas sudah lengkap dan diletakkan di dekat pintu utama atau bagasi agar siap dibawa kapan saja.
+                <strong>Siap Menjemput Si Kecil (Minggu {currentWeek}):</strong> Hebat sekali Ma! Yuk cek sekali lagi kelengkapan tas dan letakkan di dekat pintu atau bagasi agar Mama dan Papa makin tenang.
               </>
             )}
           </p>

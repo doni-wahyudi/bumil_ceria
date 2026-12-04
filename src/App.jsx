@@ -32,7 +32,10 @@ import MobileStickyHeader from './components/MobileStickyHeader';
 import SupplementReminderToast from './components/SupplementReminderToast';
 import AudioMiniPlayer from './components/AudioMiniPlayer';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
+import FirstVisitThemeModal from './components/FirstVisitThemeModal';
+import PwaStatusBanner from './components/PwaStatusBanner';
 import { audioSynth } from './utils/audioSynth';
+import { getStoredTheme, hasExplicitThemePreference, previewTheme } from './utils/theme';
 
 import { AppContext } from './context/AppContext';
 
@@ -48,7 +51,11 @@ const LaborTools = lazy(() => import('./pages/LaborTools'));
 const CostSimulator = lazy(() => import('./pages/CostSimulator'));
 const IslamicCompanion = lazy(() => import('./pages/IslamicCompanion'));
 const Supplements = lazy(() => import('./pages/Supplements'));
+const SymptomTracker = lazy(() => import('./pages/SymptomTracker'));
+const BirthPlan = lazy(() => import('./pages/BirthPlan'));
+const PostpartumMode = lazy(() => import('./pages/PostpartumMode'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
+const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
 
 const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
 
@@ -79,6 +86,19 @@ function AuthenticatedAppLayout({
   const location = useLocation();
   const isMainRoute = MAIN_ROUTES.includes(location.pathname);
   const isDesktop = useIsDesktop();
+  const [showSearch, setShowSearch] = useState(false);
+
+  // Global Ctrl+K / Cmd+K shortcut for quick search
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowSearch((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Enforce zero horizontal scroll and scroll to top on every page change
   useEffect(() => {
@@ -90,10 +110,22 @@ function AuthenticatedAppLayout({
 
   return (
     <div className="desktop-layout-wrapper">
-      {isDesktop && <DesktopCompanionSidebar onOpenAudio={() => setShowAudioModal(true)} />}
+      {isDesktop && (
+        <DesktopCompanionSidebar
+          onOpenAudio={() => setShowAudioModal(true)}
+          onOpenSearch={() => setShowSearch(true)}
+        />
+      )}
 
       <div className={`app-container ${!isMainRoute ? 'app-container--subpage' : ''}`}>
-        {!isDesktop && <MobileStickyHeader onOpenAudio={() => setShowAudioModal(true)} />}
+        {!isDesktop && (
+          <MobileStickyHeader
+            onOpenAudio={() => setShowAudioModal(true)}
+            onOpenSearch={() => setShowSearch(true)}
+          />
+        )}
+
+        <PwaStatusBanner />
 
         <main id="main-content" className="app-main">
           <Suspense
@@ -132,6 +164,9 @@ function AuthenticatedAppLayout({
               <Route path="/cost-simulator" element={<CostSimulator />} />
               <Route path="/islamic-companion" element={<IslamicCompanion />} />
               <Route path="/supplements" element={<Supplements />} />
+              <Route path="/symptom-tracker" element={<SymptomTracker />} />
+              <Route path="/birth-plan" element={<BirthPlan />} />
+              <Route path="/postpartum" element={<PostpartumMode />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -172,6 +207,15 @@ function AuthenticatedAppLayout({
           />
         </Suspense>
       )}
+
+      {showSearch && (
+        <Suspense fallback={null}>
+          <GlobalSearchModal
+            isOpen={showSearch}
+            onClose={() => setShowSearch(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -188,6 +232,7 @@ function App() {
   const [activeSound, setActiveSound] = useState('heartbeat');
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [hasAudioSession, setHasAudioSession] = useState(false);
+  const [needsThemeChoice, setNeedsThemeChoice] = useState(() => !hasExplicitThemePreference());
 
   const handleSetModalPlaying = (val) => {
     setIsPlayingAudio(val);
@@ -236,14 +281,8 @@ function App() {
   };
 
   useEffect(() => {
-    // Initialize theme
-    const savedTheme = localStorage.getItem('bumpbuddy_theme') || 'system';
-    if (savedTheme === 'system') {
-      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    } else {
-      document.documentElement.setAttribute('data-theme', savedTheme);
-    }
+    // Initialize theme (and update browser status bar color)
+    previewTheme(getStoredTheme());
 
     // Check initial session
     async function init() {
@@ -431,6 +470,9 @@ function App() {
             handleStopAudio={handleStopAudio}
             handleToggleMiniPlay={handleToggleMiniPlay}
           />
+        )}
+        {needsThemeChoice && (
+          <FirstVisitThemeModal onComplete={() => setNeedsThemeChoice(false)} />
         )}
       </AppContext.Provider>
     </BrowserRouter>

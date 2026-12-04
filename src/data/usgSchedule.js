@@ -140,8 +140,8 @@ const usgSchedule = [
     whatToExpect: 'Pemeriksaan akhir: posisi bayi, pembukaan serviks, kesiapan persalinan. Diskusi rencana persalinan (birth plan).',
     questionsToAsk: [
       'Apakah sudah ada tanda-tanda persalinan?',
-      'Kapan harus ke rumah sakit?',
-      'Apa saja tanda darurat yang harus diwaspadai?',
+      'Kapan waktu terbaik berangkat ke rumah sakit?',
+      'Sinyal apa saja yang sebaiknya membuat kami segera periksa?',
       'Apakah saya perlu induksi?',
     ],
     icon: '🎯',

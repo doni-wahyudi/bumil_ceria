@@ -1,0 +1,176 @@
+/**
+ * RFC 5545 iCalendar (.ics) generator for Google Calendar, Apple Calendar, and Outlook.
+ * Lets expecting parents receive reliable OS-level alarms even when the PWA is closed.
+ */
+
+function escapeIcsText(text) {
+  return String(text || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function formatLocalIcsDateTime(date) {
+  return (
+    `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}` +
+    `T${pad2(date.getHours())}${pad2(date.getMinutes())}00`
+  );
+}
+
+function formatUtcStamp(date = new Date()) {
+  return (
+    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}` +
+    `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`
+  );
+}
+
+function buildVEvent({
+  uid,
+  summary,
+  description = '',
+  location = '',
+  startDate,
+  durationMinutes = 30,
+  rrule = '',
+  alarms = ['-PT15M'],
+}) {
+  const endDate = new Date(startDate.getTime() + durationMinutes * 60 * 1000);
+  const lines = [
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${formatUtcStamp()}`,
+    `DTSTART:${formatLocalIcsDateTime(startDate)}`,
+    `DTEND:${formatLocalIcsDateTime(endDate)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+  ];
+  if (description) lines.push(`DESCRIPTION:${escapeIcsText(description)}`);
+  if (location) lines.push(`LOCATION:${escapeIcsText(location)}`);
+  if (rrule) lines.push(`RRULE:${rrule}`);
+
+  alarms.forEach((trigger) => {
+    lines.push(
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeIcsText(summary)}`,
+      `TRIGGER:${trigger}`,
+      'END:VALARM',
+    );
+  });
+
+  lines.push('END:VEVENT');
+  return lines.join('\r\n');
+}
+
+export function downloadIcsFile(filename, events) {
+  const safeEvents = Array.isArray(events) ? events.filter(Boolean) : [];
+  if (safeEvents.length === 0) return false;
+
+  const content = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Bumil Ceria//Pendamping Kehamilan//ID',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    ...safeEvents,
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename.endsWith('.ics') ? filename : `${filename}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+/**
+ * Export all active daily supplements as recurring daily calendar reminders.
+ */
+export function exportSupplementsToCalendar(activeReminders = [], daysCount = 90) {
+  const now = new Date();
+  const events = activeReminders.map((item) => {
+    const [hRaw, mRaw] = String(item.time || '08:00').split(':');
+    const h = Math.max(0, Math.min(23, parseInt(hRaw, 10) || 8));
+    const m = Math.max(0, Math.min(59, parseInt(mRaw, 10) || 0));
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+
+    return buildVEvent({
+      uid: `bumilceria-supp-${item.id}@bumilceria.local`,
+      summary: `Minum ${item.name} (Bumil Ceria)`,
+      description: [
+        item.dose ? `Dosis: ${item.dose}` : '',
+        item.trimesterNote || '',
+        'Semangat menjaga kesehatan Mama dan si Kecil hari ini!',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      startDate,
+      durationMinutes: 15,
+      rrule: `FREQ=DAILY;COUNT=${Math.max(14, Math.min(280, daysCount))}`,
+      alarms: ['-PT5M'],
+    });
+  });
+
+  return downloadIcsFile('bumil-ceria-jadwal-suplemen.ics', events);
+}
+
+/**
+ * Export a single doctor appointment or checkup to device calendar.
+ */
+export function exportAppointmentToCalendar({
+  title = 'Jadwal Kontrol Kehamilan',
+  dateStr,
+  timeStr = '09:00',
+  location = '',
+  description = '',
+}) {
+  if (!dateStr) return false;
+  const [y, mo, d] = String(dateStr).split('-').map(Number);
+  if (!y || !mo || !d) return false;
+  const [h, m] = String(timeStr || '09:00').split(':').map((v) => parseInt(v, 10) || 0);
+  const startDate = new Date(y, mo - 1, d, h, m, 0);
+
+  const event = buildVEvent({
+    uid: `bumilceria-appt-${Date.now()}@bumilceria.local`,
+    summary: `${title} (Bumil Ceria)`,
+    location,
+    description:
+      description || 'Jangan lupa bawa Buku KIA, hasil lab/USG sebelumnya, dan daftar pertanyaan untuk dokter ya Ma.',
+    startDate,
+    durationMinutes: 60,
+    alarms: ['-P1D', '-PT1H'],
+  });
+
+  return downloadIcsFile(`bumil-ceria-kontrol-${dateStr}.ics`, [event]);
+}
+
+/**
+ * Export an upcoming USG milestone based on HPHT and milestone target week.
+ */
+export function exportUsgMilestoneToCalendar({ usg, hpht }) {
+  if (!usg || !hpht) return false;
+  const [y, mo, d] = String(hpht).split('-').map(Number);
+  if (!y || !mo || !d) return false;
+  const targetWeek = usg.weekRange?.[0] || 12;
+  const targetDate = new Date(y, mo - 1, d + targetWeek * 7, 9, 0, 0);
+
+  const event = buildVEvent({
+    uid: `bumilceria-usg-${usg.id}@bumilceria.local`,
+    summary: `Jadwal ${usg.title} (${usg.weekLabel}) - Bumil Ceria`,
+    description: `${usg.description}\n\nYang diperiksa: ${usg.whatToExpect}`,
+    startDate: targetDate,
+    durationMinutes: 60,
+    alarms: ['-P2D', '-PT2H'],
+  });
+
+  return downloadIcsFile(`bumil-ceria-${usg.id}.ics`, [event]);
+}

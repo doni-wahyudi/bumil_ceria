@@ -249,15 +249,15 @@ function LaborTools() {
             <p>
               {currentWeek < 24 ? (
                 <>
-                  <strong>Usia Minggu {currentWeek}:</strong> Tidak perlu cemas bila tendangan belum terasa teratur. Gerakan janin umumnya mulai terasa jelas di Minggu 18-22, dan penghitungan rutin <strong>10 gerakan dalam 2 jam (Cardiff 10)</strong> baru disarankan mulai <strong>Minggu 24-28</strong>.
+                  <strong>Usia Minggu {currentWeek}:</strong> Tenang ya Ma, wajar sekali bila tendangan belum terasa teratur. Gerakan si Kecil biasanya mulai terasa manis di Minggu 18-22, dan penghitungan rutin <strong>10 gerakan dalam 2 jam (Cardiff 10)</strong> baru dimulai sekitar <strong>Minggu 24-28</strong>.
                 </>
               ) : currentWeek < 28 ? (
                 <>
-                  <strong>Usia Minggu {currentWeek} (Persiapan Pemantauan):</strong> Anda sudah bisa mulai membiasakan diri mengenali jam aktif si Kecil. Mulai Minggu 28, lakukan hitungan rutin minimal <strong>10 gerakan dalam 2 jam</strong>.
+                  <strong>Usia Minggu {currentWeek}:</strong> Serunya mulai menyapa dan mengenali jam aktif si Kecil! Nanti mulai Minggu 28, Mama bisa rutin mencatat minimal <strong>10 gerakan dalam 2 jam</strong>.
                 </>
               ) : (
                 <>
-                  <strong>Metode Cardiff Count-to-10 (Minggu {currentWeek}):</strong> Hitung minimal <strong>10 gerakan janin</strong> dalam kurun waktu <strong>2 jam</strong> setiap hari di jam aktif si Kecil.
+                  <strong>Menyapa Gerak Si Kecil (Minggu {currentWeek}):</strong> Luangkan waktu santai di jam aktif bayi untuk mencatat minimal <strong>10 gerakan</strong> dalam kurun <strong>2 jam</strong> (Metode Cardiff 10).
                 </>
               )}
             </p>
@@ -400,7 +400,7 @@ function LaborTools() {
                 <AlertTriangle size={24} color="#FFFFFF" aria-hidden="true" />
                 <div>
                   <h2>Pola Kontraksi 5-1-1 Terdeteksi</h2>
-                  <p>Kontraksi teratur tiap ~5 menit berdurasi ~1 menit. Segera hubungi atau berangkat ke rumah sakit.</p>
+                  <p>Tarik napas tenang ya Ma, sebentar lagi bertemu si Kecil! Kontraksi sudah teratur tiap ~5 menit berdurasi ~1 menit. Yuk hubungi dokter atau bersiap menuju rumah sakit bersama Papa.</p>
                 </div>
               </div>
               <div className="lt-511-actions">
@@ -433,11 +433,11 @@ function LaborTools() {
               <p>
                 {currentWeek < 36 ? (
                   <>
-                    <strong>Usia Minggu {currentWeek}:</strong> Kencang ringan tidak teratur di usia ini umumnya adalah kontraksi palsu (Braxton Hicks) dan mereda saat istirahat. Namun jika terasa <strong>teratur, makin nyeri, atau disertai flek/rembesan</strong> sebelum Minggu 37, segera periksa ke dokter/IGD.
+                    <strong>Usia Minggu {currentWeek}:</strong> Perut mengencang ringan dan tidak teratur di usia ini biasanya hanya latihan rahim (Braxton Hicks) yang mereda setelah istirahat atau minum air. Namun bila terasa <strong>teratur, makin kuat, atau disertai flek/rembesan</strong> sebelum Minggu 37, yuk segera periksa ke dokter/IGD agar Mama tenang.
                   </>
                 ) : (
                   <>
-                    <strong>Rumus Medis 5-1-1 (Minggu {currentWeek}):</strong> Segera ke rumah sakit jika kontraksi terjadi <strong>setiap 5 menit</strong>, berdurasi <strong>minimal 1 menit (60 detik)</strong>, dan konsisten selama <strong>1 jam</strong>.
+                    <strong>Panduan Tenang 5-1-1 (Minggu {currentWeek}):</strong> Tarik napas pelan sambil mencatat jarak kontraksi. Bila terjadi teratur <strong>setiap 5 menit</strong>, berlangsung <strong>minimal 1 menit</strong>, selama <strong>1 jam</strong>, tandanya sudah dekat waktu berangkat ke rumah sakit.
                   </>
                 )}
               </p>

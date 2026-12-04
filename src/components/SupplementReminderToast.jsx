@@ -55,8 +55,10 @@ function SupplementReminderToast() {
         markNotified(todayStr, r.id);
         await showSupplementNotification({
           id: r.id,
-          title: `Waktunya minum ${r.name}`,
-          body: r.dose ? `${r.dose}. Ketuk untuk menandai sudah diminum.` : 'Ketuk untuk menandai sudah diminum.',
+          title: `Saatnya minum ${r.name} ya Ma`,
+          body: r.dose
+            ? `${r.dose}. Terima kasih sudah merawat diri dan si Kecil hari ini.`
+            : 'Ketuk untuk menandai sudah diminum ya Ma.',
         });
       }),
     ).finally(() => {
@@ -98,7 +100,7 @@ function SupplementReminderToast() {
         <BellRing size={18} />
       </div>
       <div className="supp-toast__body">
-        <strong className="supp-toast__title">Waktunya minum {top.name}</strong>
+        <strong className="supp-toast__title">Saatnya minum {top.name} ya Ma</strong>
         <span className="supp-toast__sub">
           {top.dose ? `${top.dose} · ` : ''}jadwal {top.time}
         </span>
@@ -108,7 +110,7 @@ function SupplementReminderToast() {
             <span>Sudah diminum</span>
           </button>
           <button type="button" className="supp-toast__btn" onClick={handleSnooze}>
-            <span>Ingatkan 30 menit</span>
+            <span>Nanti 30 menit lagi</span>
           </button>
           {extra > 0 && (
             <button type="button" className="supp-toast__btn" onClick={() => navigate('/supplements')}>

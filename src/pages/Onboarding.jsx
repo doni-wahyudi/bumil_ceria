@@ -34,24 +34,24 @@ function Onboarding() {
   const validateStep = () => {
     const newErrors = {};
     if (step === 1) {
-      if (!form.mamaName.trim()) newErrors.mamaName = 'Nama Mama wajib diisi';
-      if (!form.papaName.trim()) newErrors.papaName = 'Nama Papa wajib diisi';
+      if (!form.mamaName.trim()) newErrors.mamaName = 'Boleh tuliskan nama panggilan Mama dulu ya';
+      if (!form.papaName.trim()) newErrors.papaName = 'Boleh tuliskan nama panggilan Papa dulu ya';
     }
     if (step === 2) {
       if (!form.hpht) {
-        newErrors.hpht = 'Isi tanggal HPHT, HPL dari USG, atau usia kandungan saat ini';
+        newErrors.hpht = 'Yuk pilih salah satu patokan: tanggal HPHT, HPL USG, atau usia kandungan saat ini';
       } else {
         const hphtParts = String(form.hpht).split('-').map(Number);
         const hphtDate = new Date(hphtParts[0], (hphtParts[1] || 1) - 1, hphtParts[2] || 1);
         const todayStr = formatLocalYMD(new Date()).split('-').map(Number);
         const today = new Date(todayStr[0], todayStr[1] - 1, todayStr[2]);
         const diffDays = Math.floor((today.getTime() - hphtDate.getTime()) / (24 * 60 * 60 * 1000));
-        if (diffDays < 0) newErrors.hpht = 'Tanggal patokan belum dimulai atau melewati hari ini';
-        else if (diffDays > 294) newErrors.hpht = 'Perkiraan usia kehamilan melebihi 42 minggu';
+        if (diffDays < 0) newErrors.hpht = 'Sepertinya tanggalnya melewati hari ini, coba dicek lagi ya Ma';
+        else if (diffDays > 294) newErrors.hpht = 'Perkiraan usia kehamilan tampak lebih dari 42 minggu, yuk cek lagi tanggalnya';
       }
     }
     if (step === 3) {
-      if (!form.insuranceType) newErrors.insuranceType = 'Pilih jenis asuransi';
+      if (!form.insuranceType) newErrors.insuranceType = 'Pilih salah satu jenis jaminan kesehatan dulu ya';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;

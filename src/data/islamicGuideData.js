@@ -1,21 +1,20 @@
 /**
  * Islamic Companion & Pregnancy Journal Catalog Data
- * Trimester-adaptive daily targets (bedrest/murottal-first in TM1, tilawah & parenting in TM2,
- * mental readiness & delivery duas in TM3), curated books, podcasts, murottal, duas, and moods.
+ * Trimester-adaptive daily targets with gentle, reassuring, positive tone.
  */
 
 export const TRIMESTER_ISLAMIC_GUIDANCE = {
   1: {
-    shortLabel: 'Mode istirahat & murottal',
-    note: 'Di Trimester 1 tubuh butuh banyak istirahat dan sering mual. Cukup setel murottal atau dzikir singkat sambil rebahan; tidak perlu memaksakan tilawah panjang dulu.',
+    shortLabel: 'Istirahat & dengarkan murottal',
+    note: 'Di Trimester 1 tubuh Mama sedang berjuang keras beradaptasi. Cukup berbaring tenang sambil menyetel murottal atau berdzikir pelan; istirahat Mama pun bernilai ibadah, jadi tidak perlu merasa bersalah bila belum kuat tilawah panjang.',
   },
   2: {
-    shortLabel: 'Mulai tilawah & parenting',
-    note: 'Saat energi mulai pulih di Trimester 2 dan pendengaran janin mulai berkembang, Anda bisa mulai tilawah rutin, membaca buku pengasuhan, dan menyimak kajian bersama Papa.',
+    shortLabel: 'Mulai tilawah & belajar bersama',
+    note: 'Alhamdulillah, energi Mama biasanya mulai pulih di Trimester 2. Saat si Kecil mulai peka mendengar suara Mama dan Papa, yuk mulai tilawah ringan, membaca buku pengasuhan, dan berbagi cerita kebaikan.',
   },
   3: {
-    shortLabel: 'Ketenangan & siap bersalin',
-    note: 'Di Trimester 3 fokuskan ibadah pada ketenangan napas, doa kemudahan persalinan, serta persiapan ilmu menyusui, fiqih nifas, dan aqiqah.',
+    shortLabel: 'Menenangkan hati & siap menyambut bayi',
+    note: 'MasyaAllah, tinggal selangkah lagi bertemu si Kecil. Di Trimester 3 ini, yuk perbanyak dzikir penenang napas, doa kemudahan bersalin, dan bekal lembut untuk menyusui serta merawat buah hati.',
   },
 };
 
@@ -23,103 +22,102 @@ export const ISLAMIC_DAILY_TARGETS = {
   1: [
     {
       id: 'tm1-murottal',
-      title: 'Setel murottal tenang sambil berbaring (10-15 menit)',
-      subtitle: 'Cukup mendengarkan sambil bedrest tanpa memaksa duduk tilawah panjang (QS. Maryam / Ar-Rahman).',
+      title: 'Setel murottal lembut sambil berbaring (10-15 menit)',
+      subtitle: 'Nikmati lantunan QS. Maryam atau Ar-Rahman sambil rebahan istirahat, tanpa perlu memaksa duduk tilawah panjang.',
       category: 'Murottal',
     },
     {
       id: 'tm1-dzikir',
-      title: 'Dzikir pendek dalam hati atau lisan saat mual',
-      subtitle: 'Subhanallah, Alhamdulillah, Allahu Akbar, atau istighfar lembut dari tempat tidur untuk menenangkan dada.',
+      title: 'Dzikir ringan dalam hati atau lisan saat mual',
+      subtitle: 'Ucapkan Subhanallah, Alhamdulillah, atau istighfar pelan dari tempat tidur agar hati dan dada terasa lebih lapang.',
       category: 'Dzikir',
     },
     {
       id: 'tm1-doa',
-      title: 'Usap perut lembut & doa perlindungan janin',
-      subtitle: 'Mohon kekuatan rahim, kesehatan embrio, dan kesabaran melewati adaptasi hormon awal.',
+      title: 'Usap perut lembut & bisikkan doa untuk si Kecil',
+      subtitle: 'Sampaikan doa terbaik untuk kesehatan rahim, tumbuh kembang buah hati, dan kekuatan bagi Mama hari ini.',
       category: 'Doa',
     },
     {
       id: 'tm1-podcast',
-      title: 'Putar audio podcast parenting singkat 5-10 menit',
-      subtitle: 'Simak lewat audio saja sambil memejamkan mata agar tidak memicu pusing atau mual.',
+      title: 'Simak audio podcast lembut 5-10 menit',
+      subtitle: 'Dengarkan lewat suara saja sambil memejamkan mata agar mata dan kepala Mama tetap rileks.',
       category: 'Podcast',
     },
     {
       id: 'tm1-baca',
       title: 'Satu kalimat syukur (baca ringan hanya bila fit)',
-      subtitle: 'Opsional saat sedang tidak pusing; jika lelah atau mual berat, utamakan istirahat penuh.',
+      subtitle: 'Apresiasi diri sendiri atas perjuangan hari ini; kalau sedang pusing atau lelah, tidur pun sudah sangat baik ya Ma.',
       category: 'Syukur',
     },
   ],
   2: [
     {
       id: 'tm2-tilawah',
-      title: 'Mulai tilawah Al-Qur\'an rutin 1-2 halaman',
-      subtitle: 'Energi mulai pulih dan janin mulai peka suara: baca QS. Luqman, Maryam, dan Yusuf dengan suara lembut.',
+      title: 'Mulai tilawah santai 1-2 halaman Al-Qur\'an',
+      subtitle: 'Saat tenaga mulai pulih dan si Kecil mulai mendengar suara Mama, bacakan QS. Luqman, Maryam, atau Yusuf dengan lembut.',
       category: 'Tilawah',
     },
     {
       id: 'tm2-dzikir',
       title: 'Dzikir pagi-petang & shalawat Nabi',
-      subtitle: 'Menjaga suasana batin tetap teduh saat perut mulai membesar dan gerakan awal terasa.',
+      subtitle: 'Menghadirkan suasana batin yang teduh sekaligus mengenalkan lantunan indah pada buah hati.',
       category: 'Dzikir',
     },
     {
       id: 'tm2-baca',
       title: 'Baca buku pengasuhan Islami 10-15 menit',
-      subtitle: 'Memperdalam ilmu pendidikan anak dan persiapan peran orang tua saat stamina lebih stabil.',
+      subtitle: 'Pelan-pelan menambah ilmu menjadi orang tua yang hangat dan penuh kasih saat energi sedang nyaman.',
       category: 'Bacaan',
     },
     {
       id: 'tm2-podcast',
       title: 'Dengar kajian / podcast parenting bersama Papa',
-      subtitle: 'Samakan visi pengasuhan dan pembagian peran antara Mama dan Papa.',
+      subtitle: 'Momen manis menyamakan langkah dan saling menguatkan peran antara Mama dan Papa.',
       category: 'Podcast',
     },
     {
       id: 'tm2-sedekah',
-      title: 'Sedekah subuh / amal kebaikan harian',
-      subtitle: 'Niatkan sedekah kecil untuk keberkahan kesehatan ibu dan pertumbuhan sempurna janin.',
+      title: 'Sedekah subuh / berbagi kebaikan kecil',
+      subtitle: 'Niatkan kebaikan hari ini sebagai doa kesehatan untuk Mama dan keberkahan tumbuh kembang si Kecil.',
       category: 'Amal',
     },
   ],
   3: [
     {
       id: 'tm3-murottal',
-      title: 'Tilawah rutin & murottal pengiring latihan napas',
-      subtitle: 'Biasakan mendengar bacaan tartil untuk melatih ketenangan napas menuju persalinan.',
+      title: 'Tilawah tenang & murottal teman latihan napas',
+      subtitle: 'Iringi latihan napas dalam dengan bacaan tartil agar tubuh dan pikiran makin rileks menjelang persalinan.',
       category: 'Murottal',
     },
     {
       id: 'tm3-doanabi',
-      title: 'Amalkan doa Nabi Yunus & doa kemudahan bersalin',
-      subtitle: 'Laa ilaaha illa Anta subhaanaka inni kuntu minazh-zhaalimiin saat kontraksi atau cemas.',
+      title: 'Lantunkan doa Nabi Yunus & doa kemudahan bersalin',
+      subtitle: 'Laa ilaaha illa Anta subhaanaka inni kuntu minazh-zhaalimiin sebagai penguat hati saat perut mengencang atau berdebar.',
       category: 'Doa',
     },
     {
       id: 'tm3-baca',
-      title: 'Baca panduan menyusui, IMD & fiqih nifas/aqiqah',
-      subtitle: 'Bekal praktis perawatan bayi baru lahir dan hak anak di hari ke-7.',
+      title: 'Pelajari panduan menyusui, IMD & fiqih nifas/aqiqah',
+      subtitle: 'Bekal hangat agar Mama lebih percaya diri menyambut hari-hari pertama bersama bayi.',
       category: 'Bacaan',
     },
     {
       id: 'tm3-podcast',
-      title: 'Simak kajian persiapan mental persalinan & nifas',
-      subtitle: 'Menguatkan mental tawakal menghadapi proses melahirkan dan masa pemulihan.',
+      title: 'Simak kajian kesiapan hati menyambut persalinan',
+      subtitle: 'Menumbuhkan rasa tenang, yakin pada kekuatan tubuh sendiri, dan pasrah indah kepada Allah.',
       category: 'Podcast',
     },
     {
       id: 'tm3-keluarga',
-      title: 'Doa bersama suami menjelang tidur',
-      subtitle: 'Membangun ikatan spiritual antara Papa, Mama, dan bayi sebelum hari H.',
+      title: 'Doa hangat bersama Papa menjelang tidur',
+      subtitle: 'Menguatkan ikatan cinta antara Papa, Mama, dan si Kecil yang sebentar lagi hadir di pelukan.',
       category: 'Amal',
     },
   ],
 };
 
 export const ISLAMIC_LIBRARY_ITEMS = [
-  // Murottal Pilihan (Audio-first untuk TM1 bedrest & lanjut hingga TM3)
   {
     id: 'lib-mur-rahman',
     type: 'murottal',
@@ -127,7 +125,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [1, 2],
     title: 'Surah Ar-Rahman (Pengingat Nikmat & Kesejukan Jiwa)',
     creator: 'Qari Murottal Pilihan',
-    benefit: 'Sangat nyaman diputar sambil bedrest di TM 1; ritme ayat yang berulang membantu meredakan mual dan menstabilkan napas.',
+    benefit: 'Nyaman sekali diputar sambil berbaring istirahat di TM 1; iramanya yang lembut membantu hati rileks dan napas lebih teratur.',
     searchUrl: 'https://www.youtube.com/results?search_query=murottal+surah+ar+rahman+menenangkan',
   },
   {
@@ -137,7 +135,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [1, 2, 3],
     title: 'Surah Maryam (Kisah Kekuatan & Keteguhan Bunda Maryam)',
     creator: 'Mishary Rashid Alafasy / Muzammil Hasballah',
-    benefit: 'Menghadirkan ketenangan psikologis sejak awal kehamilan hingga menjelang persalinan.',
+    benefit: 'Menguatkan hati Mama dan menghadirkan keteduhan sejak awal kehamilan hingga hari pertemuan dengan buah hati.',
     searchUrl: 'https://www.youtube.com/results?search_query=murottal+surah+maryam+merdu+menenangkan',
   },
   {
@@ -147,7 +145,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [2, 3],
     title: 'Surah Luqman (Nasihat Iman & Akhlak Orang Tua kepada Anak)',
     creator: 'Qari Murottal Pilihan',
-    benefit: 'Cocok mulai TM 2 untuk dibaca/didengarkan saat janin mulai mendengar suara orang tuanya.',
+    benefit: 'Indah mulai dibaca atau didengarkan di TM 2-3 sebagai doa kebijaksanaan dan kelembutan akhlak bagi si Kecil.',
     searchUrl: 'https://www.youtube.com/results?search_query=murottal+surah+luqman+merdu',
   },
   {
@@ -157,11 +155,9 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [2, 3],
     title: 'Surah Yusuf (Keteladanan Kesabaran & Keindahan Akhlak)',
     creator: 'Qari Murottal Pilihan',
-    benefit: 'Bacaan populer mulai TM 2-3 sebagai ikhtiar doa keshalihan dan keindahan akhlak anak.',
+    benefit: 'Bacaan favorit banyak ibu hamil mulai TM 2-3 sebagai doa keshalihan, kesabaran, dan keindahan budi pekerti anak.',
     searchUrl: 'https://www.youtube.com/results?search_query=murottal+surah+yusuf+merdu',
   },
-
-  // Podcast Parenting
   {
     id: 'lib-pod-suamiistri',
     type: 'podcast',
@@ -169,7 +165,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [1],
     title: 'Menyiapkan Rahim & Hati Ibu di Awal Kehamilan',
     creator: 'Podcast Parenting Islami / Kajian Keluarga Sakinah',
-    benefit: 'Durasi audio ringan 10-15 menit untuk menguatkan kesabaran melewati mual dan bedrest TM 1.',
+    benefit: 'Audio ringan 10-15 menit untuk menemani istirahat TM 1 agar Mama merasa dipahami dan semakin dikuatkan.',
     searchUrl: 'https://www.youtube.com/results?search_query=podcast+parenting+islami+ibu+hamil',
   },
   {
@@ -179,7 +175,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [2],
     title: 'Peran Suami Siaga Mendampingi Kehamilan & Tumbuh Kembang Janin',
     creator: 'Kajian Parenting Ayah & Ibu',
-    benefit: 'Cocok disimak berdua dengan Papa saat akhir pekan di TM 2 agar komunikasi makin hangat.',
+    benefit: 'Seru disimak santai berdua dengan Papa di akhir pekan TM 2 agar komunikasi dan dukungan makin terasa hangat.',
     searchUrl: 'https://www.youtube.com/results?search_query=kajian+parenting+peran+ayah+selama+kehamilan',
   },
   {
@@ -187,13 +183,11 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     type: 'podcast',
     trimester: '3',
     trimesters: [3],
-    title: 'Menghadapi Persalinan Tanpa Panik dengan Tawakal & Doa',
+    title: 'Menyambut Persalinan dengan Tenang, Tawakal & Doa',
     creator: 'Podcast Muslimah & Bidan Edukator',
-    benefit: 'Tips mengelola kecemasan menjelang HPL serta amalan menjelang hari persalinan di TM 3.',
+    benefit: 'Menguatkan keyakinan diri Mama menjelang HPL dengan panduan tawakal dan amalan penenang hati di TM 3.',
     searchUrl: 'https://www.youtube.com/results?search_query=kajian+doa+menghadapi+persalinan+tenang',
   },
-
-  // Buku Bacaan (Lebih nyaman mulai TM2-3 saat mual mereda)
   {
     id: 'lib-book-prophetic',
     type: 'buku',
@@ -201,7 +195,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [2],
     title: 'Prophetic Parenting: Cara Nabi Mendidik Anak',
     creator: 'Dr. Muhammad Nur Abdul Hafizh Suwaid',
-    benefit: 'Bahasa praktis dan hangat berisi teladan kasih sayang Rasulullah; nyaman dibaca saat energi pulih di TM 2.',
+    benefit: 'Bahasa hangat penuh kasih sayang Rasulullah dalam membersamai anak; pas dinikmati saat stamina pulih di TM 2.',
     searchUrl: 'https://www.google.com/search?q=buku+Prophetic+Parenting+Suwaid',
   },
   {
@@ -211,7 +205,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [2, 3],
     title: 'Tarbiyatul Aulad fil Islam (Pendidikan Anak dalam Islam)',
     creator: 'Syekh Abdullah Nashih Ulwan',
-    benefit: 'Fondasi menyeluruh membangun akhlak, adab, dan keteladanan untuk persiapan peran orang tua.',
+    benefit: 'Bekal indah membangun akhlak, adab, dan keteladanan hangat di dalam keluarga.',
     searchUrl: 'https://www.google.com/search?q=buku+Tarbiyatul+Aulad+fil+Islam',
   },
   {
@@ -221,7 +215,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [3],
     title: 'Persiapan Hamil & Melahirkan Penuh Dzikir serta Ketahanan Napas',
     creator: 'Panduan KIA & Parenting Muslim Indonesia',
-    benefit: 'Memadukan relaksasi pernapasan persalinan, afirmasi positif, dan kepasrahan kepada Allah di TM 3.',
+    benefit: 'Memadukan latihan napas lembut, afirmasi positif, dan ketenangan dzikir menjelang persalinan di TM 3.',
     searchUrl: 'https://www.google.com/search?q=buku+persiapan+melahirkan+islami+ibu+hamil',
   },
   {
@@ -231,7 +225,7 @@ export const ISLAMIC_LIBRARY_ITEMS = [
     trimesters: [3],
     title: 'Panduan Sukses Menyusui 2 Tahun & Merawat Bayi Baru Lahir',
     creator: 'Buku KIA & Edukasi Laktasi Islami',
-    benefit: 'Menyiapkan teknik pelekatan menyusui hari pertama, fiqih nifas, dan tata cara aqiqah.',
+    benefit: 'Membantu Mama lebih siap dan tenang menjalani hari-hari pertama menyusui, masa nifas, dan aqiqah.',
     searchUrl: 'https://www.google.com/search?q=panduan+menyusui+bayi+baru+lahir+islami',
   },
 ];
@@ -276,7 +270,7 @@ export const PREGNANCY_DUAS = [
   {
     id: 'dua-yunus',
     trimesters: [3],
-    stageLabel: 'Utama Trimester 3 & Saat Kontraksi',
+    stageLabel: 'Utama Trimester 3 & Penenang Hati',
     title: 'Doa Kelapangan & Kemudahan Bersalin (Doa Nabi Yunus)',
     arabic: 'لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
     latin: 'Laa ilaaha illaa anta subhaanaka innii kuntu minazh-zhaalimiin.',
@@ -313,6 +307,6 @@ export const JOURNAL_MOODS = [
   { id: 'bahagia', label: 'Bahagia', emoji: '😊' },
   { id: 'tenang', label: 'Tenang', emoji: '🌿' },
   { id: 'haru', label: 'Terharu', emoji: '🥹' },
-  { id: 'lelah', label: 'Lelah', emoji: '😴' },
+  { id: 'lelah', label: 'Butuh Istirahat', emoji: '😴' },
   { id: 'mual', label: 'Mual / Kurang Fit', emoji: '🍵' },
 ];

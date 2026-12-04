@@ -2,22 +2,22 @@ import { Heart, Waves, CloudRain, Wind } from 'lucide-react';
 
 export const TRIMESTER_AUDIO_GUIDE = {
   1: {
-    title: 'Rekomendasi Trimester 1: Istirahat & Redakan Mual',
+    title: 'Rekomendasi Trimester 1: Teman Istirahat & Pereda Mual',
     summary:
-      'Putar Hujan Rintik atau Deburan Ombak sambil berbaring bedrest agar pikiran rileks dan mual tidak terasa makin berat.',
-    shortBanner: 'Hujan & ombak lembut bantu istirahat dan redakan mual TM 1',
+      'Izinkan diri Mama berbaring santai hari ini. Putar Hujan Rintik atau Deburan Ombak untuk menemani bedrest agar pikiran rileks dan rasa mual lebih reda.',
+    shortBanner: 'Hujan & ombak lembut menemani istirahat dan meredakan mual TM 1',
   },
   2: {
-    title: 'Rekomendasi Trimester 2: Stimulasi Tenang Janin',
+    title: 'Rekomendasi Trimester 2: Momen Tenang Bersama Si Kecil',
     summary:
-      'Pendengaran janin mulai berkembang di Trimester 2. Denyut Rahim dan Deburan Ombak memberi ritme lembut bagi Mama dan si Kecil.',
-    shortBanner: 'Denyut rahim & ombak tenang untuk stimulasi lembut TM 2',
+      'Indra pendengaran si Kecil mulai berkembang di Trimester 2. Denyut Rahim dan Deburan Ombak menghadirkan suasana damai bagi Mama dan buah hati.',
+    shortBanner: 'Denyut rahim & ombak tenang untuk momen damai bersama si Kecil',
   },
   3: {
-    title: 'Rekomendasi Trimester 3: Latihan Napas Siap Bersalin',
+    title: 'Rekomendasi Trimester 3: Latihan Napas Menyambut Persalinan',
     summary:
-      'Biasakan latihan Napas 4-7-8 bersama Denyut Rahim setiap malam agar otot rahim rileks dan lebih siap mengelola kontraksi.',
-    shortBanner: 'Napas 4-7-8 & relaksasi persiapan persalinan TM 3',
+      'Yuk luangkan beberapa menit tiap malam bersama Napas 4-7-8 dan Denyut Rahim agar tubuh makin terbiasa rileks dan tenang saat menghadapi persalinan nanti.',
+    shortBanner: 'Napas 4-7-8 & relaksasi lembut menyiapkan persalinan tenang',
   },
 };
 
@@ -25,7 +25,7 @@ export const RELAXATION_SOUNDS = [
   {
     id: 'heartbeat',
     title: 'Denyut Rahim (Womb Pulse)',
-    desc: 'Detak lembut menenangkan janin & meredakan stres Mama',
+    desc: 'Irama detak lembut untuk menenangkan hati Mama dan si Kecil',
     shortName: 'Denyut Rahim',
     recommendedTrimesters: [2, 3],
     icon: Heart,
@@ -34,7 +34,7 @@ export const RELAXATION_SOUNDS = [
   {
     id: 'waves',
     title: 'Deburan Ombak Lembut',
-    desc: 'Ritme pantai menenangkan gelombang pikiran & bantu istirahat',
+    desc: 'Suara pantai yang tenang untuk melepaskan lelah dan pikiran berat',
     shortName: 'Deburan Ombak',
     recommendedTrimesters: [1, 2],
     icon: Waves,
@@ -43,7 +43,7 @@ export const RELAXATION_SOUNDS = [
   {
     id: 'rain',
     title: 'Hujan Rintik Tenang',
-    desc: 'Suara hujan alami untuk tidur lebih lelap saat bedrest',
+    desc: 'Rintik hujan sejuk menemani tidur lelap dan waktu bedrest Mama',
     shortName: 'Hujan Rintik',
     recommendedTrimesters: [1],
     icon: CloudRain,
@@ -52,7 +52,7 @@ export const RELAXATION_SOUNDS = [
   {
     id: 'breathe',
     title: 'Relaksasi Napas 4-7-8',
-    desc: 'Panduan visual & audio untuk melatih napas dalam menjelang lahir',
+    desc: 'Panduan napas dalam yang lembut untuk ketenangan menjelang lahir',
     shortName: 'Napas 4-7-8',
     recommendedTrimesters: [3],
     icon: Wind,

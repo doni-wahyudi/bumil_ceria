@@ -653,25 +653,25 @@ export default function WeightGainChart({
                 </thead>
                 <tbody>
                   <tr className={bmiGuide.category === 'underweight' ? 'wgc-row--active' : ''}>
-                    <td>Kurus</td>
+                    <td>IMT Ringan</td>
                     <td>&lt; 18.5</td>
                     <td>12.5 – 18 kg</td>
                     <td>~0.51 kg/mgg</td>
                   </tr>
                   <tr className={bmiGuide.category === 'normal' ? 'wgc-row--active' : ''}>
-                    <td>Normal</td>
+                    <td>Ideal</td>
                     <td>18.5 – 24.9</td>
                     <td>11.5 – 16 kg</td>
                     <td>~0.42 kg/mgg</td>
                   </tr>
                   <tr className={bmiGuide.category === 'overweight' ? 'wgc-row--active' : ''}>
-                    <td>Overweight</td>
+                    <td>Di Atas Rata-rata</td>
                     <td>25.0 – 29.9</td>
                     <td>7.0 – 11.5 kg</td>
                     <td>~0.28 kg/mgg</td>
                   </tr>
                   <tr className={bmiGuide.category === 'obese' ? 'wgc-row--active' : ''}>
-                    <td>Obesitas</td>
+                    <td>IMT ≥ 30</td>
                     <td>≥ 30.0</td>
                     <td>5.0 – 9.0 kg</td>
                     <td>~0.22 kg/mgg</td>

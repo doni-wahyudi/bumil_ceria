@@ -1,5 +1,5 @@
 // Bumil Ceria PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v9';
+const CACHE_NAME = 'bumilceria-cache-v11';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,
@@ -7,6 +7,10 @@ const STATIC_ASSETS = [
   `${BASE}/manifest.json`,
   `${BASE}/favicon.svg`,
   `${BASE}/logo.jpg`,
+  `${BASE}/icon-192.png`,
+  `${BASE}/icon-512.png`,
+  `${BASE}/icon-maskable-512.png`,
+  `${BASE}/apple-touch-icon.png`,
 ];
 
 self.addEventListener('install', (event) => {
@@ -29,6 +33,12 @@ self.addEventListener('activate', (event) => {
     })
   );
   self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('notificationclick', (event) => {

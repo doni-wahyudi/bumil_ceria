@@ -41,6 +41,7 @@
   --color-bg-secondary: #F5EEE8;
   --color-bg-warm: #FAF2EA;
   --color-background: #F5EEE8;
+  --color-header-bg: rgba(253, 248, 244, 0.92);
   --color-surface: #FFFFFF;
   --color-bg-card: #FFFFFF;
   --color-surface-elevated: #FFFFFF;
@@ -133,6 +134,7 @@
   --color-bg-secondary: #24201D;
   --color-bg-warm: #26211E;
   --color-background: #24201D;
+  --color-header-bg: rgba(28, 25, 23, 0.92);
   --color-surface: #292524;
   --color-bg-card: #292524;
   --color-surface-elevated: #332E2A;
@@ -186,6 +188,136 @@
   --color-border-hover: #57534E;
   --color-border-focus: #F4B8CD;
   --color-divider: #383430;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+/* ---- Hijau Teduh (Botanical Sage Light Theme, WCAG AA/AAA Verified) ---- */
+[data-theme="sage"] {
+  --color-bg: #F3F8F5;
+  --color-bg-secondary: #E7F0EA;
+  --color-bg-warm: #EDF4EF;
+  --color-background: #E7F0EA;
+  --color-header-bg: rgba(243, 248, 245, 0.92);
+  --color-surface: #FFFFFF;
+  --color-bg-card: #FFFFFF;
+  --color-surface-elevated: #FFFFFF;
+  --color-surface-hover: #EEF5F0;
+
+  --color-text: #1C2A23;
+  --color-text-primary: #1C2A23;
+  --color-text-secondary: #45594F;
+  --color-text-tertiary: #54685E;
+  --color-text-inverse: #FFFFFF;
+
+  --color-primary: #2A6B54;
+  --color-primary-rgb: 42, 107, 84;
+  --color-primary-light: #E4F2EC;
+  --color-primary-subtle: #E4F2EC;
+  --color-primary-dark: #1E5240;
+
+  --color-secondary: #8C523E;
+  --color-secondary-rgb: 140, 82, 62;
+  --color-secondary-light: #F7ECE7;
+  --color-secondary-subtle: #F7ECE7;
+  --color-secondary-dark: #6E3D2D;
+
+  --color-accent: #9E6E14;
+  --color-accent-rgb: 158, 110, 20;
+  --color-accent-light: #FBF3E0;
+  --color-accent-subtle: #FBF3E0;
+  --color-accent-dark: #734F0B;
+
+  --color-mama: #2A6B54;
+  --color-mama-rgb: 42, 107, 84;
+  --color-mama-light: #E4F2EC;
+  --color-mama-surface: #F4FAF7;
+  --color-mama-dark: #1E5240;
+
+  --color-papa: #335F7A;
+  --color-papa-rgb: 51, 95, 122;
+  --color-papa-light: #E6F0F6;
+  --color-papa-surface: #F2F7FA;
+  --color-papa-dark: #23465C;
+
+  --color-success: #216839;
+  --color-success-light: #E5F4EA;
+  --color-warning: #855600;
+  --color-warning-light: #FFF4DC;
+  --color-danger: #AE242C;
+  --color-danger-light: #FCE9EA;
+
+  --color-border: #D2DFD6;
+  --color-border-light: #E2ECE5;
+  --color-border-hover: #B1C6B9;
+  --color-border-focus: #2A6B54;
+  --color-divider: #DCE7DF;
+}
+
+/* ---- Malam Biru (Serene Midnight Slate Dark Theme, WCAG AA/AAA Verified) ---- */
+[data-theme="midnight"] {
+  --color-bg: #121923;
+  --color-bg-secondary: #192230;
+  --color-bg-warm: #1B2534;
+  --color-background: #192230;
+  --color-header-bg: rgba(18, 25, 35, 0.92);
+  --color-surface: #1E2939;
+  --color-bg-card: #1E2939;
+  --color-surface-elevated: #263347;
+  --color-surface-hover: #28364A;
+
+  --color-text: #F1F5F9;
+  --color-text-primary: #F1F5F9;
+  --color-text-secondary: #C5D1E0;
+  --color-text-tertiary: #9AA9BE;
+  --color-text-inverse: #0F1722;
+
+  --color-primary: #8EC5EC;
+  --color-primary-rgb: 142, 197, 236;
+  --color-primary-light: #1C3147;
+  --color-primary-subtle: #1C3147;
+  --color-primary-dark: #BCE0FA;
+
+  --color-secondary: #8CD4C4;
+  --color-secondary-rgb: 140, 212, 196;
+  --color-secondary-light: #183533;
+  --color-secondary-subtle: #183533;
+  --color-secondary-dark: #B8ECE0;
+
+  --color-accent: #F4CE7E;
+  --color-accent-rgb: 244, 206, 126;
+  --color-accent-light: #362D18;
+  --color-accent-subtle: #362D18;
+  --color-accent-dark: #FCE1A6;
+
+  --color-mama: #8EC5EC;
+  --color-mama-rgb: 142, 197, 236;
+  --color-mama-light: #1C3147;
+  --color-mama-surface: #162637;
+  --color-mama-dark: #BCE0FA;
+
+  --color-papa: #8CD4C4;
+  --color-papa-rgb: 140, 212, 196;
+  --color-papa-light: #183533;
+  --color-papa-surface: #132B29;
+  --color-papa-dark: #B8ECE0;
+
+  --color-success: #7ED99A;
+  --color-success-light: #163524;
+  --color-warning: #F5C96B;
+  --color-warning-light: #382B13;
+  --color-danger: #FA9299;
+  --color-danger-light: #3C1B21;
+
+  --color-border: #314156;
+  --color-border-light: #253346;
+  --color-border-hover: #465B76;
+  --color-border-focus: #8EC5EC;
+  --color-divider: #2A384C;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);

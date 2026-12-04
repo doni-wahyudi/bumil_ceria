@@ -33,7 +33,7 @@ function HomeQuickJournal({
     const cleanContent = content.trim();
     const cleanPrayer = prayer.trim();
     if (!cleanContent && !cleanPrayer) {
-      setValidationMsg('Isi catatan singkat atau doa khusus terlebih dahulu.');
+      setValidationMsg('Tulis sedikit cerita, rasa syukur, atau doa singkat dulu ya sebelum disimpan.');
       return;
     }
 
@@ -157,7 +157,7 @@ function HomeQuickJournal({
         {savedNotice && (
           <div className="home-journal-saved" role="status" aria-live="polite">
             <Check size={15} aria-hidden="true" />
-            <span>Catatan tersimpan ke Rekap Bumil!</span>
+            <span>Indah sekali! Catatan Mama sudah tersimpan rapi di Rekap Bumil.</span>
           </div>
         )}
 
@@ -205,7 +205,7 @@ function HomeQuickJournal({
         </div>
       ) : (
         <p className="home-journal-empty">
-          Mulai catatan pertamamu hari ini agar momen dari trimester awal tersusun rapi di Rekap Bumil.
+          Setiap hari kehamilan itu berharga. Yuk tulis satu kalimat kecil hari ini agar kenangan manisnya tersimpan indah di Rekap Bumil.
         </p>
       )}
     </section>

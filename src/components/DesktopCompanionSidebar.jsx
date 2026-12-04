@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Calendar,
@@ -17,15 +18,40 @@ import {
   ShieldAlert,
   Sparkles,
   Pill,
+  Search,
+  HeartPulse,
+  FileHeart,
+  Baby,
+  Star,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LAMPUNG_HOSPITALS } from '../data/lampungHospitals';
+import { getCustomProviders, getCustomProvidersEventName } from '../utils/storage';
 import './DesktopCompanionSidebar.css';
 
-export default function DesktopCompanionSidebar({ onOpenAudio }) {
+export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
   const { profile, pregnancyData, role, setRole } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const [customProviders, setCustomProviders] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadProviders = () => {
+      getCustomProviders().then((list) => {
+        if (!cancelled && Array.isArray(list)) {
+          setCustomProviders(list);
+        }
+      });
+    };
+    loadProviders();
+    const evt = getCustomProvidersEventName();
+    window.addEventListener(evt, loadProviders);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(evt, loadProviders);
+    };
+  }, []);
 
   if (!profile) return null;
 
@@ -34,16 +60,25 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
     { path: '/timeline', label: 'Timeline & Jadwal USG', icon: Calendar },
     { path: '/checklist', label: 'Checklist Kehamilan', icon: CheckSquare },
     { path: '/supplements', label: 'Suplemen & Vitamin', icon: Pill },
+    { path: '/symptom-tracker', label: 'Pelacak Gejala Harian', icon: HeartPulse },
     { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
-    { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
     { path: '/doctor-notes', label: 'Catatan & Tanya Dokter', icon: Stethoscope },
     { path: '/nutrition', label: 'Nutrisi & Mitos', icon: Apple },
-    { path: '/calculator', label: 'Kalkulator HPL / CRL', icon: Calculator },
-    { path: '/hospitals', label: 'Faskes Bandar Lampung', icon: Building2 },
+    { path: '/birth-plan', label: 'Rencana Persalinan', icon: FileHeart },
+    { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
     { path: '/labor-tools', label: 'Tendangan & Kontraksi', icon: Activity },
+    { path: '/postpartum', label: 'Pasca-Persalinan & ASI', icon: Baby },
+    { path: '/calculator', label: 'Kalkulator HPL / CRL', icon: Calculator },
+    { path: '/hospitals', label: 'Faskes & Dokter Pilihan', icon: Building2 },
     { path: '/cost-simulator', label: 'Simulasi Biaya Lahiran', icon: Coins },
     { path: '/profile', label: 'Profil & Pengaturan', icon: User },
   ];
+
+  const sortedCustom = [...customProviders]
+    .filter((p) => p?.phone)
+    .sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)))
+    .slice(0, 3);
+  const defaultEmergencySlots = Math.max(2, 4 - sortedCustom.length);
 
   return (
     <>
@@ -90,6 +125,20 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
           )}
         </div>
 
+        {/* Quick Search Trigger */}
+        {onOpenSearch && (
+          <button
+            type="button"
+            className="desk-search-trigger card"
+            onClick={onOpenSearch}
+            aria-label="Cari cepat fitur, suplemen, atau panduan"
+          >
+            <Search size={16} aria-hidden="true" />
+            <span className="desk-search-trigger__label">Cari cepat...</span>
+            <kbd className="desk-search-trigger__kbd">Ctrl K</kbd>
+          </button>
+        )}
+
         {/* Audio Relaxation Quick Card */}
         <button
           type="button"
@@ -133,14 +182,36 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
         <div className="desk-alert-card card">
           <div className="desk-alert-header">
             <ShieldAlert size={20} aria-hidden="true" />
-            <strong>Panggilan IGD Siaga 24 Jam</strong>
+            <strong>Kontak IGD Siaga 24 Jam</strong>
           </div>
           <p className="text-xs text-secondary" style={{ marginBottom: '10px' }}>
-            Hubungi langsung IGD Rumah Sakit Bandar Lampung jika terjadi gawat darurat:
+            Simpan tenang di sini, agar Mama &amp; Papa mudah menghubungi RS terdekat kapan saja dibutuhkan:
           </p>
 
           <div className="desk-emergency-list">
-            {LAMPUNG_HOSPITALS.slice(0, 4).map((h) => (
+            {sortedCustom.map((p) => (
+              <a
+                key={`custom-${p.id}`}
+                href={`tel:${String(p.phone).replace(/[^\d+]/g, '')}`}
+                className="desk-emergency-item desk-emergency-item--custom"
+                aria-label={`Telepon ${p.name}`}
+              >
+                <div className="desk-em-info">
+                  <strong className="desk-em-name">
+                    {p.isFavorite && <Star size={12} className="desk-em-star" aria-hidden="true" />}
+                    <span>{p.name}</span>
+                  </strong>
+                  <span className="text-xs text-secondary tabular-nums">
+                    {p.city ? `${p.city} · ` : ''}{p.phone}
+                  </span>
+                </div>
+                <span className="desk-em-call-btn desk-em-call-btn--primary">
+                  <PhoneCall size={14} aria-hidden="true" /> Hubungi
+                </span>
+              </a>
+            ))}
+
+            {LAMPUNG_HOSPITALS.slice(0, defaultEmergencySlots).map((h) => (
               <a
                 key={h.id}
                 href={`tel:${h.phoneRaw || h.phone}`}
@@ -163,14 +234,14 @@ export default function DesktopCompanionSidebar({ onOpenAudio }) {
         <div className="desk-redflags-card card">
           <div className="desk-redflags-header">
             <AlertTriangle size={18} aria-hidden="true" />
-            <strong>Tanda Bahaya Kehamilan</strong>
+            <strong>Sinyal untuk Segera Periksa</strong>
           </div>
           <ul className="desk-redflags-list text-xs">
-            <li>Perdarahan segar dari jalan lahir</li>
-            <li>Ketuban pecah atau merembes dini</li>
-            <li>Pusing berputar, pandangan kabur, atau nyeri ulu hati (tanda Preeklamsia)</li>
-            <li>Gerakan janin berkurang drastis (&lt; 10 tendangan dalam 2 jam)</li>
-            <li>Demam tinggi &gt; 38°C atau menggigil</li>
+            <li>Keluar bercak atau perdarahan segar dari jalan lahir</li>
+            <li>Cairan ketuban terasa merembes atau pecah lebih awal</li>
+            <li>Pusing berat, pandangan kabur, atau nyeri ulu hati</li>
+            <li>Gerakan si Kecil terasa jauh berkurang (&lt; 10 gerakan dalam 2 jam)</li>
+            <li>Demam tinggi &gt; 38°C atau tubuh menggigil</li>
           </ul>
         </div>
       </aside>

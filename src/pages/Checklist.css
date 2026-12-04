@@ -259,7 +259,8 @@
   color: inherit;
 }
 
-[data-theme="dark"] .checklist-cat-pill__badge {
+[data-theme="dark"] .checklist-cat-pill__badge,
+[data-theme="midnight"] .checklist-cat-pill__badge {
   background: rgba(255, 255, 255, 0.14);
 }
 

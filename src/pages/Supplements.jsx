@@ -15,9 +15,11 @@ import {
   ShieldAlert,
   BookOpen,
   Clock,
+  CalendarPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
+import { exportSupplementsToCalendar } from '../utils/calendarExport';
 import { getTTDStats } from '../utils/storage';
 import {
   SUPPLEMENTS,
@@ -63,6 +65,7 @@ function Supplements() {
   const [openGuideId, setOpenGuideId] = useState(null);
   const [permission, setPermission] = useState(() => getNotificationPermission());
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
+  const [draftTimes, setDraftTimes] = useState({});
   const [form, setForm] = useState({ name: '', dose: '', time: '09:00' });
   const [formError, setFormError] = useState('');
 
@@ -107,12 +110,25 @@ function Supplements() {
     e.preventDefault();
     const name = form.name.trim();
     if (!name) {
-      setFormError('Isi nama obat atau suplemen terlebih dahulu.');
+      setFormError('Yuk tuliskan nama obat atau suplemennya dulu ya Ma.');
       return;
     }
     setFormError('');
     await addCustom({ name, dose: form.dose.trim(), time: form.time || '09:00' });
     setForm({ name: '', dose: '', time: '09:00' });
+  };
+
+  const commitTime = (id, fallbackTime) => {
+    const nextVal = draftTimes[id];
+    setDraftTimes((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    if (nextVal && nextVal !== fallbackTime) {
+      setTime(id, nextVal);
+    }
   };
 
   const renderActiveRow = (item) => {
@@ -146,8 +162,16 @@ function Supplements() {
             <input
               id={`sp-time-${item.id}`}
               type="time"
-              value={item.time}
-              onChange={(e) => e.target.value && setTime(item.id, e.target.value)}
+              value={draftTimes[item.id] ?? item.time}
+              onChange={(e) =>
+                setDraftTimes((prev) => ({ ...prev, [item.id]: e.target.value }))
+              }
+              onBlur={() => commitTime(item.id, item.time)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.currentTarget.blur();
+                }
+              }}
             />
           </label>
           {item.isCustom ? (
@@ -230,17 +254,16 @@ function Supplements() {
         <div className="sp-notify__body">
           {permission === 'granted' && (
             <>
-              <strong>Notifikasi aktif</strong>
+              <strong>Notifikasi sudah aktif</strong>
               <span>
-                Pengingat muncul di jam yang Anda atur selama aplikasi terbuka atau berjalan di latar
-                belakang. Aplikasi belum bisa membunyikan alarm saat benar-benar tertutup.
+                Kami akan mengingatkan lembut di jam pilihan Mama selama aplikasi terbuka atau berjalan di latar belakang. Saat aplikasi tertutup penuh, alarm sistem belum bisa berbunyi.
               </span>
             </>
           )}
           {permission === 'default' && (
             <>
-              <strong>Aktifkan notifikasi</strong>
-              <span>Izinkan notifikasi agar pengingat muncul di layar ponsel saat waktunya minum.</span>
+              <strong>Aktifkan pengingat lembut</strong>
+              <span>Izinkan notifikasi agar pengingat muncul ramah di layar ponsel saat waktunya minum suplemen.</span>
               <button type="button" className="btn btn-primary btn-sm sp-notify__btn" onClick={handleEnableNotifications}>
                 Izinkan Notifikasi
               </button>
@@ -248,18 +271,27 @@ function Supplements() {
           )}
           {permission === 'denied' && (
             <>
-              <strong>Notifikasi diblokir</strong>
+              <strong>Notifikasi sedang nonaktif di browser</strong>
               <span>
-                Buka pengaturan situs di browser untuk mengizinkan notifikasi. Sementara itu, pengingat
-                tetap tampil di dalam aplikasi.
+                Mama bisa mengizinkannya kapan saja lewat pengaturan situs browser. Sementara ini, pengingat lembut tetap muncul di dalam aplikasi.
               </span>
             </>
           )}
           {permission === 'unsupported' && (
             <>
-              <strong>Notifikasi tidak didukung</strong>
-              <span>Browser ini tidak mendukung notifikasi. Pengingat tetap tampil di dalam aplikasi.</span>
+              <strong>Pengingat di dalam aplikasi aktif</strong>
+              <span>Browser ini belum mendukung notifikasi sistem, namun pengingat lembut tetap menyapa Mama di dalam aplikasi.</span>
             </>
+          )}
+          {activeReminders.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm sp-notify__btn"
+              onClick={() => exportSupplementsToCalendar(activeReminders)}
+            >
+              <CalendarPlus size={15} aria-hidden="true" />
+              <span>Simpan Jadwal ke Kalender HP (.ics)</span>
+            </button>
           )}
         </div>
       </section>
@@ -309,7 +341,7 @@ function Supplements() {
 
           {grouped.length === 0 ? (
             <div className="card sp-empty">
-              <p>Belum ada pengingat aktif. Aktifkan dari daftar di bawah.</p>
+              <p>Belum ada pengingat yang menyala nih Ma. Yuk pilih suplemen yang Mama konsumsi dari daftar di bawah.</p>
             </div>
           ) : (
             grouped.map(({ slot, items }) => (
@@ -371,10 +403,9 @@ function Supplements() {
           )}
 
           <form className="sp-custom card" onSubmit={handleAddCustom}>
-            <h2 className="sp-group__title">Tambah pengingat sendiri</h2>
+            <h2 className="sp-group__title">Tambah pengingat suplemen atau obat resep</h2>
             <p className="sp-custom__hint">
-              Untuk obat atau suplemen resep dokter, misalnya aspirin dosis rendah, heparin, atau
-              progesteron. Ikuti dosis di resep.
+              Punya vitamin atau obat khusus dari dokter (seperti penguat kandungan, aspirin dosis rendah, atau vitamin lain)? Catat di sini agar Mama lebih tenang dan tidak mudah lupa.
             </p>
             <div className="sp-field">
               <label htmlFor="sp-custom-name">Nama obat atau suplemen</label>
@@ -428,8 +459,7 @@ function Supplements() {
       {tab === 'panduan' && (
         <div id="sp-panel-panduan" role="tabpanel" aria-labelledby="sp-tab-panduan" className="sp-section">
           <p className="sp-intro">
-            Rangkuman dosis umum dari WHO, ACOG, dan Kemenkes. Dosis final selalu mengikuti hasil
-            pemeriksaan dokter atau bidan.
+            Rangkuman ramah dari panduan WHO, ACOG, dan Kemenkes untuk menemani Mama memahami tiap nutrisi. Dosis terbaik tetap menyesuaikan hasil pemeriksaan dokter atau bidan ya Ma.
           </p>
 
           {sortedGuideDefs.map((def) => {

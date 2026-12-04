@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Check } from 'lucide-react';
+import { Check, CalendarPlus } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import { getUSGStatus, toggleUSGStatus } from '../utils/storage';
+import { exportUsgMilestoneToCalendar } from '../utils/calendarExport';
 import usgSchedule, { getNextUSG } from '../data/usgSchedule';
 import './USGTimeline.css';
 
 function USGTimeline({ currentWeek }) {
+  const { profile } = useApp();
   const [statuses, setStatuses] = useState({});
   const [expandedId, setExpandedId] = useState(null);
   const nextUSG = getNextUSG(currentWeek);
@@ -74,17 +77,32 @@ function USGTimeline({ currentWeek }) {
                     </ul>
                   </div>
 
-                  <button
-                    type="button"
-                    className={`btn ${isDone ? 'btn-secondary' : 'btn-primary'} btn-full`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleToggle(usg.id);
-                    }}
-                    style={{ marginTop: 'var(--space-3)' }}
-                  >
-                    {isDone ? 'Tandai Belum Dilakukan' : 'Tandai Sudah Dilakukan'}
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-3)' }}>
+                    <button
+                      type="button"
+                      className={`btn ${isDone ? 'btn-secondary' : 'btn-primary'} btn-full`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggle(usg.id);
+                      }}
+                    >
+                      {isDone ? 'Tandai Belum Dilakukan' : 'Tandai Sudah Dilakukan'}
+                    </button>
+                    {!isDone && profile?.hpht && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-full"
+                        style={{ minHeight: '44px' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          exportUsgMilestoneToCalendar({ usg, hpht: profile.hpht });
+                        }}
+                      >
+                        <CalendarPlus size={15} aria-hidden="true" />
+                        <span>Tambahkan ke Kalender HP (.ics)</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

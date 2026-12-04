@@ -47,6 +47,11 @@ const STORAGE_KEYS = {
   JOURNAL_ENTRIES: 'bumpbuddy_journal_entries',
   SUPPLEMENT_LOGS: 'bumpbuddy_supplement_logs',
   SUPPLEMENT_SETTINGS: 'bumpbuddy_supplement_settings',
+  SYMPTOM_LOGS: 'bumpbuddy_symptom_logs',
+  CUSTOM_PROVIDERS: 'bumpbuddy_custom_providers',
+  BIRTH_PLAN: 'bumpbuddy_birth_plan',
+  PAPA_MISSIONS: 'bumpbuddy_papa_missions',
+  POSTPARTUM_DATA: 'bumpbuddy_postpartum_data',
 };
 
 const PER_PREGNANCY_KEYS = [
@@ -68,6 +73,10 @@ const PER_PREGNANCY_KEYS = [
   STORAGE_KEYS.JOURNAL_ENTRIES,
   STORAGE_KEYS.SUPPLEMENT_LOGS,
   STORAGE_KEYS.SUPPLEMENT_SETTINGS,
+  STORAGE_KEYS.SYMPTOM_LOGS,
+  STORAGE_KEYS.BIRTH_PLAN,
+  STORAGE_KEYS.PAPA_MISSIONS,
+  STORAGE_KEYS.POSTPARTUM_DATA,
 ];
 
 export function getActivePregnancyId() {
@@ -730,6 +739,171 @@ export async function toggleSupplementTaken(dateStr, supplementId) {
   return getSupplementTakenIds(dateStr);
 }
 
+// ---- Daily Symptom Logs (Pelacak Gejala Harian) ----
+
+export async function getSymptomLogs() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.SYMPTOM_LOGS));
+    const list = raw ? JSON.parse(raw) : [];
+    return [...list].sort((a, b) => {
+      const dateDiff = String(b.date || '').localeCompare(String(a.date || ''));
+      if (dateDiff !== 0) return dateDiff;
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function saveSymptomLog(entry) {
+  const logs = await getSymptomLogs();
+  const record = {
+    ...entry,
+    id: entry.id || `sym_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    createdAt: entry.createdAt || new Date().toISOString(),
+  };
+  const existingIdx = logs.findIndex((item) => item.id === record.id);
+  if (existingIdx >= 0) {
+    logs[existingIdx] = record;
+  } else {
+    logs.unshift(record);
+  }
+  localStorage.setItem(scopedKey(STORAGE_KEYS.SYMPTOM_LOGS), JSON.stringify(logs));
+  return record;
+}
+
+export async function deleteSymptomLog(id) {
+  const logs = await getSymptomLogs();
+  const filtered = logs.filter((item) => item.id !== id);
+  localStorage.setItem(scopedKey(STORAGE_KEYS.SYMPTOM_LOGS), JSON.stringify(filtered));
+  return filtered;
+}
+
+// ---- Custom Maternal Healthcare Providers / Faskes Pribadi (Global) ----
+
+const CUSTOM_PROVIDERS_EVENT = 'bumil:providers-changed';
+
+export function getCustomProvidersEventName() {
+  return CUSTOM_PROVIDERS_EVENT;
+}
+
+function notifyProvidersChange() {
+  try {
+    window.dispatchEvent(new Event(CUSTOM_PROVIDERS_EVENT));
+  } catch {
+    // non-browser
+  }
+}
+
+export async function getCustomProviders() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_PROVIDERS);
+    const list = raw ? JSON.parse(raw) : [];
+    return [...list].sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)));
+  } catch {
+    return [];
+  }
+}
+
+export async function saveCustomProvider(provider) {
+  const list = await getCustomProviders();
+  const clean = {
+    ...provider,
+    id: provider.id || `prov_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    isFavorite: Boolean(provider.isFavorite),
+    createdAt: provider.createdAt || new Date().toISOString(),
+  };
+  const idx = list.findIndex((item) => item.id === clean.id);
+  if (idx >= 0) {
+    list[idx] = clean;
+  } else {
+    list.unshift(clean);
+  }
+  localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(list));
+  notifyProvidersChange();
+  return list;
+}
+
+export async function deleteCustomProvider(id) {
+  const list = await getCustomProviders();
+  const filtered = list.filter((item) => item.id !== id);
+  localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(filtered));
+  notifyProvidersChange();
+  return filtered;
+}
+
+export async function toggleFavoriteProvider(id) {
+  const list = await getCustomProviders();
+  const updated = list.map((item) =>
+    item.id === id ? { ...item, isFavorite: !item.isFavorite } : item,
+  );
+  localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(updated));
+  notifyProvidersChange();
+  return updated.sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)));
+}
+
+// ---- Birth Plan (Rencana Persalinan) ----
+
+export async function getBirthPlan() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.BIRTH_PLAN));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveBirthPlan(plan) {
+  const record = {
+    ...plan,
+    updatedAt: new Date().toISOString(),
+  };
+  localStorage.setItem(scopedKey(STORAGE_KEYS.BIRTH_PLAN), JSON.stringify(record));
+  return record;
+}
+
+// ---- Papa Daily Missions ----
+
+export async function getPapaMissions() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.PAPA_MISSIONS));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function togglePapaMission(dateStr, missionId) {
+  const logs = await getPapaMissions();
+  const list = Array.isArray(logs[dateStr]) ? [...logs[dateStr]] : [];
+  const idx = list.indexOf(missionId);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.push(missionId);
+  logs[dateStr] = list;
+  localStorage.setItem(scopedKey(STORAGE_KEYS.PAPA_MISSIONS), JSON.stringify(logs));
+  return logs;
+}
+
+// ---- Postpartum & Newborn Mode (Masa Nifas & Bayi Baru Lahir) ----
+
+export async function getPostpartumData() {
+  try {
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.POSTPARTUM_DATA));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function savePostpartumData(data) {
+  const record = {
+    ...data,
+    updatedAt: new Date().toISOString(),
+  };
+  localStorage.setItem(scopedKey(STORAGE_KEYS.POSTPARTUM_DATA), JSON.stringify(record));
+  return record;
+}
+
 // ---- Supabase Cloud Sync (Phase 3) ----
 
 export async function isCloudConnected() {
@@ -1091,6 +1265,32 @@ export async function syncLocalToSupabase() {
       console.warn('[supplement_progress] sync skipped:', supplementErr);
     }
 
+    // 17. Sync Pregnancy Enhancements (Symptoms, Birth Plan, Papa Missions, Postpartum, Custom Providers)
+    try {
+      const [symptomLogs, birthPlan, papaMissions, postpartumData, customProviders] = await Promise.all([
+        getSymptomLogs(),
+        getBirthPlan(),
+        getPapaMissions(),
+        getPostpartumData(),
+        getCustomProviders(),
+      ]);
+      const { error: enhError } = await supabase.from('pregnancy_enhancements').upsert({
+        user_id: userId,
+        pregnancy_id: activePregnancyId,
+        symptom_logs: symptomLogs,
+        birth_plan: birthPlan || {},
+        papa_missions: papaMissions,
+        postpartum_data: postpartumData || {},
+        custom_providers: customProviders,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,pregnancy_id' });
+      if (enhError) {
+        console.warn('[pregnancy_enhancements] sync skipped:', enhError.message);
+      }
+    } catch (enhErr) {
+      console.warn('[pregnancy_enhancements] sync skipped:', enhErr);
+    }
+
     return {
       success: true,
       message: 'Seluruh data lokal & progres medis berhasil disinkronkan ke cloud Supabase!',
@@ -1410,6 +1610,36 @@ export async function fetchSupabaseToLocal() {
       }
     } catch (supplementErr) {
       console.warn('[supplement_progress] fetch skipped:', supplementErr);
+    }
+
+    // 17. Fetch Pregnancy Enhancements (non-fatal when table not migrated yet)
+    try {
+      const { data: enhData, error: enhError } = await supabase
+        .from('pregnancy_enhancements')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('pregnancy_id', activePregnancyId)
+        .maybeSingle();
+      if (!enhError && enhData) {
+        if (Array.isArray(enhData.symptom_logs)) {
+          localStorage.setItem(scopedKey(STORAGE_KEYS.SYMPTOM_LOGS), JSON.stringify(enhData.symptom_logs));
+        }
+        if (enhData.birth_plan && Object.keys(enhData.birth_plan).length > 0) {
+          localStorage.setItem(scopedKey(STORAGE_KEYS.BIRTH_PLAN), JSON.stringify(enhData.birth_plan));
+        }
+        if (enhData.papa_missions) {
+          localStorage.setItem(scopedKey(STORAGE_KEYS.PAPA_MISSIONS), JSON.stringify(enhData.papa_missions));
+        }
+        if (enhData.postpartum_data && Object.keys(enhData.postpartum_data).length > 0) {
+          localStorage.setItem(scopedKey(STORAGE_KEYS.POSTPARTUM_DATA), JSON.stringify(enhData.postpartum_data));
+        }
+        if (Array.isArray(enhData.custom_providers) && enhData.custom_providers.length > 0) {
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(enhData.custom_providers));
+          notifyProvidersChange();
+        }
+      }
+    } catch (enhErr) {
+      console.warn('[pregnancy_enhancements] fetch skipped:', enhErr);
     }
 
     return {

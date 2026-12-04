@@ -18,9 +18,15 @@ import {
   Headphones,
   User,
   ChevronRight,
+  Download,
+  Search,
+  HeartPulse,
+  FileHeart,
+  Baby,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
+import { usePwaInstall } from '../utils/pwaInstall';
 import './MobileStickyHeader.css';
 
 const ROUTE_TITLES = {
@@ -36,9 +42,12 @@ const ROUTE_TITLES = {
   '/maternal-vitals': 'Kesehatan Mama',
   '/nutrition': 'Nutrisi & Mitos',
   '/calculator': 'Kalkulator HPL',
-  '/hospitals': 'Faskes & IGD 24 Jam',
+  '/hospitals': 'Faskes & Dokter Pilihan',
   '/labor-tools': 'Tendangan & Kontraksi',
   '/cost-simulator': 'Simulasi Biaya',
+  '/symptom-tracker': 'Pelacak Gejala Harian',
+  '/birth-plan': 'Rencana Persalinan',
+  '/postpartum': 'Pasca-Persalinan & ASI',
 };
 
 const DRAWER_GROUPS = [
@@ -47,6 +56,7 @@ const DRAWER_GROUPS = [
     items: [
       { path: '/', label: 'Beranda', icon: Home },
       { path: '/supplements', label: 'Suplemen & Vitamin', icon: Pill, showBadge: true },
+      { path: '/symptom-tracker', label: 'Pelacak Gejala Harian', icon: HeartPulse },
       { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
       { path: '/timeline', label: 'Timeline & Jadwal USG', icon: Calendar },
       { path: '/checklist', label: 'Checklist Kehamilan', icon: CheckSquare },
@@ -57,15 +67,17 @@ const DRAWER_GROUPS = [
     items: [
       { path: '/doctor-notes', label: 'Catatan Dokter & USG AI', icon: Stethoscope },
       { path: '/nutrition', label: 'Nutrisi & Mitos', icon: Apple },
+      { path: '/birth-plan', label: 'Rencana Persalinan', icon: FileHeart },
       { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
       { path: '/labor-tools', label: 'Tendangan & Kontraksi', icon: Activity },
+      { path: '/postpartum', label: 'Pasca-Persalinan & ASI', icon: Baby },
     ],
   },
   {
     title: 'Alat & Informasi',
     items: [
       { path: '/calculator', label: 'Kalkulator HPL / CRL', icon: Calculator },
-      { path: '/hospitals', label: 'Faskes & IGD 24 Jam', icon: Building2 },
+      { path: '/hospitals', label: 'Faskes & Dokter Pilihan', icon: Building2 },
       { path: '/cost-simulator', label: 'Simulasi Biaya Lahiran', icon: Coins },
       { path: '/profile', label: 'Profil & Pengaturan', icon: User },
     ],
@@ -76,7 +88,7 @@ const EDGE_SWIPE_ZONE_PX = 28;
 const SWIPE_THRESHOLD_PX = 52;
 const DRAWER_WIDTH_PX = 296;
 
-function MobileStickyHeader({ onOpenAudio }) {
+function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
   const { profile, pregnancyData, role, setRole } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
@@ -84,6 +96,7 @@ function MobileStickyHeader({ onOpenAudio }) {
   const trimester = pregnancyData?.trimester?.number || 1;
   const { loaded, doneCount, totalCount } = useSupplements(trimester);
   const remainingSupplements = loaded ? Math.max(0, totalCount - doneCount) : 0;
+  const pwa = usePwaInstall();
 
   // Bind open state to the current pathname so route changes close the drawer without an effect
   const [drawerPath, setDrawerPath] = useState(null);
@@ -265,6 +278,20 @@ function MobileStickyHeader({ onOpenAudio }) {
         </button>
 
         <div className="m-header__actions">
+          {onOpenSearch && (
+            <button
+              type="button"
+              className="m-header__icon-btn"
+              onClick={() => {
+                setDrawerPath(null);
+                onOpenSearch();
+              }}
+              aria-label="Cari cepat fitur, suplemen, atau panduan"
+            >
+              <Search size={19} aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             className={`m-header__icon-btn ${location.pathname === '/supplements' ? 'm-header__icon-btn--active' : ''}`}
@@ -343,7 +370,9 @@ function MobileStickyHeader({ onOpenAudio }) {
 
         <div className="m-drawer__profile-bar">
           <span className="m-drawer__user">
-            {role === 'mama' ? profile?.name || 'Mama' : profile?.partnerName || 'Papa'}
+            {role === 'mama'
+              ? profile?.mamaName || profile?.name || 'Mama'
+              : profile?.papaName || profile?.partnerName || 'Papa'}
           </span>
           <button
             type="button"
@@ -384,17 +413,35 @@ function MobileStickyHeader({ onOpenAudio }) {
           ))}
 
           <div className="m-drawer__group">
-            <span className="m-drawer__group-title">Ketenangan</span>
+            <span className="m-drawer__group-title">Ketenangan &amp; Aplikasi</span>
             <button type="button" className="m-drawer__item" onClick={handleOpenAudio}>
               <Headphones size={18} aria-hidden="true" />
               <span className="m-drawer__item-label">Audio Relaksasi &amp; Napas</span>
               <ChevronRight size={15} className="m-drawer__item-arrow" aria-hidden="true" />
             </button>
+            {!pwa.isInstalled && (
+              <button
+                type="button"
+                className="m-drawer__item"
+                onClick={async () => {
+                  if (pwa.canPromptNative) {
+                    closeDrawer();
+                    await pwa.triggerInstall();
+                  } else {
+                    handleNavigate('/profile');
+                  }
+                }}
+              >
+                <Download size={18} aria-hidden="true" />
+                <span className="m-drawer__item-label">Pasang Aplikasi di HP (PWA)</span>
+                <ChevronRight size={15} className="m-drawer__item-arrow" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </nav>
 
         <div className="m-drawer__footer">
-          <span>Geser dari tepi kiri layar kapan saja untuk membuka menu</span>
+          <span>Geser lembut dari tepi kiri layar kapan saja untuk membuka pintasan fitur</span>
         </div>
       </aside>
     </>

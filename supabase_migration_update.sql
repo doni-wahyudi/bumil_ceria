@@ -304,3 +304,29 @@ create policy "Scoped access on supplement_progress" on public.supplement_progre
   for all to authenticated, anon
   using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
   with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));
+
+-- Pregnancy enhancements (Symptom logs, Birth plan, Papa missions, Postpartum, Custom providers)
+create table if not exists public.pregnancy_enhancements (
+  id uuid primary key default uuid_generate_v4(),
+  user_id text not null,
+  pregnancy_id text not null default 'preg_1',
+  symptom_logs jsonb default '[]'::jsonb,
+  birth_plan jsonb default '{}'::jsonb,
+  papa_missions jsonb default '{}'::jsonb,
+  postpartum_data jsonb default '{}'::jsonb,
+  custom_providers jsonb default '[]'::jsonb,
+  updated_at timestamptz default now(),
+  unique(user_id, pregnancy_id)
+);
+
+create index if not exists idx_pregnancy_enhancements_user on public.pregnancy_enhancements(user_id, pregnancy_id);
+
+grant select, insert, update, delete on public.pregnancy_enhancements to anon, authenticated;
+
+alter table public.pregnancy_enhancements enable row level security;
+
+drop policy if exists "Scoped access on pregnancy_enhancements" on public.pregnancy_enhancements;
+create policy "Scoped access on pregnancy_enhancements" on public.pregnancy_enhancements
+  for all to authenticated, anon
+  using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
+  with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));

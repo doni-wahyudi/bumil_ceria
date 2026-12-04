@@ -54,14 +54,14 @@ function HomeSupplementCard({
       {loaded && total === 0 && (
         <button type="button" className="home-supp-empty-btn" onClick={onOpen}>
           <Bell size={15} aria-hidden="true" />
-          <span>Belum ada pengingat. Pasang pengingat suplemen</span>
+          <span>Yuk atur pengingat suplemen sesuai kebutuhan Mama</span>
         </button>
       )}
 
       {allDone && (
         <p className="home-supp-done">
           <Check size={15} aria-hidden="true" />
-          <span>Semua suplemen hari ini sudah diminum. Alhamdulillah.</span>
+          <span>Hebat sekali Ma! Semua suplemen hari ini sudah diminum. Alhamdulillah.</span>
         </p>
       )}
 

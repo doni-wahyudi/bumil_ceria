@@ -72,8 +72,8 @@ export function evaluateHcAcRatio(hcMm, acMm, week) {
       expected: Math.round(expected * 100) / 100,
       status: 'asymmetric_small_ac',
       tone: 'warning',
-      label: 'Asimetris (Perut Lebih Kecil)',
-      detail: `Rasio HC/AC (${ratio}) lebih tinggi dari rentang rata-rata Mg ${wk} (~${expected.toFixed(2)}). Pantau asupan protein & aliran plasenta bersama Sp.OG.`,
+      label: 'Lingkar Perut Perlu Dukungan',
+      detail: `Rasio HC/AC (${ratio}) sedikit lebih tinggi dari rata-rata Mg ${wk} (~${expected.toFixed(2)}). Tenang ya Ma, yuk diskusikan tambahan protein harian dan pantauan plasenta bersama Sp.OG.`,
     };
   }
 
@@ -83,8 +83,8 @@ export function evaluateHcAcRatio(hcMm, acMm, week) {
       expected: Math.round(expected * 100) / 100,
       status: 'large_ac',
       tone: 'accent',
-      label: 'Lingkar Perut Lebih Dominan',
-      detail: `Rasio HC/AC (${ratio}) sedikit lebih rendah akibat lingkar perut (AC) tumbuh dominan. Jaga pola karbohidrat dan cek gula darah sesuai anjuran dokter.`,
+      label: 'Lingkar Perut Tumbuh Subur',
+      detail: `Rasio HC/AC (${ratio}) sedikit lebih rendah karena lingkar perut (AC) si Kecil tumbuh cukup subur. Yuk tetap jaga pola makan seimbang dan cek gula darah santai sesuai anjuran dokter.`,
     };
   }
 
@@ -93,8 +93,8 @@ export function evaluateHcAcRatio(hcMm, acMm, week) {
     expected: Math.round(expected * 100) / 100,
     status: 'symmetric',
     tone: 'success',
-    label: 'Proporsi Simetris',
-    detail: `Rasio kepala dan lingkar perut janin (${ratio}) tumbuh harmonis sesuai usia kehamilan Mg ${wk}.`,
+    label: 'Proporsi Harmonis',
+    detail: `Alhamdulillah, rasio kepala dan lingkar perut si Kecil (${ratio}) tumbuh harmonis sesuai usia kehamilan Mg ${wk}.`,
   };
 }
 
@@ -110,13 +110,13 @@ function classifyBirthRange(minG, maxG, centerG) {
   if (centerG < 2500) {
     return {
       tone: 'warning',
-      categoryLabel: 'Risiko BBLR (<2.500 g)',
+      categoryLabel: 'Perlu Dukungan Gizi (<2.500 g)',
     };
   }
   if (centerG > 4000) {
     return {
       tone: 'warning',
-      categoryLabel: 'Waspada Makrosomia (>4.000 g)',
+      categoryLabel: 'Tumbuh Cukup Besar (>4.000 g)',
     };
   }
   if (centerG >= 3800) {
@@ -127,7 +127,7 @@ function classifyBirthRange(minG, maxG, centerG) {
   }
   return {
     tone: 'success',
-    categoryLabel: 'Ideal (2.500 - 3.800 g)',
+    categoryLabel: 'Rentang Ideal (2.500 - 3.800 g)',
   };
 }
 
@@ -179,10 +179,10 @@ export function analyzeFetalGrowthPrediction({
     currentPercentile = estimatePercentile(latestScan.efw, latestScan.week);
 
     if (latestScan.efw < refLatest.p10) {
-      currentStatusLabel = `Di Bawah P10 (~P${currentPercentile})`;
+      currentStatusLabel = `Sedikit Mungil (~P${currentPercentile})`;
       currentStatusTone = 'warning';
     } else if (latestScan.efw > refLatest.p90) {
-      currentStatusLabel = `Di Atas P90 (~P${currentPercentile})`;
+      currentStatusLabel = `Tumbuh Subur (~P${currentPercentile})`;
       currentStatusTone = 'accent';
     } else {
       currentStatusLabel = `Ideal P10-P90 (~P${currentPercentile})`;
@@ -200,13 +200,13 @@ export function analyzeFetalGrowthPrediction({
         const percentileShift = currentPercentile - prevPct;
 
         let velocityTone = 'success';
-        let velocityLabel = `${gramsPerWeek} g/mg (Sesuai laju)`;
+        let velocityLabel = `${gramsPerWeek} g/mg (Tumbuh stabil)`;
         if (percentileShift <= -20) {
           velocityTone = 'warning';
-          velocityLabel = `${gramsPerWeek} g/mg (Melambat, turun ${Math.abs(percentileShift)} persentil)`;
+          velocityLabel = `${gramsPerWeek} g/mg (Perlu dukungan nutrisi, -${Math.abs(percentileShift)} persentil)`;
         } else if (percentileShift >= 20) {
           velocityTone = 'accent';
-          velocityLabel = `${gramsPerWeek} g/mg (Meningkat cepat +${percentileShift} persentil)`;
+          velocityLabel = `${gramsPerWeek} g/mg (Naik pesat +${percentileShift} persentil)`;
         }
 
         growthVelocity = {
@@ -260,8 +260,8 @@ export function analyzeFetalGrowthPrediction({
       tone: rangeClass.tone,
       categoryLabel: rangeClass.categoryLabel,
       note: isTwin
-        ? 'Menggunakan faktor penyesuaian kehamilan kembar (margin USG +/-10%).'
-        : 'Mempertahankan jalur persentil janin saat ini hingga Minggu 39 (margin USG +/-10%).',
+        ? 'Perkiraan lembut khusus kehamilan kembar (wajar berbeda +/-10% dari hasil lahir).'
+        : 'Perkiraan berdasarkan jalur tumbuh si Kecil saat ini menuju Minggu 39 (wajar berbeda +/-10% saat lahir).',
     };
   }
 
@@ -283,14 +283,14 @@ export function analyzeFetalGrowthPrediction({
         tone: 'warning',
         diffDays,
         label: `Selisih ${absDays} hari dari HPHT`,
-        detail: `Usia USG (${latestUsg.gaUsgWeeks}m ${latestUsg.gaUsgDays || 0}h) berbeda ${absDays} hari dibanding catatan HPHT (Mg ${recordedWeek}). Konfirmasi HPL resmi ke Sp.OG.`,
+        detail: `Usia USG (${latestUsg.gaUsgWeeks}m ${latestUsg.gaUsgDays || 0}h) berbeda ${absDays} hari dari catatan HPHT (Mg ${recordedWeek}). Hal ini cukup sering terjadi kok Ma, yuk tanyakan ke Sp.OG patokan HPL mana yang paling pas.`,
       };
     } else {
       datingCheck = {
         tone: 'success',
         diffDays,
-        label: `Sesuai HPHT (selisih <= ${absDays} hari)`,
-        detail: 'Usia kehamilan menurut biometri USG selaras dengan hitungan HPHT.',
+        label: `Selaras dengan HPHT (selisih <= ${absDays} hari)`,
+        detail: 'Alhamdulillah, usia kehamilan dari hasil USG selaras indah dengan hitungan HPHT Mama.',
       };
     }
   }
@@ -309,10 +309,10 @@ export function analyzeFetalGrowthPrediction({
       correlations.push({
         id: 'corr-bp',
         tone: 'danger',
-        title: `Tekanan Darah Ibu Tinggi (${latestBp.systolic}/${latestBp.diastolic} mmHg)`,
+        title: `Tekanan Darah Perlu Perhatian (${latestBp.systolic}/${latestBp.diastolic} mmHg)`,
         detail: currentPercentile !== null && currentPercentile <= 20
-          ? 'Kombinasi tensi tinggi dan persentil janin rendah perlu evaluasi aliran darah tali pusat (Doppler) oleh Sp.OG segera.'
-          : 'Hipertensi dapat memengaruhi perfusi plasenta. Pantau laju pertambahan berat janin & AC secara ketat.',
+          ? 'Agar aliran nutrisi ke si Kecil selalu lancar, yuk segera evaluasi tensi dan aliran tali pusat (Doppler) bersama Sp.OG sambil banyak beristirahat miring kiri ya Ma.'
+          : 'Yuk jaga istirahat miring kiri, kurangi garam, dan pantau tekanan darah serta pertumbuhan si Kecil bersama dokter agar Mama makin tenang.',
       });
     }
   }
@@ -321,8 +321,8 @@ export function analyzeFetalGrowthPrediction({
     correlations.push({
       id: 'corr-hb',
       tone: 'warning',
-      title: `Hemoglobin Ibu Rendah (${latestHb.hemoglobin} g/dL)`,
-      detail: 'Anemia berisiko membatasi suplai oksigen ke janin. Pastikan kepatuhan konsumsi Tablet Tambah Darah (TTD) harian.',
+      title: `Kadar Hb Perlu Ditingkatkan (${latestHb.hemoglobin} g/dL)`,
+      detail: 'Pelan-pelan kita kejar ya Ma! Minum Tablet Tambah Darah (TTD) rutin dan nikmati lauk kaya zat besi agar suplai oksigen ke si Kecil makin optimal.',
     });
   }
 
@@ -331,8 +331,8 @@ export function analyzeFetalGrowthPrediction({
     correlations.push({
       id: 'corr-gdm',
       tone: 'accent',
-      title: clinicalContext.gdmStatus === 'gdm' ? 'Riwayat / Risiko Diabetes Gestasional' : `Gula Darah Sewaktu Tinggi (${latestSugar.bloodSugar} mg/dL)`,
-      detail: 'Kadar gula ibu memengaruhi lingkar perut janin (AC) dan risiko bayi besar (>4.000 g). Pantau AC janin dan atur indeks glikemik makanan.',
+      title: clinicalContext.gdmStatus === 'gdm' ? 'Pemantauan Gula Darah Kehamilan' : `Gula Darah Perlu Dijaga (${latestSugar.bloodSugar} mg/dL)`,
+      detail: 'Tenang ya Ma, dengan memilih karbohidrat berserat dan mengurangi minuman manis, pertumbuhan si Kecil bisa tetap terjaga nyaman dan seimbang.',
     });
   }
 
@@ -341,7 +341,7 @@ export function analyzeFetalGrowthPrediction({
       id: 'corr-twin',
       tone: 'accent',
       title: 'Kehamilan Kembar (Gemeli)',
-      detail: 'Proyeksi berat lahir sudah disesuaikan, namun dokter tetap perlu menilai masing-masing janin secara terpisah.',
+      detail: 'MasyaAllah, dua kebahagiaan sekaligus! Perkiraan sudah disesuaikan untuk bayi kembar, dan dokter tetap akan memantau tumbuh kembang masing-masing buah hati.',
     });
   }
 
@@ -350,7 +350,7 @@ export function analyzeFetalGrowthPrediction({
       id: 'corr-cycle',
       tone: 'neutral',
       title: 'Siklus Haid Tidak Teratur',
-      detail: 'HPL paling akurat mengacu pada USG Trimester 1 (CRL) dibanding perhitungan HPHT biasa.',
+      detail: 'Agar HPL makin pas, biasanya dokter menjadikan hasil USG Trimester 1 (CRL) sebagai patokan utama ya Ma.',
     });
   }
 
@@ -358,15 +358,15 @@ export function analyzeFetalGrowthPrediction({
     correlations.push({
       id: 'corr-prev-high',
       tone: 'accent',
-      title: 'Riwayat Lahir > 4 kg Sebelumnya',
-      detail: 'Memiliki riwayat bayi besar meningkatkan peluang janin tumbuh lebih besar. Perhatikan tren TBJ trimester 3.',
+      title: 'Pengalaman Melahirkan Bayi > 4 kg',
+      detail: 'Karena si Kakak sebelumnya lahir cukup besar, yuk pantau santai tren TBJ di trimester 3 bersama Sp.OG untuk menyiapkan rencana persalinan paling nyaman.',
     });
   } else if (clinicalContext.parity === 'multipara' && clinicalContext.prevBirthWeight === 'low') {
     correlations.push({
       id: 'corr-prev-low',
       tone: 'warning',
-      title: 'Riwayat Lahir < 2,5 kg Sebelumnya',
-      detail: 'Penting memantau kenaikan berat ibu dan kurva EFW agar kecukupan gizi plasenta selalu terjaga.',
+      title: 'Pengalaman Melahirkan Bayi < 2,5 kg',
+      detail: 'Yuk kita rawat gizi harian dan pantau kurva pertumbuhan dengan penuh kasih agar berat badan si Kecil kali ini makin optimal.',
     });
   }
 
@@ -379,7 +379,7 @@ export function analyzeFetalGrowthPrediction({
   } else {
     missingFactors.push({
       id: 'miss-efw',
-      label: 'Masukkan angka TBJ (EFW) hasil USG terbaru atau ukur BPD/HC/AC/FL.',
+      label: 'Yuk lengkapi angka TBJ (EFW) atau BPD/HC/AC/FL dari USG terbaru.',
       actionTab: 'usg',
     });
   }
@@ -389,7 +389,7 @@ export function analyzeFetalGrowthPrediction({
   } else {
     missingFactors.push({
       id: 'miss-trend',
-      label: 'Catat minimal 2 kali hasil USG berbeda minggu untuk membaca laju pertumbuhan janin.',
+      label: 'Catat minimal 2 hasil USG berbeda minggu agar grafik laju tumbuh si Kecil makin akurat.',
       actionTab: 'usg',
     });
   }
@@ -399,7 +399,7 @@ export function analyzeFetalGrowthPrediction({
   } else {
     missingFactors.push({
       id: 'miss-hcac',
-      label: 'Lengkapi data HC & AC pada formulir USG untuk cek kesimetrisan nutrisi.',
+      label: 'Tambahkan ukuran HC & AC di catatan USG untuk melihat proporsi tumbuh si Kecil.',
       actionTab: 'usg',
     });
   }
@@ -412,8 +412,8 @@ export function analyzeFetalGrowthPrediction({
     missingFactors.push({
       id: 'miss-vitals',
       label: hasBaselineAndWeight
-        ? 'Lengkapi catatan Tensi & Hb terbaru di tab Kondisi Ibu.'
-        : 'Catat Tinggi/BB Pra-Hamil & Berat Badan rutin di tab Kondisi Ibu.',
+        ? 'Yuk lengkapi catatan Tensi & Hb terbaru di tab Kondisi Ibu.'
+        : 'Yuk catat Tinggi, BB Pra-Hamil & berat rutin di tab Kondisi Ibu.',
       actionTab: 'mother',
     });
   }
@@ -424,7 +424,7 @@ export function analyzeFetalGrowthPrediction({
   } else {
     missingFactors.push({
       id: 'miss-context',
-      label: 'Isi Data Klinis Tambahan di Profil (Tunggal/Kembar, GDM, Riwayat Persalinan).',
+      label: 'Lengkapi info kehamilan tambahan di Profil (Tunggal/Kembar, riwayat persalinan).',
       actionTab: 'profile',
     });
   }

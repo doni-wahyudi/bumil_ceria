@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { applyTheme, getStoredTheme, THEME_CHANGE_EVENT, THEME_OPTIONS } from '../utils/theme';
+import { usePwaInstall } from '../utils/pwaInstall';
 import {
   updateProfile,
   resetAllData,
@@ -40,6 +42,8 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  Leaf,
+  CloudMoon,
   Monitor,
   Printer,
   Download,
@@ -59,6 +63,7 @@ import {
   EyeOff,
   Trash2,
   Plus,
+  Smartphone,
 } from 'lucide-react';
 import './Profile.css';
 
@@ -106,17 +111,36 @@ function Profile() {
   const [isTestingAi, setIsTestingAi] = useState(false);
   const [aiSavedReady, setAiSavedReady] = useState(() => hasAIConfig());
 
-  const [theme, setTheme] = useState(localStorage.getItem('bumpbuddy_theme') || 'system');
+  const [theme, setTheme] = useState(() => getStoredTheme());
+  const pwa = usePwaInstall();
+  const [pwaNotice, setPwaNotice] = useState('');
+
+  useEffect(() => {
+    const onThemeChange = (e) => {
+      if (e?.detail) setTheme(e.detail);
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+  }, []);
 
   const handleThemeChange = (newTheme) => {
     setTheme(newTheme);
-    localStorage.setItem('bumpbuddy_theme', newTheme);
-    if (newTheme === 'system') {
-      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    } else {
-      document.documentElement.setAttribute('data-theme', newTheme);
+    applyTheme(newTheme);
+  };
+
+  const handleInstallPwa = async () => {
+    if (pwa.canPromptNative) {
+      const { outcome } = await pwa.triggerInstall();
+      if (outcome === 'accepted') {
+        setPwaNotice('Alhamdulillah, Bumil Ceria sedang dipasang di perangkat Mama!');
+      }
+      return;
     }
+    if (pwa.isIOS) {
+      setPwaNotice('Di Safari iPhone/iPad: ketuk tombol Bagikan (Share) di bawah layar, lalu pilih "Tambahkan ke Layar Utama".');
+      return;
+    }
+    setPwaNotice('Di browser HP/desktop: ketuk ikon menu browser (⋮) atau ikon pasang di address bar, lalu pilih "Pasang Aplikasi / Tambahkan ke Layar Utama".');
   };
 
   if (!profile) return null;
@@ -620,15 +644,12 @@ function Profile() {
       <section className="profile-theme-card card animate-fade-in-up" style={{ animationDelay: '80ms' }} aria-label="Pengaturan tema">
         <div className="profile-theme-header">
           <h2 className="eyebrow">Tema Tampilan</h2>
-          <span className="text-xs text-secondary">Terang &amp; Warm Night</span>
+          <span className="text-xs text-secondary">4 Pilihan Warna Nyaman</span>
         </div>
         <div className="profile-theme-options" role="group" aria-label="Pilih tema warna">
-          {[
-            { id: 'light', label: 'Terang', icon: Sun },
-            { id: 'dark', label: 'Gelap', icon: Moon },
-            { id: 'system', label: 'Sistem', icon: Monitor },
-          ].map((t) => {
-            const Icon = t.icon;
+          {THEME_OPTIONS.map((t) => {
+            const IconMap = { light: Sun, sage: Leaf, dark: Moon, midnight: CloudMoon };
+            const Icon = IconMap[t.id] || Sun;
             const isActive = theme === t.id;
             return (
               <button
@@ -638,12 +659,63 @@ function Profile() {
                 className={`profile-theme-btn ${isActive ? 'profile-theme-btn--active' : ''}`}
                 onClick={() => handleThemeChange(t.id)}
               >
-                <Icon size={16} aria-hidden="true" />
+                <span
+                  className="profile-theme-swatch"
+                  style={{ background: t.swatches.bg, borderColor: t.swatches.primary }}
+                  aria-hidden="true"
+                >
+                  <span style={{ background: t.swatches.primary }} />
+                </span>
+                <Icon size={15} aria-hidden="true" />
                 <span>{t.label}</span>
               </button>
             );
           })}
         </div>
+        <button
+          type="button"
+          aria-pressed={theme === 'system'}
+          className={`profile-theme-btn profile-theme-btn--system ${theme === 'system' ? 'profile-theme-btn--active' : ''}`}
+          onClick={() => handleThemeChange('system')}
+        >
+          <Monitor size={15} aria-hidden="true" />
+          <span>Ikuti Pengaturan HP (Otomatis)</span>
+        </button>
+      </section>
+
+      {/* PWA Install Card */}
+      <section className="profile-theme-card card animate-fade-in-up" style={{ animationDelay: '90ms' }} aria-label="Pasang aplikasi PWA">
+        <div className="profile-theme-header">
+          <h2 className="eyebrow">Aplikasi di Layar Utama (PWA)</h2>
+          <span className="text-xs text-secondary">
+            {pwa.isInstalled ? 'Sudah Terpasang' : 'Akses Lebih Cepat'}
+          </span>
+        </div>
+        {pwa.isInstalled ? (
+          <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.5 }}>
+            Bumil Ceria sudah terpasang di perangkat Mama. Selamat menikmati akses cepat kapan saja!
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.5 }}>
+              Pasang Bumil Ceria di layar utama HP agar terbuka layar penuh seperti aplikasi dan tetap nyaman saat sinyal kurang stabil.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              style={{ minHeight: '44px' }}
+              onClick={handleInstallPwa}
+            >
+              <Smartphone size={16} aria-hidden="true" />
+              <span>{pwa.canPromptNative ? 'Pasang Aplikasi Bumil Ceria' : 'Lihat Cara Pasang di HP'}</span>
+            </button>
+            {pwaNotice && (
+              <p className="text-xs" role="status" aria-live="polite" style={{ margin: 0, color: 'var(--color-secondary-dark)', lineHeight: 1.5 }}>
+                {pwaNotice}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Edit Sections */}

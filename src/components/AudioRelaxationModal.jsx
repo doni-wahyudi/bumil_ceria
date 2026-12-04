@@ -192,8 +192,8 @@ export default function AudioRelaxationModal({
               <Headphones size={20} />
             </div>
             <div>
-              <h2 id="audio-modal-title">Audio Relaksasi &amp; Meditasi</h2>
-              <p className="text-xs text-secondary">Suara penenang janin &amp; pereda kecemasan</p>
+              <h2 id="audio-modal-title">Audio Relaksasi &amp; Ketenangan</h2>
+              <p className="text-xs text-secondary">Teman lembut untuk menenangkan hati Mama dan si Kecil</p>
             </div>
           </div>
           <button type="button" className="audio-close-btn" onClick={onClose} aria-label="Tutup modal audio">
@@ -221,7 +221,7 @@ export default function AudioRelaxationModal({
               </div>
             </div>
             <p className="breathe-hint text-xs text-secondary">
-              Metode 4-7-8 terbukti menurunkan detak jantung dan menenangkan otot rahim.
+              Ikuti perlahan ya Ma, napas 4-7-8 membantu jantung lebih tenang dan tubuh terasa lebih rileks.
             </p>
           </div>
         )}

@@ -164,15 +164,15 @@ function formatProviderHttpError(status, bodyText) {
     detail = String(bodyText || '').slice(0, 180);
   }
   if (status === 401 || status === 403) {
-    return 'API Key ditolak atau tidak memiliki izin akses. Periksa kembali API Key Anda.';
+    return 'API Key sepertinya belum cocok atau belum memiliki izin akses. Yuk periksa lagi API Key-nya ya Ma.';
   }
   if (status === 404) {
-    return `Model atau endpoint API tidak ditemukan (${detail || '404'}). Cek nama model dan Base URL.`;
+    return `Model atau alamat API belum ditemukan (${detail || '404'}). Yuk cek kembali nama model dan Base URL-nya.`;
   }
   if (status === 429) {
-    return 'Batas pemakaian (rate limit / kuota) API Key tercapai. Coba beberapa saat lagi atau ganti model.';
+    return 'Kuota pemakaian API Key sedang penuh sementara. Istirahat sebentar lalu coba lagi beberapa saat ya Ma.';
   }
-  return `Permintaan ke AI gagal (HTTP ${status})${detail ? `: ${detail}` : '.'}`;
+  return `Permintaan ke AI belum berhasil tersambung (HTTP ${status})${detail ? `: ${detail}` : '.'}`;
 }
 
 async function callProvider({ prompt, dataUrl = null, mimeType = 'image/webp', cfg, expectJson = true }) {
@@ -486,15 +486,17 @@ export async function generateUsgAINarrative({ prediction, latestUsg, clinicalCo
   };
 
   const prompt = [
-    'Anda adalah edukator kehamilan yang hangat, tenang, dan berbasis klinis di Indonesia.',
-    'Jelaskan arti data skrining USG teranonimisasi berikut untuk ibu hamil secara sederhana tanpa mendiagnosis atau membuat panik.',
+    'Anda adalah sahabat bidan dan edukator kehamilan di Indonesia yang sangat lembut, hangat, empatik, dan selalu memotivasi.',
+    'Jelaskan arti data skrining USG teranonimisasi berikut kepada ibu hamil dengan bahasa yang sangat halus, menenangkan, dan positif karena ibu hamil mudah merasa cemas.',
+    'Awali ringkasan dengan kalimat apresiasi atau ketenangan bagi Mama, hindari bahasa medis yang kaku, menyalahkan, atau menakutkan, dan jangan mendiagnosis.',
+    'Jika ada angka yang perlu dipantau (seperti berat sedikit mungil, berat cukup besar, tensi, atau gula darah), sampaikan dengan lembut sebagai hal yang bisa dijaga bersama dokter, bukan sebagai ancaman.',
     'Jangan mengubah atau menghitung ulang angka proyeksi dari data yang sudah disediakan.',
     `Data terstruktur: ${JSON.stringify(payload)}`,
     'Kembalikan HANYA JSON murni:',
     '{',
-    '  "summary": "2-3 kalimat ringkasan kondisi pertumbuhan janin dengan bahasa yang menenangkan dan jelas.",',
-    '  "tips": ["tip nutrisi/kebiasaan sehat 1", "tip 2"],',
-    '  "doctorQuestions": ["pertanyaan sopan dan spesifik untuk ditanyakan ke Sp.OG saat kontrol berikutnya"]',
+    '  "summary": "2-3 kalimat ringkasan hangat, lembut, dan memotivasi tentang perkembangan si Kecil sesuai angkanya.",',
+    '  "tips": ["langkah lembut nutrisi atau kebiasaan sehat yang mudah dilakukan Mama 1", "tip lembut 2"],',
+    '  "doctorQuestions": ["pertanyaan ramah dan spesifik yang nyaman ditanyakan ke Sp.OG saat kontrol berikutnya"]',
     '}',
   ].join('\n');
 

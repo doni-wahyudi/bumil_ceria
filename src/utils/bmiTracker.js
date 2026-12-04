@@ -33,7 +33,7 @@ export function calculateBMI(weightKg, heightCm) {
 export const BMI_GUIDELINES = {
   underweight: {
     category: 'underweight',
-    label: 'Underweight (Kurus)',
+    label: 'IMT Ringan (< 18.5)',
     badgeColor: 'warning',
     colorHex: '#f59e0b',
     rangeLabel: '< 18.5',
@@ -41,13 +41,13 @@ export const BMI_GUIDELINES = {
     totalGainMax: 18.0,
     rateT2T3Label: '~0.51 kg / minggu (0.44 - 0.58)',
     rateT2T3Avg: 0.51,
-    summary: 'Rekomendasi kenaikan total 12.5 – 18.0 kg',
+    summary: 'Perkiraan kenaikan sehat 12.5 – 18.0 kg',
     advice:
-      'Ibu disarankan meningkatkan asupan kalori dan protein bergizi seimbang untuk mencegah risiko bayi lahir dengan berat badan rendah (BBLR) atau kondisi Kurang Energi Kronis (KEK).',
+      'Yuk nikmati tambahan camilan padat gizi dan protein secara bertahap agar energi Mama makin kuat dan berat badan si Kecil tumbuh optimal.',
   },
   normal: {
     category: 'normal',
-    label: 'Normal (Ideal)',
+    label: 'IMT Ideal (18.5 – 24.9)',
     badgeColor: 'success',
     colorHex: '#10b981',
     rangeLabel: '18.5 – 24.9',
@@ -55,13 +55,13 @@ export const BMI_GUIDELINES = {
     totalGainMax: 16.0,
     rateT2T3Label: '~0.42 kg / minggu (0.35 - 0.50)',
     rateT2T3Avg: 0.42,
-    summary: 'Rekomendasi kenaikan total 11.5 – 16.0 kg',
+    summary: 'Perkiraan kenaikan sehat 11.5 – 16.0 kg',
     advice:
-      'Kategori IMT optimal. Pertahankan pola makan seimbang, konsumsi sayuran hijau, buah, protein hewani/nabati, dan suplementasi tablet tambah darah & asam folat.',
+      'Keren Ma, IMT awal Mama berada di rentang ideal! Teruskan pola makan seimbang dengan sayur, buah, protein, serta vitamin kehamilan rutin ya.',
   },
   overweight: {
     category: 'overweight',
-    label: 'Overweight (Kelebihan BB)',
+    label: 'IMT di Atas Rata-rata (25.0 – 29.9)',
     badgeColor: 'warning',
     colorHex: '#f97316',
     rangeLabel: '25.0 – 29.9',
@@ -69,13 +69,13 @@ export const BMI_GUIDELINES = {
     totalGainMax: 11.5,
     rateT2T3Label: '~0.28 kg / minggu (0.23 - 0.33)',
     rateT2T3Avg: 0.28,
-    summary: 'Rekomendasi kenaikan total 7.0 – 11.5 kg',
+    summary: 'Perkiraan kenaikan sehat 7.0 – 11.5 kg',
     advice:
-      'Kenaikan berat badan perlu dijaga agar tidak berlebihan. Batasi konsumsi camilan manis, minuman bergula, dan makanan olahan berminyak. Lakukan jalan pagi 20-30 menit secara rutin.',
+      'Tetap nyaman dan bahagia ya Ma. Yuk jaga kenaikan berat perlahan dengan memilih camilan buah segar, mengurangi minuman manis, dan jalan pagi santai 20-30 menit.',
   },
   obese: {
     category: 'obese',
-    label: 'Obesitas (IMT ≥ 30)',
+    label: 'IMT ≥ 30 (Pendampingan Gizi)',
     badgeColor: 'danger',
     colorHex: '#ef4444',
     rangeLabel: '≥ 30.0',
@@ -83,9 +83,9 @@ export const BMI_GUIDELINES = {
     totalGainMax: 9.0,
     rateT2T3Label: '~0.22 kg / minggu (0.17 - 0.27)',
     rateT2T3Avg: 0.22,
-    summary: 'Rekomendasi kenaikan total 5.0 – 9.0 kg',
+    summary: 'Perkiraan kenaikan sehat 5.0 – 9.0 kg',
     advice:
-      'Konsultasikan secara rutin dengan dokter spesialis kandungan dan ahli gizi untuk memantau tekanan darah dan kadar gula darah guna mencegah risiko preeklamsia dan diabetes gestasional.',
+      'Setiap tubuh ibu itu unik dan istimewa. Kontrol rutin bersama dokter kandungan dan ahli gizi akan membantu menjaga tensi, gula darah, dan kenyamanan Mama hingga hari persalinan.',
   },
 };
 
@@ -196,16 +196,16 @@ export function evaluateWeightGain(currentWeight, prePregnancyWeight, currentWee
     const deficit = Math.round((minGain - actualGain) * 10) / 10;
     return {
       status: 'under',
-      label: 'Di Bawah Rekomendasi',
+      label: 'Perlu Tambahan Energi',
       color: 'warning',
       colorHex: '#f59e0b',
       actualGain,
       targetMin: minGain,
       targetMax: maxGain,
       difference: -deficit,
-      summary: `Kenaikan saat ini (+${actualGain} kg) kurang ${deficit} kg dari target minimum (rentang ${minGain} - ${maxGain} kg).`,
+      summary: `Kenaikan saat ini (+${actualGain} kg) masih sekitar ${deficit} kg di bawah rentang anjuran (${minGain} - ${maxGain} kg).`,
       advice:
-        'Tingkatkan porsi makan bergizi dengan camilan padat nutrisi seperti susu hamil, alpukat, telur, dan kacang-kacangan untuk mendukung pertumbuhan janin optimal.',
+        'Pelan-pelan ya Ma, terutama bila Mama sempat mengalami mual. Yuk tambahkan camilan hangat padat gizi seperti susu hamil, alpukat, telur, atau kacang-kacangan agar Mama dan si Kecil makin bertenaga.',
     };
   }
 
@@ -213,30 +213,30 @@ export function evaluateWeightGain(currentWeight, prePregnancyWeight, currentWee
     const excess = Math.round((actualGain - maxGain) * 10) / 10;
     return {
       status: 'over',
-      label: 'Melebihi Rekomendasi',
+      label: 'Sedikit di Atas Rentang',
       color: 'danger',
       colorHex: '#ef4444',
       actualGain,
       targetMin: minGain,
       targetMax: maxGain,
       difference: excess,
-      summary: `Kenaikan saat ini (+${actualGain} kg) melebihi ${excess} kg dari batas atas rekomendasi (rentang ${minGain} - ${maxGain} kg).`,
+      summary: `Kenaikan saat ini (+${actualGain} kg) sekitar ${excess} kg di atas batas atas anjuran (${minGain} - ${maxGain} kg).`,
       advice:
-        'Kurangi konsumsi karbohidrat olahan, gula pasir, teh manis, serta gorengan. Tingkatkan konsumsi sayur berserat tinggi dan tetap aktif bergerak ringan.',
+        'Tidak perlu cemas atau menyalahkan diri sendiri ya Ma, tubuh setiap ibu berubah dengan caranya sendiri. Pelan-pelan yuk ganti minuman manis dengan air putih, perbanyak sayur berserat, dan tetap nikmati gerak ringan harian.',
     };
   }
 
   return {
     status: 'ideal',
-    label: 'Ideal / Sesuai Target',
+    label: 'Ideal & Seimbang',
     color: 'success',
     colorHex: '#10b981',
     actualGain,
     targetMin: minGain,
     targetMax: maxGain,
     difference: 0,
-    summary: `Kenaikan saat ini (+${actualGain} kg) sangat ideal di dalam rentang rekomendasi (${minGain} - ${maxGain} kg).`,
+    summary: `Hebat Ma! Kenaikan saat ini (+${actualGain} kg) sangat pas di dalam rentang sehat (${minGain} - ${maxGain} kg).`,
     advice:
-      'Pertahankan pola makan bergizi seimbang dan gaya hidup sehat saat ini. Perkembangan berat badan Mama sangat baik!',
+      'Luar biasa sekali! Teruskan pola makan seimbang dan kebiasaan baik Mama saat ini, si Kecil pasti senang di dalam sana.',
   };
 }

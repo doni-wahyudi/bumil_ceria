@@ -44,7 +44,7 @@ export default function UsgPredictionCard({
       );
       setAiNarrative(result);
     } catch (err) {
-      setAiError(err?.message || 'Gagal menghasilkan narasi AI.');
+      setAiError(err?.message || 'Maaf Ma, narasi AI belum bisa dimuat saat ini. Coba ulangi sebentar lagi ya.');
     } finally {
       setIsGeneratingAI(false);
     }
@@ -74,9 +74,9 @@ export default function UsgPredictionCard({
             <TrendingUp size={18} />
           </div>
           <div>
-            <h2 className="upc-title">Analisis &amp; Prediksi Pertumbuhan</h2>
+            <h2 className="upc-title">Pantauan &amp; Perkiraan Tumbuh Kembang</h2>
             <span className="upc-subtitle">
-              Kalkulasi klinis deterministik berbasis biometri USG &amp; kondisi ibu
+              Gambaran lembut perkembangan si Kecil dari data USG &amp; kondisi Mama
             </span>
           </div>
         </div>
@@ -103,7 +103,7 @@ export default function UsgPredictionCard({
         <div className="upc-empty-proj">
           <Info size={16} aria-hidden="true" />
           <p>
-            Tambahkan angka <strong>TBJ / EFW (gram)</strong> di riwayat USG (usia 12+ minggu) untuk menghitung proyeksi berat lahir hingga cukup bulan.
+            Yuk lengkapi angka <strong>TBJ / EFW (gram)</strong> di catatan USG (usia 12+ minggu) agar Mama bisa melihat perkiraan berat lahir si Kecil menuju cukup bulan.
           </p>
         </div>
       )}
@@ -176,7 +176,7 @@ export default function UsgPredictionCard({
       {/* Maternal & Clinical Context Correlations */}
       {prediction.correlations?.length > 0 && (
         <div className="upc-correlations">
-          <h3 className="upc-section-title">Korelasi Klinis Ibu &amp; Riwayat</h3>
+          <h3 className="upc-section-title">Catatan Pendamping dari Kondisi Mama</h3>
           {prediction.correlations.map((corr) => (
             <div key={corr.id} className={`upc-corr-item upc-corr-item--${corr.tone}`}>
               <AlertTriangle size={15} aria-hidden="true" className="upc-corr-icon" />
@@ -194,7 +194,7 @@ export default function UsgPredictionCard({
         <div className="upc-ai-head">
           <div className="upc-ai-title">
             <Sparkles size={15} aria-hidden="true" />
-            <span>Penjelasan Bahasa Awam (AI BYOK)</span>
+            <span>Penjelasan Hangat &amp; Mudah Dipahami (AI)</span>
           </div>
           {aiReady && !aiNarrative && (
             <button
@@ -217,7 +217,7 @@ export default function UsgPredictionCard({
 
         {!aiReady && (
           <p className="upc-ai-hint">
-            Atur API Key melalui tombol <strong>Scan Foto USG (AI)</strong> atau menu <strong>Profil</strong> untuk menghasilkan penjelasan narasi personal dari hasil USG ini.
+            Bila ingin penjelasan personal yang lembut dari hasil USG ini, Mama bisa mengisi API Key lewat tombol <strong>Scan Foto USG (AI)</strong> atau menu <strong>Profil</strong>.
           </p>
         )}
 

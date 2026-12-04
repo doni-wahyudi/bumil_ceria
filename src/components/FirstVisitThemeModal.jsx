@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { Sun, Moon, Leaf, CloudMoon, Monitor, Check, Sparkles } from 'lucide-react';
+import { THEME_OPTIONS, applyTheme, previewTheme, resolveEffectiveTheme } from '../utils/theme';
+import './FirstVisitThemeModal.css';
+
+const THEME_ICONS = {
+  light: Sun,
+  sage: Leaf,
+  dark: Moon,
+  midnight: CloudMoon,
+};
+
+function FirstVisitThemeModal({ onComplete }) {
+  const [selected, setSelected] = useState(() => resolveEffectiveTheme('system'));
+
+  const handleSelect = (mode) => {
+    setSelected(mode);
+    previewTheme(mode);
+  };
+
+  const handleConfirm = () => {
+    applyTheme(selected);
+    onComplete?.(selected);
+  };
+
+  return (
+    <div
+      className="fv-theme-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fv-theme-title"
+      aria-describedby="fv-theme-desc"
+    >
+      <div className="fv-theme-card card animate-scale-in">
+        <div className="fv-theme-top">
+          <div className="fv-theme-logo-wrap">
+            <img
+              src={`${import.meta.env.BASE_URL}icon-192.png`}
+              alt="Logo Bumil Ceria"
+              width={48}
+              height={48}
+              className="fv-theme-logo"
+            />
+          </div>
+          <span className="fv-theme-badge">
+            <Sparkles size={13} aria-hidden="true" />
+            <span>Selamat Datang di Bumil Ceria</span>
+          </span>
+          <h2 id="fv-theme-title" className="fv-theme-title">
+            Pilih Tampilan yang Paling Nyaman di Mata Mama
+          </h2>
+          <p id="fv-theme-desc" className="fv-theme-desc">
+            Sentuh salah satu tema di bawah untuk langsung melihat tampilannya. Tenang ya Ma, tema bisa diganti kapan saja di menu Profil.
+          </p>
+        </div>
+
+        <div className="fv-theme-grid" role="group" aria-label="Pilih preferensi tema tampilan">
+          {THEME_OPTIONS.map((opt) => {
+            const Icon = THEME_ICONS[opt.id] || Sun;
+            const isActive = selected === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                className={`fv-theme-option ${isActive ? 'fv-theme-option--active' : ''}`}
+                onClick={() => handleSelect(opt.id)}
+                aria-pressed={isActive}
+              >
+                <div
+                  className="fv-preview"
+                  style={{ background: opt.swatches.bg }}
+                  aria-hidden="true"
+                >
+                  <div className="fv-preview__bar" style={{ background: opt.swatches.primary }} />
+                  <div
+                    className="fv-preview__card"
+                    style={{ background: opt.swatches.card, borderColor: opt.swatches.line }}
+                  >
+                    <span className="fv-preview__dot" style={{ background: opt.swatches.secondary }} />
+                    <span className="fv-preview__line" style={{ background: opt.swatches.line }} />
+                  </div>
+                  <div
+                    className="fv-preview__card fv-preview__card--sm"
+                    style={{ background: opt.swatches.card, borderColor: opt.swatches.line }}
+                  />
+                </div>
+                <div className="fv-option-meta">
+                  <div className="fv-option-head">
+                    <Icon size={15} aria-hidden="true" />
+                    <strong>{opt.label}</strong>
+                    {isActive && (
+                      <span className="fv-option-check" aria-hidden="true">
+                        <Check size={12} strokeWidth={3} />
+                      </span>
+                    )}
+                  </div>
+                  <span className="fv-option-sub">{opt.shortDesc}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          className={`fv-system-btn ${selected === 'system' ? 'fv-system-btn--active' : ''}`}
+          onClick={() => handleSelect('system')}
+          aria-pressed={selected === 'system'}
+        >
+          <Monitor size={15} aria-hidden="true" />
+          <span>Ikuti pengaturan tema HP secara otomatis</span>
+          {selected === 'system' && <Check size={14} aria-hidden="true" />}
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-primary btn-full fv-confirm-btn"
+          onClick={handleConfirm}
+        >
+          <span>Mulai dengan Tampilan Ini</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default FirstVisitThemeModal;

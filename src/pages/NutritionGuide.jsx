@@ -191,7 +191,7 @@ function NutritionGuide() {
             <div className="ng-ttd-fill" style={{ width: `${Math.max(ttdStats.count > 0 ? 3 : 0, ttdStats.pct)}%` }} />
           </div>
           <p className="ng-ttd-tip">
-            Konsumsi TTD dengan air putih atau sumber vitamin C, dan beri jeda minimal 2 jam dari teh, kopi, atau susu/kalsium agar penyerapan zat besi optimal.
+            Agar zat besinya terserap maksimal untuk Mama dan si Kecil, yuk minum TTD dengan air putih atau jus jeruk dan beri jeda sekitar 2 jam dari teh, kopi, atau susu/kalsium ya.
           </p>
           <button
             type="button"
@@ -223,7 +223,7 @@ function NutritionGuide() {
         {[
           { id: 'plate', label: 'Isi Piringku', emoji: '🍽️' },
           { id: 'superfoods', label: 'Superfood', emoji: '🥑' },
-          { id: 'restrictions', label: 'Pantangan', emoji: '🚫' },
+          { id: 'restrictions', label: 'Sebaiknya Dijaga', emoji: '🌿' },
           { id: 'myths', label: 'Mitos vs Fakta', emoji: '🔍' },
         ].map((tab) => (
           <button
@@ -313,7 +313,7 @@ function NutritionGuide() {
           <div className="ng-warning-banner card">
             <ShieldAlert size={18} color="var(--color-danger)" aria-hidden="true" />
             <p className="text-xs">
-              Pantangan berikut berdasarkan alasan <strong>keamanan medis</strong> untuk melindungi janin dari infeksi bakteri, parasit, atau zat berbahaya.
+              Daftar berikut adalah hal-hal yang <strong>sebaiknya dijaga berdasarkan panduan medis</strong> agar Mama makan dengan tenang dan si Kecil selalu terlindungi.
             </p>
           </div>
 

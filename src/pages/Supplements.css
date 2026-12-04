@@ -502,7 +502,8 @@
   color: #C9302C;
 }
 
-[data-theme="dark"] .sp-error {
+[data-theme="dark"] .sp-error,
+[data-theme="midnight"] .sp-error {
   color: #FCA5A5;
 }
 

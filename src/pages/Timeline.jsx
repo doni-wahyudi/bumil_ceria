@@ -213,7 +213,7 @@ function Timeline() {
                               <div className="timeline-tier-card timeline-tier-card--warn">
                                 <div className="timeline-tier-title">
                                   <AlertTriangle size={15} aria-hidden="true" />
-                                  <span>Kapan Harus ke Dokter</span>
+                                  <span>Kapan Sebaiknya Periksa ke Dokter</span>
                                 </div>
                                 <p>{complaint.whenToSeeDoctor}</p>
                               </div>

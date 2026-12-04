@@ -438,3 +438,92 @@ export async function importDataFromJSON(file) {
     reader.readAsText(file);
   });
 }
+
+/**
+ * Print a clean, gentle Birth Plan document ready to bring to the hospital.
+ */
+export function printBirthPlan({ profile, pregnancyData, plan }) {
+  const win = window.open('', '_blank');
+  if (!win) return;
+  const mama = profile?.mamaName || profile?.name || 'Mama';
+  const papa = profile?.papaName || profile?.partnerName || 'Papa';
+  const renderList = (arr) =>
+    (arr || []).length > 0
+      ? `<ul>${arr.map((item) => `<li>${item}</li>`).join('')}</ul>`
+      : '<p style="color:#777;">Belum dipilih</p>';
+
+  win.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8" />
+    <title>Rencana Persalinan - ${mama}</title>
+    <style>
+      body { font-family: 'Segoe UI', sans-serif; color: #2d2926; max-width: 720px; margin: 28px auto; padding: 0 20px; line-height: 1.6; }
+      h1 { color: #b8527a; margin-bottom: 4px; }
+      h2 { color: #2e6468; font-size: 1rem; border-bottom: 1px solid #e2dad2; padding-bottom: 4px; margin-top: 20px; }
+      .meta { font-size: 0.9rem; color: #5c5650; margin-bottom: 18px; }
+      ul { margin: 8px 0; padding-left: 20px; }
+      .note { background: #fdf8f4; border-left: 3px solid #b8527a; padding: 10px 14px; margin-top: 14px; font-size: 0.9rem; }
+    </style></head><body>
+    <h1>Rencana Persalinan (Birth Plan)</h1>
+    <div class="meta"><strong>${mama} &amp; ${papa}</strong> · Anak ke-${profile?.childNumber || 1} · Usia Kehamilan Mg ${pregnancyData?.currentWeek || '-'}</div>
+    <p><em>Harapan ini disiapkan untuk berdiskusi hangat bersama tim dokter/bidan. Keselamatan ibu dan bayi selalu menjadi prioritas utama.</em></p>
+    <h2>1. Pendamping &amp; Harapan Utama</h2>
+    <p><strong>Pendamping:</strong> ${plan?.companion || '-'}</p>
+    <p><strong>Harapan:</strong> ${plan?.deliveryHope || '-'}</p>
+    <h2>2. Suasana Ruang Bersalin</h2>
+    ${renderList(plan?.ambiance)}
+    <h2>3. Kenyamanan &amp; Mengelola Kontraksi</h2>
+    ${renderList(plan?.painComfort)}
+    <h2>4. Setelah Si Kecil Lahir</h2>
+    ${renderList(plan?.afterBirth)}
+    ${plan?.allergies || plan?.specialNotes ? `<div class="note">
+      ${plan.allergies ? `<p><strong>Alergi / Kondisi Khusus:</strong> ${plan.allergies}</p>` : ''}
+      ${plan.specialNotes ? `<p><strong>Pesan untuk Tim Medis:</strong> ${plan.specialNotes}</p>` : ''}
+    </div>` : ''}
+    <script>window.onload = function(){ window.print(); };</script>
+  </body></html>`);
+  win.document.close();
+}
+
+/**
+ * Print recent daily symptom summary to show during Ob-Gyn / Midwife checkups.
+ */
+export function printSymptomRecap({ profile, pregnancyData, logs = [], frequencyStats = [], rangeDays = 14 }) {
+  const win = window.open('', '_blank');
+  if (!win) return;
+  const mama = profile?.mamaName || profile?.name || 'Mama';
+  const freqHtml = frequencyStats.length
+    ? `<ul>${frequencyStats.map((f) => `<li><strong>${f.meta.label}:</strong> ${f.count} kali</li>`).join('')}</ul>`
+    : '<p>Tidak ada keluhan dominan tercatat.</p>';
+  const rowsHtml = logs.length
+    ? logs
+        .map(
+          (l) => `<tr>
+            <td>${formatDateID(l.date)}</td>
+            <td>Mg ${l.week}</td>
+            <td>${(l.symptoms || []).map((s) => `${s.id} (${s.severity})`).join(', ') || '-'}</td>
+            <td>${l.sleepQuality || '-'}</td>
+            <td>${l.notes || '-'}</td>
+          </tr>`,
+        )
+        .join('')
+    : '<tr><td colspan="5">Belum ada catatan pada rentang ini.</td></tr>';
+
+  win.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8" />
+    <title>Rekap Gejala Harian - ${mama}</title>
+    <style>
+      body { font-family: 'Segoe UI', sans-serif; color: #2d2926; max-width: 760px; margin: 28px auto; padding: 0 20px; line-height: 1.5; }
+      h1 { color: #b8527a; margin-bottom: 4px; }
+      h2 { color: #2e6468; font-size: 1rem; margin-top: 20px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85rem; }
+      th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+      th { background: #fdf8f4; }
+    </style></head><body>
+    <h1>Rekap Kondisi &amp; Gejala Harian (${rangeDays} Hari Terakhir)</h1>
+    <p><strong>${mama}</strong> · Anak ke-${profile?.childNumber || 1} · Usia Kehamilan Mg ${pregnancyData?.currentWeek || '-'}, Hr ${pregnancyData?.currentDay || 0}</p>
+    <h2>Ringkasan Frekuensi Keluhan</h2>
+    ${freqHtml}
+    <h2>Catatan Harian</h2>
+    <table><thead><tr><th>Tanggal</th><th>Usia</th><th>Keluhan</th><th>Tidur</th><th>Catatan</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+    <script>window.onload = function(){ window.print(); };</script>
+  </body></html>`);
+  win.document.close();
+}

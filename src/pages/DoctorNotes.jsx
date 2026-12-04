@@ -1482,9 +1482,9 @@ export default function DoctorNotes({ initialTab = null }) {
               <ShieldAlert size={22} aria-hidden="true" />
             </div>
             <div className="dn-eb-content">
-              <strong>Tanda Bahaya Kehamilan (Segera ke IGD RSIA)</strong>
+              <strong>Sinyal Penting untuk Segera Periksa (IGD RSIA)</strong>
               <p className="text-xs">
-                Perdarahan jalan lahir, ketuban rembes, pusing hebat dengan pandangan kabur, atau gerak janin turun drastis merupakan kondisi darurat.
+                Agar Mama dan si Kecil selalu terlindungi, yuk segera periksa ke IGD bila muncul perdarahan, ketuban merembes, pusing berat dengan pandangan kabur, atau gerak janin terasa jauh berkurang.
               </p>
               <div className="dn-eb-actions">
                 <button

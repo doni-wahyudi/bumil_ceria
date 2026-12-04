@@ -1,63 +1,68 @@
-import { useState, useEffect } from 'react';
-import { Download, X, Smartphone } from 'lucide-react';
+import { useState } from 'react';
+import { Download, X, Smartphone, Share } from 'lucide-react';
+import { usePwaInstall } from '../utils/pwaInstall';
 import './PWAInstallPrompt.css';
 
 export default function PWAInstallPrompt({ hasMiniPlayer = false, hasBottomNav = true }) {
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [showPrompt, setShowPrompt] = useState(false);
+  const { isInstalled, canPromptNative, isIOS, triggerInstall } = usePwaInstall();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return Boolean(
+        localStorage.getItem('bumilceria_pwa_dismissed') ||
+          sessionStorage.getItem('bumilceria_pwa_dismissed'),
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [showIOSGuide, setShowIOSGuide] = useState(false);
 
-  useEffect(() => {
-    // Check if dismissed before in localStorage or sessionStorage
-    const isDismissed =
-      localStorage.getItem('bumilceria_pwa_dismissed') ||
-      sessionStorage.getItem('bumilceria_pwa_dismissed');
-    if (isDismissed) return;
-
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setShowPrompt(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handler);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handler);
-    };
-  }, []);
+  if (isInstalled || dismissed) return null;
+  if (!canPromptNative && !isIOS) return null;
 
   const handleInstall = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setShowPrompt(false);
-      localStorage.setItem('bumilceria_pwa_dismissed', 'true');
+    if (canPromptNative) {
+      const { outcome } = await triggerInstall();
+      if (outcome === 'accepted') {
+        setDismissed(true);
+        try {
+          localStorage.setItem('bumilceria_pwa_dismissed', 'true');
+        } catch {
+          // ignore
+        }
+      }
+      return;
     }
-    setDeferredPrompt(null);
+    if (isIOS) {
+      setShowIOSGuide((prev) => !prev);
+    }
   };
 
   const handleDismiss = () => {
-    setShowPrompt(false);
-    sessionStorage.setItem('bumilceria_pwa_dismissed', 'true');
-    localStorage.setItem('bumilceria_pwa_dismissed', 'true');
+    setDismissed(true);
+    try {
+      sessionStorage.setItem('bumilceria_pwa_dismissed', 'true');
+      localStorage.setItem('bumilceria_pwa_dismissed', 'true');
+    } catch {
+      // ignore
+    }
   };
-
-  if (!showPrompt) return null;
 
   return (
     <aside
       className={`pwa-prompt-banner card ${hasMiniPlayer ? 'pwa-prompt-banner--lifted' : ''} ${!hasBottomNav ? 'pwa-prompt-banner--subpage' : ''}`}
       role="region"
-      aria-label="Instalasi Aplikasi"
+      aria-label="Pasang aplikasi Bumil Ceria"
     >
       <div className="pwa-prompt-icon" aria-hidden="true">
         <Smartphone size={20} />
       </div>
       <div className="pwa-prompt-content">
-        <strong>Pasang Aplikasi Bumil Ceria</strong>
+        <strong>Pasang Bumil Ceria di Layar Utama</strong>
         <p className="text-xs text-secondary">
-          Akses langsung dari layar beranda HP Mama &amp; Papa, lebih cepat &amp; praktis.
+          {showIOSGuide
+            ? 'Ketuk ikon Bagikan (Share) di bawah Safari, lalu pilih "Tambahkan ke Layar Utama" ya Ma.'
+            : 'Buka lebih cepat seperti aplikasi di HP Mama & Papa, nyaman dipakai kapan saja.'}
         </p>
       </div>
       <div className="pwa-prompt-actions">
@@ -66,13 +71,21 @@ export default function PWAInstallPrompt({ hasMiniPlayer = false, hasBottomNav =
           className="btn btn-primary pwa-btn-install"
           onClick={handleInstall}
         >
-          <Download size={14} aria-hidden="true" /> Pasang
+          {canPromptNative ? (
+            <>
+              <Download size={14} aria-hidden="true" /> Pasang
+            </>
+          ) : (
+            <>
+              <Share size={14} aria-hidden="true" /> {showIOSGuide ? 'Tutup Cara' : 'Cara Pasang'}
+            </>
+          )}
         </button>
         <button
           type="button"
           className="pwa-btn-close"
           onClick={handleDismiss}
-          aria-label="Tutup banner instalasi"
+          aria-label="Tutup banner pasang aplikasi"
           title="Tutup"
         >
           <X size={18} aria-hidden="true" />

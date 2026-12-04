@@ -3,8 +3,8 @@
  *
  * Dosis mengacu pada rekomendasi WHO Antenatal Care 2016, ACOG (Nutrition During Pregnancy),
  * NIH Office of Dietary Supplements, dan program Kemenkes RI (Buku KIA: TTD minimal 90 tablet,
- * transisi ke MMS 15 zat gizi mikro). Ini panduan umum, bukan resep. Dosis final selalu mengikuti
- * hasil pemeriksaan dokter atau bidan.
+ * transisi ke MMS 15 zat gizi mikro). Panduan umum ini menjadi teman pengingat harian;
+ * dosis terbaik tetap mengikuti arahan dokter atau bidan yang memeriksa Mama.
  */
 
 export const SUPPLEMENT_SOURCES = [
@@ -16,22 +16,22 @@ export const SUPPLEMENT_SOURCES = [
 
 export const TRIMESTER_SUPPLEMENT_FOCUS = {
   1: {
-    title: 'Fokus Trimester 1: Tabung Saraf & Ramah Lambung',
+    title: 'Fokus Trimester 1: Menjaga Awal Tumbuh Kembang & Ramah Lambung',
     summary:
-      'Prioritas utama di awal kehamilan adalah Asam Folat dan Vitamin D. Jika sedang mual atau bedrest, jangan paksa minum tablet berukuran besar sekaligus; Kalsium dan DHA umumnya mulai diprioritaskan di Trimester 2.',
-    tip: 'Jika TTD memicu mual, minum malam menjelang tidur atau konsultasikan ke dokter/bidan.',
+      'Tubuh Mama sedang bekerja luar biasa di awal kehamilan ini. Prioritas utamanya cukup Asam Folat dan Vitamin D dulu ya. Bila sedang mual atau banyak istirahat, santai saja dan tidak perlu memaksa minum banyak tablet sekaligus; Kalsium dan DHA baru mulai diprioritaskan di Trimester 2.',
+    tip: 'Kalau TTD terasa kurang nyaman di perut saat pagi, Mama bisa mencobanya di malam hari menjelang tidur atau ngobrol dengan bidan/dokter untuk pilihan yang lebih lembut.',
   },
   2: {
-    title: 'Fokus Trimester 2: Pertumbuhan Tulang, Darah & Otak',
+    title: 'Fokus Trimester 2: Menemani Tumbuh Pesat Tulang, Darah & Otak',
     summary:
-      'Mual biasanya mulai mereda sementara kebutuhan darah, tulang, dan sel saraf janin melonjak. Saatnya rutin TTD/MMS, Kalsium (beri jeda 2 jam dari zat besi), DHA, dan Vitamin D.',
-    tip: 'Pisahkan jam minum Kalsium (siang/sore) dan TTD/MMS (malam) minimal 2 jam.',
+      'Kabar baiknya, energi Mama biasanya mulai kembali di Trimester 2 ini. Saatnya perlahan merutinkan TTD/MMS, Kalsium, DHA, dan Vitamin D untuk mendukung tulang, darah, dan kecerdasan si Kecil.',
+    tip: 'Supaya manfaatnya maksimal, yuk beri jarak sekitar 2 jam antara Kalsium (siang/sore) dan TTD/MMS (malam) ya Ma.',
   },
   3: {
-    title: 'Fokus Trimester 3: Simpanan Besi, Otak & Siap Bersalin',
+    title: 'Fokus Trimester 3: Menabung Energi & Siap Menyambut Si Kecil',
     summary:
-      'Puncak perkembangan otak janin dan persiapan cadangan darah untuk persalinan. Pastikan TTD (kejar target minimal 90 tablet Buku KIA), Kalsium, DHA, dan Vitamin D berjalan teratur.',
-    tip: 'Jika konsumsi kurma dan makanan tinggi serat, bantu cegah sembelit akibat zat besi.',
+      'Sebentar lagi bertemu si Kecil! Di tahap ini, TTD (menuju minimal 90 tablet Buku KIA), Kalsium, DHA, dan Vitamin D membantu menjaga stamina Mama serta menyempurnakan tumbuh kembang otak dan tulang bayi.',
+    tip: 'Minum air putih cukup dan tambahkan buah berserat atau kurma agar pencernaan Mama tetap terasa ringan.',
   },
 };
 
@@ -43,19 +43,19 @@ export const SUPPLEMENTS = [
     defaultTime: '07:30',
     defaultEnabledByTrimester: { 1: true, 2: true, 3: false },
     kind: 'inti',
-    focus: 'Prioritas utama di trimester 1 untuk tabung saraf',
+    focus: 'Teman setia awal kehamilan untuk tabung saraf si Kecil',
     trimesters: [1, 2],
     trimesterNotes: {
-      1: 'Wajib diprioritaskan setiap hari di Trimester 1 untuk mencegah cacat tabung saraf janin.',
-      2: 'Masih bermanfaat di Trimester 2; boleh dimatikan bila sudah tercakup 400 mcg di dalam TTD/MMS.',
-      3: 'Umumnya sudah tercakup dalam TTD atau MMS di Trimester 3. Aktifkan hanya bila diresepkan terpisah.',
+      1: 'Sangat baik diminum rutin setiap hari di Trimester 1 sebagai hadiah awal terbaik bagi saraf si Kecil.',
+      2: 'Masih boleh dilanjutkan di Trimester 2; kalau sudah tercakup 400 mcg di dalam TTD/MMS, pengingat terpisah ini boleh dimatikan ya Ma.',
+      3: 'Di Trimester 3 umumnya sudah tercakup di dalam TTD atau MMS. Cukup aktifkan bila dokter meresepkannya terpisah.',
     },
-    why: 'Membantu pembentukan sel dan DNA, serta mencegah cacat tabung saraf (spina bifida) pada janin. Paling kritis di minggu-minggu awal.',
-    howToTake: 'Pagi hari, dengan atau tanpa makan. Idealnya mulai sebelum hamil dan lanjut sampai akhir trimester 1.',
+    why: 'Membantu pembentukan sel dan DNA, serta melindungi pembentukan tabung saraf si Kecil sejak minggu-minggu pertama.',
+    howToTake: 'Nyaman diminum di pagi hari, boleh sebelum atau sesudah makan. Sangat baik mulai sebelum hamil dan lanjut sepanjang trimester 1.',
     cautions: [
-      'Banyak TTD dan MMS sudah memuat 400 mcg asam folat. Cek kemasan, lalu matikan pengingat ini jika sudah tercakup agar tidak dobel.',
-      'Dosis tinggi (misalnya 4 sampai 5 mg) hanya atas resep dokter, misalnya pada riwayat cacat tabung saraf, diabetes, atau obat anti kejang.',
-      'Tanpa resep, jangan melebihi 1.000 mcg per hari dari suplemen.',
+      'Banyak TTD dan MMS sudah memuat 400 mcg asam folat. Mama bisa cek kemasannya lalu matikan pengingat ini jika sudah tercakup agar tidak dobel.',
+      'Dosis khusus (misalnya 4 sampai 5 mg) diberikan dokter untuk kondisi tertentu seperti riwayat cacat tabung saraf, diabetes, atau pemakaian obat anti kejang.',
+      'Tanpa anjuran khusus dari dokter, sebaiknya tetap di bawah 1.000 mcg per hari dari suplemen ya Ma.',
     ],
     foods: 'Bayam, brokoli, kacang-kacangan, alpukat, jeruk',
   },
@@ -66,20 +66,20 @@ export const SUPPLEMENTS = [
     defaultTime: '21:00',
     defaultEnabledByTrimester: { 1: true, 2: true, 3: true },
     kind: 'inti',
-    focus: 'Target Buku KIA: minimal 90 tablet selama hamil',
+    focus: 'Target Buku KIA: minimal 90 tablet selama kehamilan',
     trimesters: [1, 2, 3],
     trimesterNotes: {
-      1: 'Mulai rutin; jika mual berat di TM 1, minum malam sebelum tidur atau tanyakan bidan/dokter.',
-      2: 'Sangat penting di TM 2 karena volume darah Mama meningkat cepat. Beri jeda 2 jam dari Kalsium.',
-      3: 'Prioritas utama TM 3 untuk kejar minimal 90 tablet Buku KIA dan cegah anemia saat melahirkan.',
+      1: 'Pelan-pelan mulai dibiasakan ya Ma; bila mual terasa berat, boleh diminum malam sebelum tidur atau tanyakan pilihan yang lebih nyaman ke bidan/dokter.',
+      2: 'Sangat membantu menjaga kebugaran Mama karena volume darah meningkat pesat di Trimester 2. Beri jeda 2 jam dari Kalsium ya.',
+      3: 'Semangat menuntaskan minimal 90 tablet Buku KIA ya Ma, agar tubuh bugar dan cadangan darah siap menyambut persalinan.',
     },
-    why: 'Volume darah ibu naik sekitar 50 persen. Zat besi dibutuhkan untuk hemoglobin agar oksigen cukup untuk janin, dan mencegah anemia, bayi lahir rendah berat badan, serta persalinan prematur.',
-    howToTake: 'Malam sebelum tidur atau minimal 2 jam setelah makan. Minum dengan air putih atau air jeruk (vitamin C membantu penyerapan).',
+    why: 'Volume darah Mama meningkat sekitar 50 persen untuk mengantar oksigen ke si Kecil. Zat besi membantu menjaga energi Mama tetap bugar dan mendukung pertumbuhan berat badan bayi.',
+    howToTake: 'Paling nyaman diminum malam sebelum tidur atau sekitar 2 jam setelah makan, ditemani air putih atau air jeruk agar penyerapannya makin baik.',
     cautions: [
-      'Hindari minum bersama teh, kopi, atau susu. Beri jeda 1 sampai 2 jam.',
-      'Beri jeda minimal 2 jam dari suplemen kalsium.',
-      'Feses menghitam dan sembelit itu umum. Perbanyak serat dan air putih. Jika mual berat, tanyakan bidan soal waktu minum atau jenis lain.',
-      'Jika memakai MMS, jangan minum TTD di hari yang sama.',
+      'Agar zat besinya terserap optimal, beri jeda 1 sampai 2 jam dari teh, kopi, atau susu ya Ma.',
+      'Beri jeda minimal 2 jam dari suplemen kalsium agar keduanya bisa bekerja sama dengan baik.',
+      'Warna feses yang lebih gelap atau BAB agak keras memang wajar terjadi saat minum zat besi. Perbanyak serat dan air putih, atau bicarakan dengan bidan bila terasa kurang nyaman.',
+      'Bila Mama sudah rutin minum MMS, cukup salah satu saja ya agar asupan zat besinya tetap pas.',
     ],
     foods: 'Daging merah, hati ayam, telur, tempe, sayuran hijau tua',
   },
@@ -90,21 +90,21 @@ export const SUPPLEMENTS = [
     defaultTime: '21:00',
     defaultEnabledByTrimester: { 1: false, 2: false, 3: false },
     kind: 'alternatif',
-    focus: 'Pengganti TTD dari Kemenkes, pilih salah satu',
+    focus: 'Pilihan praktis pengganti TTD dari Kemenkes',
     trimesters: [1, 2, 3],
     trimesterNotes: {
-      1: 'Praktis di TM 1 jika mendapat MMS dari Puskesmas/dokter karena cukup 1 tablet mencakup 15 mikronutrien.',
-      2: 'Gunakan sebagai pengganti TTD sepanjang TM 2. Tetap beri jeda 2 jam dari Kalsium.',
-      3: 'Lanjutkan rutin hingga melahirkan (target 180 tablet). Jangan digabung dengan TTD.',
+      1: 'Praktis sekali di Trimester 1 jika Mama mendapat MMS dari Puskesmas/dokter karena cukup 1 tablet sudah mencakup 15 mikronutrien.',
+      2: 'Bisa dilanjutkan sebagai pengganti TTD sepanjang Trimester 2. Tetap beri jeda sekitar 2 jam dari Kalsium ya Ma.',
+      3: 'Lanjutkan dengan tenang hingga persalinan (target 180 tablet). Cukup pilih MMS saja tanpa perlu digabung TTD.',
     },
-    why: 'Tablet MMS standar Kemenkes memuat antara lain asam folat 400 mcg, zat besi 30 mg, yodium 150 mcg, vitamin D 200 IU, serta vitamin A, C, E, B kompleks, zinc, tembaga, dan selenium.',
-    howToTake: '1 tablet per hari, setelah makan, dengan air putih. Dikonsumsi rutin sepanjang kehamilan.',
+    why: 'Tablet MMS standar Kemenkes memuat 15 mikronutrien lengkap: asam folat 400 mcg, zat besi 30 mg, yodium 150 mcg, vitamin D 200 IU, serta vitamin A, C, E, B kompleks, zinc, tembaga, dan selenium.',
+    howToTake: 'Cukup 1 tablet sehari setelah makan dengan air putih, rutin menemani perjalanan kehamilan Mama.',
     cautions: [
-      'Pilih salah satu: MMS atau TTD. Jangan minum keduanya di hari yang sama agar zat besi tidak berlebih.',
-      'Jika pakai MMS, pengingat asam folat dan yodium terpisah biasanya tidak perlu.',
-      'Beri jeda minimal 2 jam dari suplemen kalsium.',
+      'Pilih salah satu yang Mama gunakan, MMS atau TTD, agar asupan zat besi tetap seimbang dan nyaman di tubuh.',
+      'Jika sudah minum MMS, biasanya pengingat asam folat dan yodium terpisah tidak perlu dinyalakan lagi.',
+      'Beri jeda minimal 2 jam dari suplemen kalsium agar penyerapannya optimal.',
     ],
-    foods: 'Tetap lengkapi dengan makanan bergizi seimbang',
+    foods: 'Tetap nikmati makanan harian bergizi seimbang sesuai selera Mama',
   },
   {
     id: 'kalsium',
@@ -113,18 +113,18 @@ export const SUPPLEMENTS = [
     defaultTime: '15:00',
     defaultEnabledByTrimester: { 1: false, 2: true, 3: true },
     kind: 'inti',
-    focus: 'Prioritas Trimester 2 dan 3 untuk tulang janin & cegah preeklamsia',
+    focus: 'Teman kuat tulang si Kecil & menjaga tekanan darah di TM 2 dan 3',
     trimesters: [2, 3],
     trimesterNotes: {
-      1: 'Di TM 1 umumnya cukup dari makanan harian dulu agar tidak memperberat mual; mulai rutin di TM 2 (kecuali diresepkan dokter lebih awal).',
-      2: 'Mulai rutin di TM 2 saat tulang janin mengeras dan untuk membantu menurunkan risiko preeklamsia.',
-      3: 'Kebutuhan puncak di TM 3 untuk pengerasan tulang/gigi janin dan membantu mengurangi kram kaki Mama.',
+      1: 'Di Trimester 1 santai dulu ya Ma, bisa dipenuhi dari makanan harian agar tidak memperberat mual. Nanti mulai rutin di Trimester 2 kecuali dokter menganjurkan lebih awal.',
+      2: 'Saat yang tepat mulai rutin di Trimester 2 untuk menopang pengerasan tulang si Kecil sekaligus membantu menjaga tekanan darah Mama tetap stabil.',
+      3: 'Di Trimester 3 kalsium sangat membantu menyempurnakan tulang dan gigi bayi serta mengurangi pegal atau kram kaki Mama.',
     },
-    why: 'Membentuk tulang, gigi, jantung, dan otot janin. Jika asupan kurang, kalsium diambil dari tulang ibu. WHO menganjurkan suplemen kalsium 1,5 sampai 2 g per hari di wilayah dengan asupan kalsium rendah untuk menurunkan risiko preeklamsia.',
-    howToTake: 'Siang atau sore setelah makan. Bagi dosis, maksimal sekitar 500 mg per kali minum agar terserap baik.',
+    why: 'Membantu membentuk tulang, gigi, jantung, dan otot si Kecil sekaligus menjaga kesehatan tulang Mama. WHO juga menganjurkan kecukupan kalsium untuk membantu menurunkan risiko preeklamsia.',
+    howToTake: 'Nyaman diminum siang atau sore setelah makan. Bila dosisnya besar, bagi maksimal sekitar 500 mg per kali minum agar tubuh mudah menyerapnya.',
     cautions: [
-      'Wajib beri jeda minimal 2 jam dari TTD atau MMS karena kalsium menghambat penyerapan zat besi.',
-      'Dosis suplemen mengikuti anjuran dokter atau bidan, terutama bila ada riwayat batu ginjal.',
+      'Beri jeda minimal 2 jam dari TTD atau MMS ya Ma, supaya kalsium tidak menghalangi penyerapan zat besi.',
+      'Sesuaikan dosis dengan anjuran dokter atau bidan, terutama bila Mama pernah memiliki riwayat batu ginjal.',
     ],
     foods: 'Susu, yogurt, keju, ikan teri, tahu, tempe, sayuran hijau',
   },
@@ -135,18 +135,18 @@ export const SUPPLEMENTS = [
     defaultTime: '08:00',
     defaultEnabledByTrimester: { 1: true, 2: true, 3: true },
     kind: 'inti',
-    focus: 'Membantu penyerapan kalsium dan imunitas sepanjang kehamilan',
+    focus: 'Menjaga daya tahan tubuh & membantu serap kalsium',
     trimesters: [1, 2, 3],
     trimesterNotes: {
-      1: 'Dukung daya tahan tubuh dan perkembangan awal plasenta. Sediaan kapsul lunak biasanya mudah ditelan saat mual.',
-      2: 'Bekerja sama dengan Kalsium untuk pembentukan tulang janin di TM 2.',
-      3: 'Menjaga kadar vitamin D ibu dan cadangan awal bayi baru lahir menjelang persalinan.',
+      1: 'Membantu menjaga daya tahan tubuh Mama sejak awal. Kapsul lunaknya biasanya kecil dan ramah ditelan saat mual.',
+      2: 'Bekerja sama dengan Kalsium untuk membantu menguatkan tulang dan gigi si Kecil di Trimester 2.',
+      3: 'Menjaga kebugaran Mama serta menjadi tabungan awal vitamin D yang baik untuk bayi saat lahir.',
     },
-    why: 'Membantu tubuh menyerap kalsium dan fosfor, mendukung tulang dan gigi janin, serta daya tahan tubuh. Kadar cukup berkaitan dengan risiko preeklamsia dan diabetes gestasional yang lebih rendah.',
-    howToTake: 'Pagi bersama sarapan yang mengandung sedikit lemak agar terserap. Tambah sinar matahari pagi 10 sampai 15 menit sebelum jam 9.',
+    why: 'Membantu tubuh menyerap kalsium dan fosfor, mendukung pertumbuhan tulang bayi, serta menjaga daya tahan tubuh dan kestabilan kehamilan Mama.',
+    howToTake: 'Minum di pagi hari bersama sarapan agar terserap baik, dan nikmati hangatnya matahari pagi 10 sampai 15 menit sebelum jam 9 bila sempat.',
     cautions: [
-      'Batas atas aman umumnya 4.000 IU per hari. Dosis lebih tinggi hanya jika diresepkan karena hasil lab menunjukkan kekurangan.',
-      'Cek apakah prenatal atau MMS Anda sudah memuat vitamin D.',
+      'Batas atas aman umumnya 4.000 IU per hari. Dosis lebih tinggi biasanya diberikan dokter berdasarkan hasil cek lab Vitamin D.',
+      'Mama bisa cek label prenatal atau MMS apakah sudah memuat Vitamin D agar dosisnya pas.',
     ],
     foods: 'Ikan berlemak (salmon, sarden), kuning telur, susu yang difortifikasi',
   },
@@ -157,18 +157,18 @@ export const SUPPLEMENTS = [
     defaultTime: '12:30',
     defaultEnabledByTrimester: { 1: false, 2: true, 3: true },
     kind: 'inti',
-    focus: 'Prioritas Trimester 2 dan 3 untuk otak dan mata janin',
+    focus: 'Nutrisi cerdas untuk otak dan mata si Kecil di TM 2 dan 3',
     trimesters: [2, 3],
     trimesterNotes: {
-      1: 'Di TM 1 masih opsional (sering terasa amis saat mual); cukup dari ikan matang jika selera, lalu rutin di TM 2.',
-      2: 'Mulai rutin di TM 2 saat jaringan otak dan retina mata janin mulai terbentuk pesat.',
-      3: 'Sangat penting di TM 3 karena laju pertumbuhan otak dan sistem saraf janin mencapai puncaknya.',
+      1: 'Di Trimester 1 boleh santai dulu karena aromanya kadang terasa amis saat mual; penuhi dari ikan matang bila selera, lalu rutin di Trimester 2 ya Ma.',
+      2: 'Mulai rutin di Trimester 2 saat jaringan otak dan mata si Kecil berkembang dengan sangat cepat.',
+      3: 'Sangat bermanfaat di Trimester 3 karena pertumbuhan otak dan sistem saraf bayi sedang mencapai puncaknya.',
     },
-    why: 'DHA adalah komponen struktur otak dan retina janin. Asupan cukup mendukung perkembangan kognitif dan penglihatan, dan dapat membantu menurunkan risiko persalinan prematur dini.',
-    howToTake: 'Bersama makan siang agar tidak terasa amis dan lebih terserap. Pilih produk yang dimurnikan atau berbasis alga.',
+    why: 'DHA menjadi bahan penyusun penting bagi otak dan retina mata bayi, membantu perkembangan kognitif, penglihatan, dan menjaga kehamilan tetap cukup bulan.',
+    howToTake: 'Minum bersama makan siang agar terasa lebih nyaman tanpa sendawa amis. Pilih sediaan minyak ikan murni atau berbasis alga.',
     cautions: [
-      'Pilih ikan rendah merkuri (salmon, sarden, kembung, lele). Hindari hiu, todak, dan tuna berukuran besar.',
-      'Jika sedang memakai obat pengencer darah atau akan operasi, tanyakan dokter dahulu.',
+      'Pilih ikan yang ramah bumil dan rendah merkuri seperti kembung, salmon, sarden, atau lele, dan hindari ikan hiu, todak, atau tuna besar.',
+      'Jika Mama sedang mengonsumsi obat pengencer darah atau berencana menjalani tindakan operasi, konsultasikan dahulu dengan dokter ya.',
     ],
     foods: 'Ikan kembung, sarden, salmon, ikan teri, kenari',
   },
@@ -179,51 +179,51 @@ export const SUPPLEMENTS = [
     defaultTime: '08:00',
     defaultEnabledByTrimester: { 1: false, 2: false, 3: false },
     kind: 'sesuai kebutuhan',
-    focus: 'Perkembangan otak janin dan fungsi tiroid ibu',
+    focus: 'Mendukung perkembangan otak janin & hormon tiroid Mama',
     trimesters: [1, 2, 3],
     trimesterNotes: {
-      1: 'Penting untuk hormon tiroid awal; aktifkan bila tidak minum MMS/prenatal yang memuat yodium.',
-      2: 'Lanjutkan garam beryodium dan aktifkan pengingat bila mendapat resep suplemen yodium terpisah.',
-      3: 'Tetap jaga asupan garam beryodium dan ikan laut matang hingga persalinan dan menyusui.',
+      1: 'Penting untuk hormon tiroid sejak awal; nyalakan pengingat ini bila Mama tidak memakai MMS atau prenatal yang sudah mengandung yodium.',
+      2: 'Cukup lanjutkan masak dengan garam beryodium, dan aktifkan pengingat bila mendapat suplemen yodium terpisah.',
+      3: 'Tetap jaga asupan garam beryodium dan ikan laut matang hingga masa menyusui nanti ya Ma.',
     },
-    why: 'Dibutuhkan untuk hormon tiroid ibu yang menunjang perkembangan otak dan saraf janin sejak awal. Kekurangan yodium berat berisiko pada gangguan kecerdasan anak.',
-    howToTake: 'Pagi setelah makan. Gunakan garam beryodium untuk memasak sebagai dasar asupan.',
+    why: 'Membantu hormon tiroid Mama bekerja seimbang untuk mendukung perkembangan otak dan sistem saraf si Kecil.',
+    howToTake: 'Minum pagi hari setelah sarapan. Memakai garam beryodium untuk masakan harian sudah menjadi langkah dasar yang sangat baik.',
     cautions: [
-      'MMS dan banyak prenatal sudah memuat yodium 150 mcg. Aktifkan hanya jika Anda memakai suplemen yodium terpisah.',
-      'Jika punya penyakit tiroid, konsultasikan dosis dengan dokter.',
+      'MMS dan sebagian besar vitamin prenatal sudah mengandung yodium 150 mcg, jadi cukup aktifkan jika memakai suplemen terpisah.',
+      'Bila Mama memiliki riwayat kondisi tiroid, diskusikan dosis yang paling nyaman bersama dokter.',
     ],
     foods: 'Garam beryodium, ikan laut, telur, susu, udang',
   },
   {
     id: 'b6',
     name: 'Vitamin B6',
-    dose: '10 sampai 25 mg, 3 sampai 4 kali sehari, hanya atas anjuran dokter',
+    dose: '10 sampai 25 mg, 3 sampai 4 kali sehari, atas anjuran dokter',
     defaultTime: '07:00',
     defaultEnabledByTrimester: { 1: false, 2: false, 3: false },
     kind: 'sesuai kebutuhan',
-    focus: 'Khusus Trimester 1 bila mual muntah mengganggu',
+    focus: 'Pendamping lembut di TM 1 bila mual terasa mengganggu',
     trimesters: [1],
     trimesterNotes: {
-      1: 'Relevan khusus di TM 1 bila mual mengganggu aktivitas (aktifkan jika diresepkan dokter/bidan).',
-      2: 'Biasanya tidak perlu lagi di TM 2 kecuali mual masih berlanjut atas arahan dokter.',
-      3: 'Umumnya tidak diperlukan sebagai suplemen terpisah di TM 3.',
+      1: 'Bisa sangat membantu meringankan mual di Trimester 1 bila diresepkan oleh dokter atau bidan.',
+      2: 'Umumnya tidak perlu lagi di Trimester 2 saat mual sudah mereda, kecuali atas arahan dokter.',
+      3: 'Di Trimester 3 biasanya sudah tidak diperlukan sebagai suplemen terpisah.',
     },
-    why: 'ACOG memasukkan vitamin B6 sebagai pilihan awal untuk meredakan mual muntah kehamilan, sering dipadukan dengan penanganan non obat seperti makan porsi kecil dan jahe.',
-    howToTake: 'Ikuti jadwal dari dokter atau bidan. Satu pengingat di sini bisa dipakai sebagai pemicu dosis pertama.',
+    why: 'ACOG merekomendasikan Vitamin B6 sebagai pilihan awal yang lembut untuk membantu meredakan mual kehamilan, beriringan dengan makan porsi kecil dan minuman jahe hangat.',
+    howToTake: 'Ikuti jadwal yang diberikan dokter atau bidan. Pengingat di sini bisa membantu menandai dosis pertama Mama.',
     cautions: [
-      'Jangan memulai sendiri bila mual ringan. Coba dulu makan sedikit tapi sering, rebusan jahe, dan istirahat cukup.',
-      'Batas atas aman umumnya 100 mg per hari untuk dewasa. Jangan menambah dosis tanpa arahan.',
+      'Kalau mual masih ringan, Mama bisa mencoba makan sedikit tapi sering, seduhan jahe hangat, dan istirahat cukup terlebih dahulu.',
+      'Batas atas aman umumnya 100 mg per hari untuk dewasa, jadi tetap ikuti takaran dari dokter ya Ma.',
     ],
     foods: 'Pisang, kentang, ayam, ikan, kacang-kacangan',
   },
 ];
 
 export const SUPPLEMENT_SAFETY_NOTES = [
-  'Vitamin A dalam bentuk retinol dosis tinggi (di atas 10.000 IU atau 3.000 mcg per hari) dapat membahayakan janin. Hindari suplemen vitamin A terpisah tanpa resep.',
-  'Aspirin dosis rendah hanya untuk ibu dengan risiko preeklamsia tinggi dan wajib atas resep dokter kandungan. Jangan dikonsumsi sendiri.',
-  'Obat atau suplemen resep lain (misalnya heparin atau progesteron) bisa ditambahkan lewat pengingat khusus di bawah.',
-  'Suplemen herbal dan jamu tidak otomatis aman untuk ibu hamil. Tanyakan dokter atau bidan sebelum memulai.',
-  'Bawa semua suplemen yang diminum ke setiap kontrol kehamilan agar dosis total bisa dicek.',
+  'Vitamin A dalam bentuk retinol dosis tinggi (di atas 10.000 IU atau 3.000 mcg per hari) kurang aman bagi janin, jadi sebaiknya hindari suplemen vitamin A terpisah tanpa resep dokter.',
+  'Aspirin dosis rendah hanya diberikan oleh dokter kandungan bagi Mama dengan kebutuhan pencegahan preeklamsia tertentu, sehingga tidak perlu dikonsumsi sendiri tanpa resep.',
+  'Obat atau suplemen khusus dari dokter (seperti penguat kandungan atau pengencer darah) bisa Mama catat rapi lewat fitur pengingat khusus di bawah agar tidak terlewat.',
+  'Untuk suplemen herbal atau jamu, yuk tanyakan dulu ke dokter atau bidan agar Mama merasa tenang dan yakin keamanannya.',
+  'Membawa semua kemasan vitamin saat kontrol akan membantu dokter memastikan dosisnya sudah pas dan nyaman untuk Mama.',
 ];
 
 const SUPPLEMENT_MAP = Object.fromEntries(SUPPLEMENTS.map((s) => [s.id, s]));
@@ -321,7 +321,7 @@ export function getTimingConflicts(reminders) {
     })
     .map((iron) => ({
       ids: [calcium.id, iron.id],
-      message: `Jadwal Kalsium (${calcium.time}) terlalu dekat dengan ${iron.name} (${iron.time}). Beri jeda minimal 2 jam agar zat besi tetap terserap.`,
+      message: `Jadwal Kalsium (${calcium.time}) berdekatan dengan ${iron.name} (${iron.time}). Agar zat besinya terserap maksimal untuk Mama dan si Kecil, yuk geser salah satunya minimal 2 jam ya.`,
     }));
 }
 
@@ -333,7 +333,7 @@ export function getDuplicateWarnings(reminders) {
   const warnings = [];
   if (active.some((r) => r.id === 'ttd') && active.some((r) => r.id === 'mms')) {
     warnings.push(
-      'TTD dan MMS sama-sama aktif. Pilih salah satu agar zat besi tidak berlebih.',
+      'TTD dan MMS sama-sama aktif hari ini. Agar tubuh tetap nyaman dan zat besinya pas, Mama cukup pilih salah satu saja ya.',
     );
   }
   return warnings;

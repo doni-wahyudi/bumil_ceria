@@ -366,8 +366,8 @@ function Checklist() {
             <div className="checklist-empty card">
               <p>
                 {filter === 'done'
-                  ? 'Belum ada tugas yang selesai pada filter ini. Tandai tugas mingguan yang sudah Anda selesaikan.'
-                  : 'Semua tugas pada filter ini sudah selesai.'}
+                  ? 'Pelan-pelan ya Ma, belum ada item yang dicentang pada pilihan ini. Tandai setiap langkah kecil yang sudah Mama lakukan.'
+                  : 'Hebat sekali! Semua persiapan pada pilihan ini sudah tuntas.'}
               </p>
             </div>
           )}

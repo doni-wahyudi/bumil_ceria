@@ -17,7 +17,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setError('Email dan kata sandi harus diisi.');
+      setError('Yuk lengkapi email dan kata sandi dulu ya.');
       return;
     }
     setLoading(true);

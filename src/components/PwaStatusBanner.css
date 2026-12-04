@@ -1,0 +1,51 @@
+/* PwaStatusBanner - Calm offline indicator and PWA update prompt */
+
+.pwa-status-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px var(--space-3) 0;
+}
+
+.pwa-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.pwa-status-bar--offline {
+  background: var(--color-accent-light);
+  color: var(--color-accent-dark);
+  border: 1px solid rgba(var(--color-accent-rgb), 0.35);
+}
+
+.pwa-status-bar--online {
+  background: var(--color-secondary-light);
+  color: var(--color-secondary-dark);
+  border: 1px solid rgba(var(--color-secondary-rgb), 0.35);
+}
+
+.pwa-status-bar--update {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.35);
+}
+
+.pwa-status-reload-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}

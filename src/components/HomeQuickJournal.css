@@ -263,6 +263,7 @@
   line-height: 1.45;
 }
 
-[data-theme="dark"] .home-journal-error {
+[data-theme="dark"] .home-journal-error,
+[data-theme="midnight"] .home-journal-error {
   color: #FCA5A5;
 }

@@ -14,6 +14,7 @@ import {
   Award,
 } from 'lucide-react';
 import { LAMPUNG_HOSPITALS, EMERGENCY_RED_FLAGS } from '../data/lampungHospitals';
+import CustomProvidersSection from '../components/CustomProvidersSection';
 import './HospitalDirectory.css';
 
 function HospitalDirectory() {
@@ -51,11 +52,14 @@ function HospitalDirectory() {
         <div>
           <div className="hd-header-badge">
             <Building2 size={14} aria-hidden="true" />
-            <span>Faskes Maternal Bandar Lampung</span>
+            <span>Faskes &amp; Kontak Siaga</span>
           </div>
-          <h1>Direktori RS &amp; Rujukan</h1>
+          <h1>Faskes &amp; Dokter Pilihan</h1>
         </div>
       </header>
+
+      {/* User's own custom RS, Bidan & Sp.OG anywhere in Indonesia */}
+      <CustomProvidersSection />
 
       {/* Emergency Protocol & Red Flags Alert */}
       <section className="hd-emergency-card card animate-fade-in-up" style={{ animationDelay: '40ms' }} aria-label="Protokol darurat dan tanda bahaya">

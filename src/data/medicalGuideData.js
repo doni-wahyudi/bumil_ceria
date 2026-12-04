@@ -105,7 +105,7 @@ export const USG_INDICATORS = [
     unit: 'bpm',
     description: 'Frekuensi detak jantung janin per menit.',
     clinicalMeaning: 'Indikator utama pasokan oksigen dan kesejahteraan janin di dalam rahim.',
-    mitigation: '< 110 bpm menetap: waspada gawat janin (fetal distress) -> SEGERA KE IGD! > 160 bpm: waspada takikardia akibat demam ibu, dehidrasi, atau infeksi cairan ketuban.',
+    mitigation: 'Bila DJJ menetap di bawah 110 bpm, yuk segera periksa ke IGD agar kondisi si Kecil langsung dipantau dokter. Bila di atas 160 bpm, dokter akan mengecek apakah Mama sedang demam, kurang cairan, atau perlu penanganan lanjutan.',
     badge: 'Kesejahteraan Janin',
   },
   {
@@ -117,8 +117,8 @@ export const USG_INDICATORS = [
     normalRange: '5 – 24 cm (Ideal: 8 – 18 cm)',
     unit: 'cm',
     description: 'Volume cairan ketuban diukur dari jumlah kedalaman 4 kuadran rahim.',
-    clinicalMeaning: 'Melindungi janin dari benturan luar, membantu pematangan paru janin, dan mencegah jepitan tali pusat.',
-    mitigation: 'AFI < 5 cm (Oligohidramnion): Minum air putih 2.5–3 liter/hari, istirahat berbaring, waspadai rembesan ketuban. AFI > 24 cm (Polihidramnion): Skrining diabetes dan USG organ cerna janin.',
+    clinicalMeaning: 'Melindungi janin dari benturan luar, membantu pematangan paru janin, dan menjaga kenyamanan gerak si Kecil.',
+    mitigation: 'Jika AFI < 5 cm, perbanyak minum air putih 2.5–3 liter/hari, istirahat berbaring miring kiri, dan ikuti pemantauan dokter. Jika AFI > 24 cm, dokter biasanya menyarankan cek gula darah dan evaluasi USG berkala.',
     badge: 'Air Ketuban',
   },
   {
@@ -130,8 +130,8 @@ export const USG_INDICATORS = [
     normalRange: 'Letak: Fundus / Korpus Anterior / Posterior. Derajat: Grade 0 s/d Grade III',
     unit: '',
     description: 'Posisi melekatnya ari-ari pada dinding rahim dan tingkat kematangan kalsifikasinya.',
-    clinicalMeaning: 'Organ utama pemasok nutrisi dan oksigen dari tubuh ibu ke pembuluh darah janin.',
-    mitigation: 'Plasenta Letak Rendah / Previa (< 2 cm dari mulut rahim): DILARANG berhubungan seksual, hindari angkat beban berat, dilarang pijat perut, siapkan persalinan sesar jika menutup jalan lahir hingga aterm.',
+    clinicalMeaning: 'Organ istimewa pemasok nutrisi dan oksigen dari tubuh Mama ke buah hati.',
+    mitigation: 'Bila plasenta letak rendah (< 2 cm dari mulut rahim), dokter biasanya menyarankan istirahat lebih banyak, menunda hubungan intim, menghindari angkat beban berat dan pijat perut, serta merencanakan metode persalinan teraman bersama Sp.OG.',
     badge: 'Posisi Ari-ari',
   },
 ];
@@ -144,43 +144,43 @@ export const MATERNAL_VITAL_GUIDELINES = {
     name: 'Tekanan Darah (Tensi)',
     unit: 'mmHg',
     normal: '< 120/80 mmHg',
-    description: 'Pemeriksaan tensi untuk mendeteksi dini risiko preeklampsia (keracunan kehamilan) yang dapat menyebabkan kejang dan gangguan aliran darah ke plasenta.',
+    description: 'Pemeriksaan tensi rutin membantu memastikan tekanan darah Mama stabil dan aliran nutrisi ke plasenta berjalan lancar.',
     levels: [
-      { maxSys: 119, maxDia: 79, status: 'normal', label: 'Normal', color: 'success', advice: 'Tekanan darah bagus! Pertahankan pola makan seimbang dan istirahat teratur.' },
-      { maxSys: 139, maxDia: 89, status: 'warning', label: 'Pra-Hipertensi', color: 'warning', advice: 'Tensi mulai meningkat. Kurangi makanan asin/gurih, kelola stres, dan perbanyak istirahat miring ke kiri.' },
-      { maxSys: 159, maxDia: 109, status: 'danger', label: 'Waspada Preeklampsia', color: 'danger', advice: 'Tensi tinggi (≥ 140/90). Segera konsultasi ke dokter kandungan, periksa protein urine di laboratorium, dan istirahat total.' },
-      { maxSys: 999, maxDia: 999, status: 'critical', label: 'Krisis Hipertensi Darurat', color: 'danger', advice: 'Tensi sangat tinggi (≥ 160/110). SEGERA KE IGD RUMAH SAKIT terdekat! Waspada pusing berputar, pandangan kabur, atau nyeri ulu hati.' },
+      { maxSys: 119, maxDia: 79, status: 'normal', label: 'Normal', color: 'success', advice: 'Alhamdulillah, tekanan darah Mama sangat baik! Pertahankan istirahat teratur dan pola makan seimbang ya.' },
+      { maxSys: 139, maxDia: 89, status: 'warning', label: 'Perlu Dipantau', color: 'warning', advice: 'Tensi sedikit naik, yuk kurangi dulu makanan tinggi garam, tenangkan pikiran, dan perbanyak istirahat miring ke kiri ya Ma.' },
+      { maxSys: 159, maxDia: 109, status: 'danger', label: 'Perlu Evaluasi Preeklampsia', color: 'danger', advice: 'Tensi berada di ≥ 140/90. Agar Mama dan si Kecil tetap aman, yuk segera konsultasi ke dokter kandungan untuk cek protein urine dan beristirahat cukup.' },
+      { maxSys: 999, maxDia: 999, status: 'critical', label: 'Perlu Penanganan Segera', color: 'danger', advice: 'Tensi cukup tinggi (≥ 160/110). Tetap tenang dan yuk langsung ke IGD rumah sakit terdekat agar Mama dan si Kecil segera mendapat penanganan terbaik, terutama bila disertai pusing, pandangan kabur, atau nyeri ulu hati.' },
     ],
   },
   lila: {
     name: 'Lingkar Lengan Atas (LiLA)',
     unit: 'cm',
     cutoff: 23.5,
-    description: 'Standar nasional Buku KIA untuk menilai status gizi ibu dan cadangan energi jangka panjang.',
+    description: 'Standar Buku KIA untuk membantu memantau kecukupan gizi dan cadangan energi Mama selama hamil.',
     levels: [
-      { min: 23.5, status: 'normal', label: 'Gizi Cukup (Normal)', color: 'success', advice: 'Status gizi ibu baik (≥ 23.5 cm). Pertahankan asupan makanan bergizi seimbang.' },
-      { min: 0, status: 'danger', label: 'Risiko KEK (Kurang Energi Kronis)', color: 'danger', advice: 'LiLA di bawah 23.5 cm berisiko melahirkan bayi BBLR (< 2500g) dan stunting. Program Mitigasi: Konsumsi 2 butir telur/hari, susu hamil, tempe/tahu, dan makanan tambahan (PMT) tinggi protein.' },
+      { min: 23.5, status: 'normal', label: 'Gizi Cukup (Normal)', color: 'success', advice: 'Keren Ma! Status gizi sangat baik (≥ 23.5 cm). Teruskan pola makan bergizi seimbang ya.' },
+      { min: 0, status: 'danger', label: 'Perlu Tambahan Gizi (KEK)', color: 'danger', advice: 'LiLA di bawah 23.5 cm tanda tubuh Mama butuh tambahan energi. Yuk pelan-pelan lengkapi dengan 2 butir telur/hari, susu hamil, tempe/tahu, dan camilan tinggi protein agar si Kecil tumbuh optimal.' },
     ],
   },
   hemoglobin: {
     name: 'Kadar Hemoglobin (Hb Darah)',
     unit: 'g/dL',
-    description: 'Mengukur kecukupan sel darah merah pengangkut oksigen untuk ibu dan pertumbuhan janin.',
+    description: 'Mengukur kecukupan sel darah merah pembawa oksigen agar Mama bugar dan si Kecil tumbuh optimal.',
     levels: [
-      { min: 11.0, status: 'normal', label: 'Normal (Hb Cukup)', color: 'success', advice: 'Kadar Hb baik (≥ 11.0 g/dL). Lanjutkan minum Tablet Tambah Darah (TTD) harian secara teratur.' },
-      { min: 10.0, status: 'warning', label: 'Anemia Ringan (10.0–10.9)', color: 'warning', advice: 'Anemia ringan. Minum TTD rutin sebelum tidur dengan air jeruk (kaya vit C). HINDARI minum teh, kopi, atau susu 2 jam sebelum/sesudah TTD.' },
-      { min: 8.0, status: 'danger', label: 'Anemia Sedang (8.0–9.9)', color: 'danger', advice: 'Anemia sedang. Konsultasikan ke dokter untuk evaluasi dosis suplemen zat besi, konsumsi hati ayam, daging merah, dan sayuran hijau tua.' },
-      { min: 0, status: 'critical', label: 'Anemia Berat (< 8.0)', color: 'danger', advice: 'Hb sangat rendah. Bahaya perdarahan saat melahirkan! Segera ke dokter spesialis untuk kemungkinan terapi infus zat besi atau transfusi darah.' },
+      { min: 11.0, status: 'normal', label: 'Normal (Hb Cukup)', color: 'success', advice: 'Hebat Ma, kadar Hb baik (≥ 11.0 g/dL)! Teruskan minum Tablet Tambah Darah (TTD) harian dengan santai dan teratur.' },
+      { min: 10.0, status: 'warning', label: 'Anemia Ringan (10.0–10.9)', color: 'warning', advice: 'Hb sedikit turun dan bisa segera dikejar kok Ma. Minum TTD rutin menjelang tidur dengan air putih atau jus jeruk, serta beri jarak 2 jam dari teh, kopi, atau susu ya.' },
+      { min: 8.0, status: 'danger', label: 'Anemia Sedang (8.0–9.9)', color: 'danger', advice: 'Yuk konsultasikan ke dokter untuk penyesuaian dosis zat besi, sambil memperkaya menu harian dengan hati ayam matang, daging merah, telur, dan sayuran hijau.' },
+      { min: 0, status: 'critical', label: 'Anemia Perlu Penanganan (< 8.0)', color: 'danger', advice: 'Kadar Hb cukup rendah sehingga Mama perlu dukungan medis lebih cepat. Yuk segera temui dokter kandungan agar bisa dibantu terapi zat besi yang paling efektif.' },
     ],
   },
   bloodSugar: {
     name: 'Gula Darah Sewaktu (GDS)',
     unit: 'mg/dL',
-    description: 'Skrining risiko Diabetes Melitus Gestasional (kencing manis saat hamil) di trimester 2–3.',
+    description: 'Pemantauan gula darah di trimester 2–3 agar energi Mama dan pertumbuhan berat janin tetap seimbang.',
     levels: [
-      { max: 139, status: 'normal', label: 'Normal (< 140)', color: 'success', advice: 'Kadar gula darah stabil dalam batas aman.' },
-      { max: 199, status: 'warning', label: 'Perlu Perhatian (140–199)', color: 'warning', advice: 'Kadar gula darah di atas batas optimal. Batasi konsumsi minuman manis, sirup, camilan tinggi gula, dan perbanyak serat sayuran.' },
-      { max: 9999, status: 'danger', label: 'Waspada Diabetes Gestasional (≥ 200)', color: 'danger', advice: 'Gula darah tinggi dapat membuat janin tumbuh terlalu besar (makrosomia > 4kg). Wajib konsultasi ke dokter untuk tes TTGO.' },
+      { max: 139, status: 'normal', label: 'Normal (< 140)', color: 'success', advice: 'Alhamdulillah, kadar gula darah Mama stabil dalam rentang yang sehat.' },
+      { max: 199, status: 'warning', label: 'Perlu Dijaga (140–199)', color: 'warning', advice: 'Kadar gula darah sedikit di atas angka ideal. Yuk kurangi perlahan minuman manis atau sirup, dan perbanyak sayur serta protein ya Ma.' },
+      { max: 9999, status: 'danger', label: 'Perlu Cek Lanjutan (≥ 200)', color: 'danger', advice: 'Gula darah tampak meningkat. Jangan cemas dulu ya Ma; yuk konsultasikan ke dokter untuk tes lanjutan (TTGO) agar pola makan dan berat badan si Kecil tetap terjaga ideal.' },
     ],
   },
 };
@@ -193,37 +193,37 @@ export const PREGNANCY_RED_FLAGS = [
     id: 'bleeding',
     title: 'Perdarahan dari Jalan Lahir',
     desc: 'Keluar bercak darah segar atau gumpalan darah merah, baik disertai nyeri perut maupun tidak.',
-    urgency: 'Segera ke IGD RSIA terdekat. Jangan berhubungan seksual atau memijat perut.',
+    urgency: 'Tetap tenang, istirahat berbaring, hindari memijat perut, dan yuk segera periksa ke IGD RSIA terdekat.',
   },
   {
     id: 'fluid_leak',
     title: 'Keluar Cairan Ketuban (Ketuban Pecah Dini)',
-    desc: 'Cairan bening/kekuningan merembes atau menyembur tanpa bisa ditahan, berbau amis khas.',
-    urgency: 'Gunakan pembalut bersih dan segera ke RS! Bahaya infeksi dan tali pusat menumbung jika cairan habis.',
+    desc: 'Cairan bening/kekuningan merembes atau mengalir keluar tanpa bisa ditahan.',
+    urgency: 'Gunakan pembalut bersih, tenangkan napas, dan segera menuju RS agar dokter dapat memastikan kondisi si Kecil tetap aman.',
   },
   {
     id: 'headache_vision',
     title: 'Pusing Hebat, Mata Kabur & Nyeri Ulu Hati',
-    desc: 'Sakit kepala tidak mereda dengan istirahat, pandangan berkunang-kunang, dan rasa perih di bawah tulang dada.',
-    urgency: 'Gejala utama ancaman preeklampsia berat / eklampsia (kejang). Wajib penanganan medis segera.',
+    desc: 'Sakit kepala tidak mereda setelah istirahat, pandangan berkunang-kunang, atau perih di ulu hati.',
+    urgency: 'Sinyal penting untuk mengecek tekanan darah dan preeklampsia. Yuk segera periksa ke dokter atau IGD ya Ma.',
   },
   {
     id: 'fetal_movement_drop',
-    title: 'Gerakan Janin Berkurang Drastis',
-    desc: 'Janin bergerak kurang dari 10 kali dalam rentang waktu 2 jam atau 12 jam berturut-turut.',
-    urgency: 'Rangsang dengan minum air dingin/manis dan tidur miring kiri. Jika tetap diam, segera cek DJJ di RS!',
+    title: 'Gerakan Janin Terasa Jauh Berkurang',
+    desc: 'Janin bergerak kurang dari 10 kali dalam rentang waktu 2 jam (di usia ≥ 28 minggu).',
+    urgency: 'Coba minum air dingin/manis dan berbaring miring kiri dulu ya Ma. Bila si Kecil masih tenang, yuk segera cek DJJ di RS agar hati tenang.',
   },
   {
     id: 'high_fever',
     title: 'Demam Tinggi (> 38°C) & Menggigil',
-    desc: 'Suhu tubuh tinggi dapat memicu dehidrasi dan takikardia (detak jantung berlebih) pada janin.',
-    urgency: 'Kompres hangat, perbanyak minum air putih, dan segera periksakan ke dokter/Puskesmas.',
+    desc: 'Suhu tubuh tinggi membuat Mama tidak nyaman dan perlu segera diturunkan dengan aman.',
+    urgency: 'Kompres hangat, perbanyak minum air putih, dan segera periksakan ke dokter atau Puskesmas terdekat.',
   },
   {
     id: 'severe_vomiting',
-    title: 'Mual Muntah Hebat (Hiperemesis Gravidarum)',
-    desc: 'Muntah terus-menerus hingga tidak ada makanan/cairan yang bisa masuk sama sekali.',
-    urgency: 'Waspada dehidrasi dan ketosis. Memerlukan bantuan cairan infus di klinik atau faskes.',
+    title: 'Mual Muntah Berat (Hiperemesis Gravidarum)',
+    desc: 'Muntah berulang hingga makanan dan minuman sama sekali sulit masuk.',
+    urgency: 'Jangan ditahan sendiri ya Ma. Klinik atau RS dapat membantu dengan cairan infus agar Mama segera merasa lebih segar dan kuat.',
   },
 ];
 
@@ -287,16 +287,16 @@ export function evaluateDJJ(djjVal) {
   if (num < 110) {
     return {
       status: 'critical',
-      label: 'Bradikardia (< 110 bpm)',
+      label: 'Perlu Evaluasi Segera (< 110 bpm)',
       color: 'danger',
-      advice: 'Detak jantung janin terlalu lambat! Waspada gawat janin. SEGERA KE IGD RUMAH SAKIT!',
+      advice: 'Detak jantung janin tampak melambat. Tetap tenang ya Ma, yuk segera periksa ke IGD rumah sakit agar si Kecil langsung dicek dokter.',
     };
   }
   return {
     status: 'warning',
-    label: 'Takikardia (> 160 bpm)',
+    label: 'Sedikit Cepat (> 160 bpm)',
     color: 'warning',
-    advice: 'Detak jantung janin cepat. Evaluasi suhu tubuh ibu (apakah demam), dehidrasi, atau stres fisik.',
+    advice: 'Detak jantung janin sedikit lebih cepat. Yuk istirahat sejenak, minum air putih, cek apakah Mama sedang demam, dan konsultasikan ke dokter.',
   };
 }
 

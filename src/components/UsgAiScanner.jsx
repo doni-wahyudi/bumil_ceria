@@ -152,7 +152,7 @@ export default function UsgAiScanner({
         notes: extracted.notes || '',
       });
     } catch (err) {
-      setScanError(err?.message || 'Gagal membaca data dari gambar USG.');
+      setScanError(err?.message || 'Maaf Ma, foto USG belum berhasil terbaca. Coba foto ulang dengan cahaya terang ya.');
     } finally {
       setIsScanning(false);
     }
@@ -454,7 +454,7 @@ export default function UsgAiScanner({
           <div className="uas-verify-header">
             <h3>Verifikasi Data Hasil Bacaan AI</h3>
             <p className="text-xs text-secondary">
-              Periksa kecocokan angka dengan print USG Anda sebelum disimpan.
+              Yuk cocokkan sebentar angkanya dengan lembar print USG Mama sebelum disimpan ya.
             </p>
           </div>
 

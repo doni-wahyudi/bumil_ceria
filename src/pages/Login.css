@@ -337,10 +337,19 @@
 }
 
 /* Dark mode adjustments */
+[data-theme="sage"] .login-bg {
+  background: linear-gradient(155deg, var(--color-bg) 0%, #E4F2EC 55%, #F7ECE7 100%);
+}
+
 [data-theme="dark"] .login-bg {
   background: linear-gradient(155deg, var(--color-bg) 0%, #2B1822 55%, #1D3336 100%);
 }
 
-[data-theme="dark"] .login-card {
+[data-theme="midnight"] .login-bg {
+  background: linear-gradient(155deg, var(--color-bg) 0%, #1C3147 55%, #183533 100%);
+}
+
+[data-theme="dark"] .login-card,
+[data-theme="midnight"] .login-card {
   border-color: var(--color-border);
 }

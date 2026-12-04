@@ -93,22 +93,22 @@ export default function FetalGrowthChart({ usgRecords = [], projectionPoints = [
     if (!ref) return null;
     if (point.efw < ref.p10) {
       return {
-        status: 'Di Bawah P10',
+        status: 'Sedikit Mungil (< P10)',
         tone: 'warning',
-        advice: `Berat (${point.efw} g) di bawah rentang standar Mg ${point.week} (${ref.p10}-${ref.p90} g). Konsultasikan dengan Sp.OG untuk pemantauan nutrisi & aliran plasenta.`,
+        advice: `Taksiran berat si Kecil (${point.efw} g) sedikit di bawah rata-rata Mg ${point.week} (${ref.p10}-${ref.p90} g). Tetap tenang ya Ma, yuk diskusikan tambahan protein harian dan pantauan plasenta bersama Sp.OG agar beratnya makin naik.`,
       };
     }
     if (point.efw > ref.p90) {
       return {
-        status: 'Di Atas P90',
+        status: 'Tumbuh Subur (> P90)',
         tone: 'accent',
-        advice: `Berat (${point.efw} g) lebih besar dari rentang rata-rata Mg ${point.week} (${ref.p10}-${ref.p90} g). Tetap jaga pola gula & karbohidrat terukur.`,
+        advice: `Si Kecil tumbuh cukup subur (${point.efw} g) dibanding rata-rata Mg ${point.week} (${ref.p10}-${ref.p90} g). Tetap santai ya Ma, yuk jaga pola makan seimbang dan pantau gula darah ringan bersama dokter.`,
       };
     }
     return {
       status: 'Ideal (P10-P90)',
       tone: 'success',
-      advice: `Taksiran berat janin (${point.efw} g) tumbuh seimbang di dalam kurva normal minggu ke-${point.week} (${ref.p10}-${ref.p90} g).`,
+      advice: `Alhamdulillah! Taksiran berat si Kecil (${point.efw} g) tumbuh harmonis dan sehat di dalam rentang ideal minggu ke-${point.week} (${ref.p10}-${ref.p90} g).`,
     };
   };
 
@@ -136,7 +136,7 @@ export default function FetalGrowthChart({ usgRecords = [], projectionPoints = [
       {efwRecords.length === 0 ? (
         <div className="fgc-empty">
           <p>
-            Belum ada catatan angka <strong>TBJ / EFW (gram)</strong> dari hasil USG. Masukkan berat taksiran janin saat kontrol agar pertumbuhan si kecil terpantau di kurva persentil.
+            Belum ada catatan angka <strong>TBJ / EFW (gram)</strong> dari hasil USG. Yuk masukkan taksiran berat si Kecil sepulang kontrol agar tumbuh kembangnya terlihat indah di kurva ini.
           </p>
           {onOpenAddUsg && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenAddUsg}>

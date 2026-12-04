@@ -19,6 +19,9 @@ import {
   Check,
   Footprints,
   Sparkles,
+  HeartPulse,
+  FileHeart,
+  Baby,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -32,6 +35,9 @@ import {
   getIslamicLibraryDone,
   getJournalEntries,
   saveJournalEntry,
+  getPapaMissions,
+  togglePapaMission,
+  getPostpartumData,
 } from '../utils/storage';
 import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
@@ -46,6 +52,7 @@ import HomeDuaCard from '../components/HomeDuaCard';
 import HomeIslamicDailyCard from '../components/HomeIslamicDailyCard';
 import HomeQuickJournal from '../components/HomeQuickJournal';
 import HomeSupplementCard from '../components/HomeSupplementCard';
+import HomePapaMissions from '../components/HomePapaMissions';
 import { useSupplements } from '../hooks/useSupplements';
 import './Home.css';
 import './HomeBento.css';
@@ -65,6 +72,8 @@ function Home() {
   const [islamicDailyLogs, setIslamicDailyLogs] = useState({});
   const [islamicLibraryDone, setIslamicLibraryDone] = useState([]);
   const [journals, setJournals] = useState([]);
+  const [papaMissions, setPapaMissions] = useState({});
+  const [postpartumData, setPostpartumData] = useState(null);
 
   const weekData = pregnancyData ? getWeekData(pregnancyData.currentWeek) : null;
   const healthGuide = pregnancyData ? getWeeklyHealthGuide(pregnancyData.currentWeek) : null;
@@ -77,18 +86,22 @@ function Home() {
 
   useEffect(() => {
     async function load() {
-      const [items, log, iLogs, iLib, jList] = await Promise.all([
+      const [items, log, iLogs, iLib, jList, pMissions, ppData] = await Promise.all([
         getCompletedItems(),
         getDailyLog(todayStr),
         getIslamicDailyLogs(),
         getIslamicLibraryDone(),
         getJournalEntries(),
+        getPapaMissions(),
+        getPostpartumData(),
       ]);
       setCompletedItems(items);
       setDailyWater(log?.waterGlasses || 0);
       setIslamicDailyLogs(iLogs || {});
       setIslamicLibraryDone(Array.isArray(iLib) ? iLib : []);
       setJournals(Array.isArray(jList) ? jList : []);
+      setPapaMissions(pMissions || {});
+      setPostpartumData(ppData || null);
     }
     load();
   }, [todayStr, pregnancyData?.childNumber]);
@@ -128,18 +141,29 @@ function Home() {
     setJournals(updatedJournals);
   };
 
+  const handleTogglePapaMission = async (missionId) => {
+    const updated = await togglePapaMission(todayStr, missionId);
+    setPapaMissions(updated || {});
+  };
+
   if (!pregnancyData) return null;
 
   const weekChecklist = getWeekChecklist(pregnancyData.currentWeek);
   const incompleteThisWeek = weekChecklist.filter((c) => !completedItems.includes(c.id));
   const displayName =
-    role === 'mama' ? profile.name || 'Mama' : profile.partnerName || 'Papa';
+    role === 'mama'
+      ? profile.mamaName || profile.name || 'Mama'
+      : profile.papaName || profile.partnerName || 'Papa';
 
   const currentTrimesterNumber = pregnancyData.trimester?.number || 1;
   const audioGuide = getTrimesterAudioGuide(currentTrimesterNumber);
   const todayIslamicIds = Array.isArray(islamicDailyLogs[todayStr])
     ? islamicDailyLogs[todayStr]
     : [];
+  const todayPapaIds = Array.isArray(papaMissions[todayStr])
+    ? papaMissions[todayStr]
+    : [];
+  const showPostpartumBanner = pregnancyData.currentWeek >= 35 || Boolean(postpartumData?.born);
   const totalDailyAmalan = Object.values(islamicDailyLogs).reduce(
     (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
     0,
@@ -209,6 +233,19 @@ function Home() {
     },
   ].sort((a, b) => a.priority[currentTrimesterNumber] - b.priority[currentTrimesterNumber]);
 
+  const stageEncouragement =
+    role === 'papa'
+      ? currentTrimesterNumber === 1
+        ? 'Kehadiran dan kesabaran Papa sangat berarti menemani Mama di awal kehamilan ini.'
+        : currentTrimesterNumber === 2
+          ? 'Momen hangat untuk makin kompak menyapa si Kecil bersama Mama.'
+          : 'Tetap tenang dan siaga ya Pa, sebentar lagi buah hati hadir di pelukan.'
+      : currentTrimesterNumber === 1
+        ? 'Pelan-pelan saja ya Ma, tubuh Mama sedang bekerja luar biasa merawat kehidupan baru.'
+        : currentTrimesterNumber === 2
+          ? 'Semangat ya Ma, nikmati fase bertumbuh yang indah bersama si Kecil.'
+          : 'Mama hebat sekali sudah sejauh ini, sebentar lagi bertemu buah hati tercinta.';
+
   return (
     <div className="page-content home-page" id="home-page">
       {/* Header */}
@@ -230,6 +267,9 @@ function Home() {
           <p className="home-header__subtitle text-secondary tabular-nums">
             {pregnancyData.trimester.label} · Minggu {pregnancyData.currentWeek}, Hari ke-
             {pregnancyData.currentDay} · {pregnancyData.daysRemaining} hari menuju HPL
+          </p>
+          <p className="text-xs text-secondary" style={{ margin: '4px 0 0', lineHeight: 1.45 }}>
+            {stageEncouragement}
           </p>
         </div>
         <RoleToggle />
@@ -309,9 +349,8 @@ function Home() {
 
         <button
           type="button"
-          className={`home-daily-item home-daily-vitamin-btn ${
-            tookVitamin ? 'home-daily-vitamin-btn--done' : ''
-          }`}
+          className={`home-daily-item home-daily-vitamin-btn ${tookVitamin ? 'home-daily-vitamin-btn--done' : ''
+            }`}
           onClick={handleVitaminClick}
           aria-pressed={tookVitamin}
         >
@@ -344,6 +383,42 @@ function Home() {
           </button>
         )}
       </section>
+
+      {/* Papa Mode Daily Warm Missions */}
+      {role === 'papa' && (
+        <HomePapaMissions
+          trimesterNumber={currentTrimesterNumber}
+          completedIds={todayPapaIds}
+          onToggleMission={handleTogglePapaMission}
+          mamaName={profile.mamaName || profile.name || 'Mama'}
+        />
+      )}
+
+      {/* Gentle Postpartum Mode Banner (shown near term >= 35w or once baby is born) */}
+      {showPostpartumBanner && (
+        <button
+          type="button"
+          className="home-postpartum-banner card animate-fade-in-up"
+          onClick={() => navigate('/postpartum')}
+        >
+          <div className="home-postpartum-banner__icon" aria-hidden="true">
+            <Baby size={20} />
+          </div>
+          <div className="home-postpartum-banner__body">
+            <strong>
+              {postpartumData?.born
+                ? `Mode Pasca-Persalinan · ${postpartumData.babyName || 'Si Kecil'}`
+                : 'Alhamdulillah, Si Kecil Sudah Lahir?'}
+            </strong>
+            <span>
+              {postpartumData?.born
+                ? 'Lanjutkan pantauan Nifas 40 Hari, catatan menyusui ASI & checklist imunisasi.'
+                : 'Buka Mode Pasca-Persalinan untuk panduan nifas 40 hari, pelacak ASI & jadwal imunisasi.'}
+            </span>
+          </div>
+          <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
+        </button>
+      )}
 
       {/* Today's Supplement & Vitamin Reminders */}
       <HomeSupplementCard
@@ -466,11 +541,46 @@ function Home() {
         </button>
       </section>
 
-      {/* Balanced 6-Card Toolkit Grid (ordered by current trimester relevance) */}
+      {/* Symptom Tracker & Birth Plan Pair + Balanced 6-Card Toolkit Grid */}
       <section className="section animate-fade-in-up" style={{ animationDelay: '150ms' }}>
         <div className="section-header">
           <h2 className="section-title">Alat &amp; Persiapan Trimester {currentTrimesterNumber}</h2>
         </div>
+
+        <div className="home-priority-pair">
+          <button
+            type="button"
+            className="home-priority-card home-priority-card--symptom card"
+            onClick={() => navigate('/symptom-tracker')}
+          >
+            <div className="home-priority-icon home-priority-icon--symptom" aria-hidden="true">
+              <HeartPulse size={20} />
+            </div>
+            <div className="home-priority-body">
+              <span className="home-priority-eyebrow">Check-in Harian</span>
+              <strong className="home-priority-title">Pelacak Gejala</strong>
+              <span className="home-priority-sub">Catat keluhan, kualitas tidur &amp; rekap untuk dokter</span>
+            </div>
+            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className="home-priority-card home-priority-card--birthplan card"
+            onClick={() => navigate('/birth-plan')}
+          >
+            <div className="home-priority-icon home-priority-icon--birthplan" aria-hidden="true">
+              <FileHeart size={20} />
+            </div>
+            <div className="home-priority-body">
+              <span className="home-priority-eyebrow">Persiapan Persalinan</span>
+              <strong className="home-priority-title">Rencana Persalinan</strong>
+              <span className="home-priority-sub">Susun harapan ruang bersalin, IMD &amp; cetak PDF</span>
+            </div>
+            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+        </div>
+
         <div className="home-quick-actions">
           {toolkitCards.map((card) => {
             const Icon = card.icon;
@@ -509,11 +619,11 @@ function Home() {
 
         {incompleteThisWeek.length === 0 && weekChecklist.length > 0 ? (
           <div className="home-empty-state card">
-            <p>Semua tugas untuk minggu ke-{pregnancyData.currentWeek} sudah selesai.</p>
+            <p>Keren sekali Ma! Semua persiapan untuk minggu ke-{pregnancyData.currentWeek} sudah tuntas.</p>
           </div>
         ) : incompleteThisWeek.length === 0 ? (
           <div className="home-empty-state card">
-            <p>Belum ada tugas khusus minggu ini. Buka semua daftar di menu Checklist.</p>
+            <p>Minggu ini santai dulu ya Ma. Mama tetap bisa mengintip daftar lengkapnya di menu Checklist kapan saja.</p>
           </div>
         ) : (
           <div className="home-checklist stagger-children">
@@ -567,9 +677,8 @@ function Home() {
                       key={c.id}
                       type="button"
                       aria-pressed={selectedComplaintIdx === idx}
-                      className={`home-complaint-chip ${
-                        selectedComplaintIdx === idx ? 'home-complaint-chip--active' : ''
-                      }`}
+                      className={`home-complaint-chip ${selectedComplaintIdx === idx ? 'home-complaint-chip--active' : ''
+                        }`}
                       onClick={() =>
                         setComplaintSelection({ week: pregnancyData.currentWeek, idx })
                       }

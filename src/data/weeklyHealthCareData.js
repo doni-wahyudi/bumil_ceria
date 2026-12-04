@@ -2,8 +2,9 @@
  * Weekly Maternal Health Optimization & 3-Tier Symptom Relief Guide (Weeks 1-40)
  * Priority Order per Symptom:
  *   1. Aktivitas & Gaya Hidup (activityFirst)
- *   2. Obat Herbal & Alami Aman Bumil (herbalNatural)
- *   3. Suplemen / Obat Aman & Batas Waspada (supplementOrMed + whenToSeeDoctor)
+ *   2. Bahan & Herbal Alami Aman Bumil (herbalNatural)
+ *   3. Suplemen / Obat Aman & Kapan Perlu Periksa (supplementOrMed + whenToSeeDoctor)
+ * Written with warm, gentle, empowering Indonesian copy.
  */
 
 const COMPLAINT_BANK = {
@@ -11,215 +12,215 @@ const COMPLAINT_BANK = {
     id: 'headache',
     label: 'Sakit Kepala / Pusing',
     activityFirst: [
-      'Jangan begadang; prioritaskan tidur 7-9 jam per malam dan rebahan sejenak di ruang tenang.',
-      'Mandi pagi dengan air hangat atau kompres hangat pada pangkal leher belakang dan dahi.',
-      'Istirahatkan mata dari layar HP/laptop setiap 20 menit serta pastikan tubuh terhidrasi 8-10 gelas air.',
+      'Yuk beri tubuh waktu tidur lebih awal (7-9 jam per malam) dan rebahan sejenak di ruangan yang teduh dan tenang.',
+      'Mandi pagi dengan air hangat atau tempelkan kompres hangat lembut di pangkal leher belakang dan dahi.',
+      'Istirahatkan mata dari layar HP/laptop setiap 20 menit serta nikmati 8-10 gelas air putih secara bertahap.',
     ],
     herbalNatural: [
-      'Minum seduhan rebusan jahe hangat tipis atau teh chamomile/peppermint ringan tanpa gula berlebih.',
-      'Konsumsi 2-3 butir kurma atau camilan kacang almond agar gula darah tidak turun mendadak.',
+      'Seduh air rebusan jahe hangat tipis atau teh chamomile/peppermint ringan tanpa gula berlebih.',
+      'Cicipi 2-3 butir kurma atau segenggam kacang almond agar energi dan gula darah Mama tetap stabil.',
     ],
     supplementOrMed:
-      'Pastikan Vitamin D dan Tablet Tambah Darah/Zat Besi rutin dikonsumsi sesuai anjuran. Jika nyeri belum membaik, Parasetamol tunggal umumnya menjadi pilihan teraman dengan dosis bidan/dokter; hindari Ibuprofen, Aspirin, atau obat sakit kepala warung campuran.',
+      'Tetap lanjutkan Vitamin D dan Tablet Tambah Darah sesuai jadwal ya Ma. Bila pusing belum mereda, Parasetamol tunggal umumnya menjadi pilihan teraman dengan arahan bidan/dokter; sebaiknya hindari Ibuprofen, Aspirin, atau obat sakit kepala campuran tanpa resep.',
     whenToSeeDoctor:
-      'Segera ke dokter bila sakit kepala sangat hebat, berdenyut tidak membaik setelah istirahat, disertai pandangan kabur, nyeri ulu hati, atau tekanan darah tinggi (>= 140/90 mmHg).',
+      'Agar Mama tenang dan terlindungi, yuk segera periksa ke dokter bila pusing terasa sangat berat, tidak membaik setelah istirahat, disertai pandangan kabur, nyeri ulu hati, atau tekanan darah tinggi (>= 140/90 mmHg).',
   },
   nausea: {
     id: 'nausea',
     label: 'Mual & Muntah (Morning Sickness)',
     activityFirst: [
-      'Jangan membiarkan perut kosong terlalu lama: makan porsi kecil setiap 2-3 jam dan siapkan biskuit tawar sebelum bangkit dari kasur.',
-      'Mandi pagi untuk menyegarkan tubuh dan hirup udara pagi yang sejuk selama 10 menit sebelum memulai aktivitas.',
-      'Hindari langsung berbaring minimal 30-45 menit setelah makan dan jauhi ruangan dengan bau menyengat.',
+      'Usahakan perut tidak kosong terlalu lama ya Ma: makan porsi kecil setiap 2-3 jam dan siapkan biskuit tawar di dekat kasur sebelum bangun.',
+      'Mandi pagi hangat dan hirup udara pagi yang segar selama 10 menit untuk membantu tubuh terasa lebih ringan.',
+      'Beri jeda santai 30-45 menit sebelum berbaring setelah makan, serta jauhi dulu aroma masakan yang terasa menyengat.',
     ],
     herbalNatural: [
-      'Minum air rebusan jahe segar hangat sedikit demi sedikit (atau wedang jahe sereh tipis dengan madu murni).',
-      'Cicipi irisan lemon/jeruk nipis segar dalam air hangat atau seduhan daun mint untuk menekan rasa enek.',
+      'Sesap pelan air rebusan jahe segar hangat (atau wedang jahe sereh tipis dengan sedikit madu murni).',
+      'Cicipi irisan lemon/jeruk nipis segar dalam air hangat atau seduhan daun mint untuk menyegarkan mulut.',
     ],
     supplementOrMed:
-      'Suplemen Vitamin B6 (Piridoksin) dan Vitamin D sesuai resep dokter membantu meredakan mual. Jika muntah terjadi > 3-4 kali sehari, konsultasikan anti-mual aman resep dokter kandungan.',
+      'Vitamin B6 (Piridoksin) dan Vitamin D sesuai arahan dokter bisa membantu meredakan mual. Jika muntah terjadi > 3-4 kali sehari, jangan sungkan meminta bantuan anti-mual yang aman ke dokter ya Ma.',
     whenToSeeDoctor:
-      'Segera periksa bila tidak ada makanan/minuman yang masuk selama 24 jam, urine sangat pekat/sedikit, atau berat badan turun drastis.',
+      'Bila makanan atau minuman sama sekali sulit masuk selama 24 jam, urine tampak sangat sedikit/pekat, atau Mama merasa sangat lemas, yuk segera periksa ke klinik atau dokter agar mendapat bantuan cairan.',
   },
   fatigue: {
     id: 'fatigue',
     label: 'Mudah Lelah & Mengantuk',
     activityFirst: [
-      'Atur jam tidur konsisten sebelum pukul 22.00 (hindari begadang) dan ambil tidur siang singkat 20-30 menit bila perlu.',
-      'Mandi pagi dan berjemur lembut pukul 07.00-09.00 selama 10-15 menit untuk membantu sintesis Vitamin D alami.',
-      'Jalan kaki santai 10-15 menit di sekitar rumah untuk membantu sirkulasi darah dan menjaga stamina.',
+      'Tubuh Mama sedang bekerja luar biasa merawat si Kecil, jadi wajar sekali bila cepat mengantuk. Tidur lebih awal sebelum 22.00 dan ambil tidur siang singkat 20-30 menit tanpa rasa bersalah ya Ma.',
+      'Mandi pagi dan berjemur lembut pukul 07.00-09.00 selama 10-15 menit untuk membantu menyegarkan tubuh dan mengaktifkan Vitamin D alami.',
+      'Jika badan sedang enak, jalan santai 10-15 menit di sekitar rumah membantu aliran darah dan suasana hati lebih cerah.',
     ],
     herbalNatural: [
-      'Minum air kelapa murni atau jus jeruk/jambu biji segar untuk elektrolit dan Vitamin C alami.',
-      'Tambahkan 3 butir kurma atau madu 1 sendok makan pada sarapan sebagai energi cepat yang ramah lambung.',
+      'Nikmati segelas air kelapa murni atau jus jeruk/jambu biji segar sebagai elektrolit dan Vitamin C alami.',
+      'Tambahkan 3 butir kurma atau 1 sendok makan madu pada sarapan untuk dorongan energi lembut yang ramah lambung.',
     ],
     supplementOrMed:
-      'Lanjutkan Asam Folat, Vitamin D, dan Tablet Tambah Darah (TTD) dengan air putih atau sumber Vitamin C (hindari bersamaan dengan teh/kopi).',
+      'Lanjutkan Asam Folat, Vitamin D, dan Tablet Tambah Darah (TTD) dengan air putih atau jus jeruk, dan beri jarak dari teh atau kopi ya Ma.',
     whenToSeeDoctor:
-      'Konsultasikan ke dokter atau periksa Hb bila rasa lelah disertai pucat, napas pendek saat berjalan santai, atau jantung berdebar hebat.',
+      'Yuk konsultasikan ke dokter atau cek Hb bila lelah disertai wajah pucat, napas mudah terengah saat jalan santai, atau jantung terasa berdebar kencang.',
   },
   heartburn: {
     id: 'heartburn',
     label: 'Maag, Kembung & Asam Lambung',
     activityFirst: [
-      'Kunyah makanan perlahan dalam porsi kecil (5-6 kali sehari), hindari makan besar menjelang tidur malam.',
-      'Topang kepala dan dada bagian atas lebih tinggi dengan bantal tambahan saat berbaring atau tidur miring ke kiri.',
-      'Lakukan jalan santai 10 menit setelah makan malam dan kenakan pakaian longgar di area perut.',
+      'Nikmati makanan perlahan dalam porsi kecil (5-6 kali sehari) dan hindari makan berat terlalu dekat dengan jam tidur malam.',
+      'Ganjal kepala dan dada sedikit lebih tinggi dengan bantal tambahan saat berbaring, atau pilih posisi miring ke kiri yang lebih lega.',
+      'Jalan santai 10 menit setelah makan malam dan kenakan baju longgar yang nyaman di area perut.',
     ],
     herbalNatural: [
-      'Minum air rebusan jahe tipis hangat atau air hangat dicampur 1 sendok madu murni 30 menit sebelum makan.',
-      'Konsumsi pisang matang, pepaya, atau 3-5 butir almond panggang untuk menenangkan asam lambung.',
+      'Minum seduhan jahe tipis hangat atau air hangat dengan 1 sendok madu murni sekitar 30 menit sebelum makan.',
+      'Cicipi pisang matang, pepaya, atau 3-5 butir almond panggang untuk membantu menenangkan asam lambung.',
     ],
     supplementOrMed:
-      'Konsumsi antasida berbahan kalsium karbonat/magnesium yang aman untuk kehamilan sesuai arahan dokter atau apoteker; hindari obat maag mengandung natrium bikarbonat berlebih.',
+      'Bila masih terasa perih, antasida berbahan kalsium karbonat/magnesium yang aman untuk ibu hamil bisa dipertimbangkan sesuai arahan dokter atau apoteker; hindari obat maag tinggi natrium bikarbonat.',
     whenToSeeDoctor:
-      'Segera konsultasi bila nyeri ulu hati sangat tajam, terus berulang terutama pada trimester 2-3 (perlu cek tekanan darah untuk menyingkirkan preeklamsia), atau muntah kehitaman.',
+      'Yuk periksakan ke dokter bila nyeri ulu hati terasa sangat tajam dan berulang di trimester 2-3 (agar tekanan darah bisa ikut dicek dengan tenang), atau bila muncul muntah berwarna gelap.',
   },
   constipation: {
     id: 'constipation',
     label: 'Sembelit & Perut Terasa Penuh',
     activityFirst: [
-      'Biasakan berjalan kaki santai 15-20 menit setiap pagi setelah mandi pagi untuk merangsang gerak usus.',
-      'Minum minimal 8-10 gelas air putih sehari, dimulai dengan 1-2 gelas air hangat begitu bangun tidur.',
-      'Jangan menunda keinginan BAB dan gunakan bangku kecil penopang kaki agar posisi duduk di toilet lebih ergonomis.',
+      'Mulai pagi dengan 1-2 gelas air hangat lalu jalan santai 15-20 menit agar gerak pencernaan lebih lancar.',
+      'Penuhi 8-10 gelas air putih secara bertahap sepanjang hari agar tubuh tetap segar terhidrasi.',
+      'Dengarkan sinyal tubuh untuk ke toilet dan pakai bangku kecil penopang kaki supaya posisi duduk lebih nyaman dan lega.',
     ],
     herbalNatural: [
-      'Makan pepaya matang, buah naga, pir dengan kulitnya, atau seduhan 1 sendok teh biji chia/selasih dalam air hangat.',
-      'Konsumsi sayuran berdaun hijau dan kurma secara teratur sebagai sumber serat larut alami.',
+      'Nikmati pepaya matang, buah naga, pir, atau seduhan 1 sendok teh biji chia/selasih dalam air hangat.',
+      'Sertakan sayuran hijau dan kurma secara rutin sebagai asupan serat lembut alami.',
     ],
     supplementOrMed:
-      'Jika TTD membuat BAB keras, tetap minum TTD sambil menggandakan serat dan air putih, atau konsultasikan jenis TTD lembut lambung / pelunak feses (laktulosa) dengan dokter. Hindari pencahar kuat tanpa resep.',
+      'Jika TTD membuat BAB agak keras, Mama tetap bisa melanjutkannya sambil menambah air dan serat, atau ngobrol dengan dokter untuk memilih TTD yang lebih ramah lambung / pelunak feses aman (laktulosa). Sebaiknya hindari pencahar kuat tanpa resep ya.',
     whenToSeeDoctor:
-      'Hubungi dokter bila tidak BAB lebih dari 4-5 hari, nyeri perut bawah hebat, atau keluar darah segar bersama feses.',
+      'Hubungi dokter bila belum BAB lebih dari 4-5 hari, perut bawah terasa sangat nyeri, atau keluar darah segar saat BAB.',
   },
   fluCough: {
     id: 'fluCough',
     label: 'Flu, Hidung Tersumbat & Batuk Ringan',
     activityFirst: [
-      'Istirahat total dan hindari begadang agar sistem imun bekerja optimal; hirup uap air hangat (steam) 10 menit sebelum tidur.',
-      'Mandi pagi air hangat untuk mengencerkan lendir dan membantu melegakan saluran napas.',
-      'Berkumur air garam hangat (1/2 sdt garam dalam segelas air hangat) 2-3 kali sehari bila tenggorokan gatal.',
+      'Izinkan tubuh beristirahat penuh agar daya tahan cepat pulih, dan hirup uap air hangat (steam) 10 menit sebelum tidur untuk melegakan hidung.',
+      'Mandi pagi dengan air hangat membantu mengencerkan lendir dan membuat pernapasan terasa lebih plong.',
+      'Kumur lembut air garam hangat (1/2 sdt garam dalam segelas air hangat) 2-3 kali sehari bila tenggorokan terasa gatal.',
     ],
     herbalNatural: [
-      'Minum racikan air hangat dengan jahe geprek, perasan lemon/jeruk nipis, dan 1 sdm madu murni (tanpa campuran jamu kemasan).',
-      'Perbanyak sup ayam hangat buatan rumah dengan bawang putih dan sayuran bening.',
+      'Nikmati racikan hangat jahe geprek, perasan lemon/jeruk nipis, dan 1 sdm madu murni buatan sendiri.',
+      'Hangatkan badan dengan semangkuk sup ayam rumahan berisi bawang putih dan sayuran bening.',
     ],
     supplementOrMed:
-      'Jaga asupan Vitamin D dan Vitamin C dari buah/suplemen sesuai dosis kehamilan, serta gunakan semprotan hidung saline (air garam steril). Hindari dekongestan oral seperti pseudoefedrin atau obat batuk warung tanpa persetujuan dokter.',
+      'Jaga Vitamin D dan Vitamin C sesuai dosis kehamilan, serta semprotan hidung saline (air garam steril) yang aman. Sebaiknya konsultasikan dulu ke dokter sebelum memakai dekongestan oral atau obat batuk bebas ya Ma.',
     whenToSeeDoctor:
-      'Segera ke dokter bila demam >= 38 C, sesak napas, batuk berdahak kuning/hijau > 5 hari, atau nyeri dada.',
+      'Yuk segera periksa ke dokter bila demam >= 38 C, napas terasa sesak, batuk berdahak kuning/hijau lebih dari 5 hari, atau dada terasa nyeri.',
   },
   backPain: {
     id: 'backPain',
     label: 'Pegal Punggung, Pinggang & Panggul',
     activityFirst: [
-      'Lakukan peregangan ringan (pose cat-cow atau pelvic tilt) selama 10 menit setiap pagi dan sore.',
-      'Kompres hangat di area pinggang bawah 15 menit setelah mandi pagi air hangat, dan hindari berdiri/duduk membungkuk terlalu lama.',
-      'Tidur menyamping ke kiri dengan bantal tipis di antara kedua lutut serta bantal penyangga perut.',
+      'Lakukan peregangan lembut (pose cat-cow atau pelvic tilt) selama 10 menit di pagi dan sore hari untuk melemaskan otot pinggang.',
+      'Kompres hangat area pinggang 15 menit setelah mandi pagi air hangat, dan hindari berdiri atau duduk membungkuk terlalu lama.',
+      'Tidur miring ke kiri dengan bantal lembut di antara lutut serta penyangga perut agar tulang belakang lebih rileks.',
     ],
     herbalNatural: [
-      'Seduh susu hangat atau minuman jahe hangat di sore hari sambil merendam kaki dalam air hangat.',
-      'Konsumsi makanan kaya magnesium alami seperti bayam, alpukat, kacang almond, dan pisang.',
+      'Nikmati segelas susu hangat atau minuman jahe hangat di sore hari sambil merendam kaki dengan air hangat.',
+      'Sertakan makanan kaya magnesium alami seperti bayam, alpukat, kacang almond, dan pisang.',
     ],
     supplementOrMed:
-      'Pastikan asupan Vitamin D (untuk penyerapan kalsium tulang) dan Kalsium harian tercukupi. Gunakan koyo atau krim penghangat khusus otot hanya bila disetujui dokter; hindari obat antinyeri NSAID.',
+      'Pastikan Vitamin D dan Kalsium harian tercukupi dengan baik. Untuk koyo atau krim penghangat otot, tanyakan dokter dulu mana yang aman, dan sebaiknya hindari antinyeri NSAID.',
     whenToSeeDoctor:
-      'Periksa segera bila nyeri punggung menjalar dengan pola teratur dan mengeras di perut, disertai anyang-anyangan, demam, atau keluar bercak darah.',
+      'Yuk segera konsultasikan ke dokter bila nyeri pinggang terasa datang teratur disertai perut mengeras, anyang-anyangan, demam, atau bercak darah.',
   },
   legCramp: {
     id: 'legCramp',
     label: 'Kram Betis & Kaki Pegal Malam Hari',
     activityFirst: [
-      'Lakukan peregangan betis dan putar pergelangan kaki perlahan selama 3 menit sebelum naik ke kasur, hindari berdiri satu sisi terlalu lama.',
-      'Mandi atau rendam telapak kaki hingga betis dengan air hangat saat menjelang tidur untuk melancarkan aliran darah.',
-      'Posisikan kaki sedikit lebih tinggi dengan tumpukan bantal tipis saat bersantai di sofa.',
+      'Regangkan betis dan putar pergelangan kaki pelan-pelan selama 3 menit sebelum tidur, serta hindari berdiri bertumpu di satu sisi terlalu lama.',
+      'Rendam kaki hingga betis dengan air hangat di malam hari agar peredaran darah lancar dan otot terasa lebih santai.',
+      'Sangga kaki sedikit lebih tinggi dengan bantal tipis saat bersantai di sofa.',
     ],
     herbalNatural: [
-      'Makan 1 buah pisang matang dan segenggam kacang almond atau air kelapa di sore hari untuk mencukupi kalium dan magnesium alami.',
-      'Minum air putih hangat secara merata sepanjang hari agar otot tidak mengalami dehidrasi ringan.',
+      'Nikmati 1 buah pisang matang, segenggam almond, atau air kelapa segar di sore hari untuk membantu asupan kalium dan magnesium.',
+      'Minum air putih hangat secara merata sepanjang hari agar otot kaki tetap nyaman terhidrasi.',
     ],
     supplementOrMed:
-      'Diskusikan kebutuhan suplemen Kalsium, Magnesium, serta Vitamin D saat jadwal kontrol bila kram sering membangunkan tidur.',
+      'Saat kontrol nanti, Mama bisa mendiskusikan kebutuhan Kalsium, Magnesium, dan Vitamin D bila kram cukup sering membangunkan tidur.',
     whenToSeeDoctor:
-      'Segera periksa ke dokter bila hanya satu betis membengkak hebat, terasa panas, kemerahan, dan nyeri tajam saat disentuh.',
+      'Yuk periksakan ke dokter bila hanya satu sisi betis yang bengkak mencolok, terasa hangat, kemerahan, dan nyeri tajam saat disentuh.',
   },
   insomnia: {
     id: 'insomnia',
     label: 'Susah Tidur & Gelisah Malam Hari',
     activityFirst: [
-      'Hentikan kebiasaan begadang dengan rutinitas konsisten: matikan layar gawai 45 menit sebelum tidur dan redupkan lampu kamar.',
-      'Berjemur pagi 10-15 menit setelah mandi pagi untuk menyetel ulang ritme sirkadian tubuh dan memicu melatonin alami di malam hari.',
-      'Dengarkan murottal tenang atau gunakan teknik napas dalam 4-7-8 dalam posisi miring kiri dengan guling/bantal kehamilan.',
+      'Bangun ritual malam yang tenang: jauhkan layar gawai 45 menit sebelum tidur dan redupkan lampu kamar agar kantuk datang lebih alami.',
+      'Berjemur pagi 10-15 menit setelah mandi pagi membantu ritme tidur alami tubuh bekerja lebih baik di malam hari.',
+      'Putar murottal lembut atau praktikkan Napas 4-7-8 sambil berbaring miring kiri dipeluk guling yang nyaman.',
     ],
     herbalNatural: [
-      'Minum segelas susu hangat atau teh chamomile lemah hangat 1 jam sebelum tidur (batasi volume air tepat sebelum tidur agar tidak sering terbangun ke toilet).',
-      'Tambahkan 2 butir kurma atau potongan pisang sebagai pemicu triptofan alami yang membantu tidur lebih nyenyak.',
+      'Minum segelas susu hangat atau teh chamomile tipis 1 jam sebelum tidur (tidak terlalu banyak tepat menjelang tidur agar Mama tidak bolak-balik ke toilet).',
+      'Cicipi 2 butir kurma atau potongan pisang sebagai camilan malam lembut yang membantu tidur lebih lelap.',
     ],
     supplementOrMed:
-      'Periksa kecukupan Vitamin D, Zat Besi (kurang besi bisa memicu kaki gelisah), dan Magnesium sesuai resep dokter. Jangan pernah minum obat tidur atau suplemen melatonin tanpa resep Sp.OG.',
+      'Cek kecukupan Vitamin D, Zat Besi (kekurangan zat besi kadang membuat kaki terasa gelisah), dan Magnesium bersama dokter. Sebaiknya hindari obat tidur atau suplemen melatonin tanpa resep ya Ma.',
     whenToSeeDoctor:
-      'Konsultasikan ke dokter bila sulit tidur disertai kecemasan berat berkepanjangan, detak jantung cepat saat istirahat, atau ngorok berat.',
+      'Bicarakan dengan dokter bila sulit tidur berlangsung terus-menerus disertai rasa cemas berat, jantung berdebar saat istirahat, atau mendengkur keras.',
   },
   swelling: {
     id: 'swelling',
     label: 'Kaki Bengkak Ringan (Edema Fisiologis)',
     activityFirst: [
-      'Sangga kaki di atas bantal selama 20 menit setiap sore sepulang beraktivitas dan hindari menyilangkan kaki saat duduk.',
-      'Jalan kaki santai pagi hari serta latihan pompa engkel (gerakkan jari kaki naik-turun) agar cairan kembali mengalir ke atas.',
-      'Gunakan alas kaki yang longgar dan tidur miring ke kiri agar pembuluh balik besar tidak tertekan rahim.',
+      'Sangga kaki di atas bantal sekitar 20 menit di sore hari sambil bersantai, dan hindari menyilangkan kaki saat duduk.',
+      'Jalan pagi santai dan gerakkan ujung kaki naik-turun perlahan agar aliran cairan kembali naik dengan lancar.',
+      'Pilih alas kaki yang empuk dan longgar, serta tidur miring ke kiri agar aliran darah dari kaki tidak tertekan.',
     ],
     herbalNatural: [
-      'Perbanyak minum air putih justru membantu tubuh mengeluarkan retensi cairan berlebih; tambahkan timun atau air rebusan kacang hijau tanpa santan pekat.',
-      'Kurangi makanan tinggi garam/MSG (kerupuk asin, mi instan) dan pilih bumbu rempah alami seperti kunyit, bawang putih, dan jahe.',
+      'Tetap cukupi minum air putih ya Ma, karena hidrasi yang baik justru membantu tubuh melepas kelebihan cairan; timun segar atau air rebusan kacang hijau hangat juga menyegarkan.',
+      'Kurangi sedikit camilan tinggi garam/MSG dan nikmati cita rasa rempah alami seperti bawang putih, kunyit, dan jahe.',
     ],
     supplementOrMed:
-      'Tetap konsumsi Vitamin prenatal, Kalsium, dan Vitamin D sesuai jadwal dokter. Dilarang mengonsumsi obat peluruh kencing (diuretik) atau jamu penurun bengkak tanpa resep.',
+      'Tetap lanjutkan suplemen prenatal, Kalsium, dan Vitamin D sesuai jadwal. Sebaiknya hindari obat peluruh kencing atau jamu penurun bengkak tanpa arahan dokter.',
     whenToSeeDoctor:
-      'WAJIB periksa segera bila bengkak muncul tiba-tiba pada wajah, kelopak mata, atau jari tangan, atau disertai sakit kepala hebat dan tensi tinggi (>= 140/90 mmHg).',
+      'Untuk menjaga keamanan Mama dan si Kecil, yuk segera periksa bila bengkak muncul mendadak di wajah, kelopak mata, atau jari tangan, terutama jika disertai sakit kepala hebat atau tensi tinggi (>= 140/90 mmHg).',
   },
 };
 
 const WEEKLY_FOCUS_TITLES = [
-  'Persiapan Siklus & Asam Folat Optimal',
-  'Membangun Stamina & Kualitas Sel Rahim',
-  'Adaptasi Awal Implantasi & Hidrasi Bersih',
-  'Menjaga Ketenangan & Pola Tidur Teratur',
-  'Mengelola Lelah Awal & Dukungan Nutrisi Mikro',
-  'Strategi Cerdas Meredakan Mual Pagi',
-  'Hidrasi Bertahap & Pencernaan Nyaman',
-  'Stabilitas Gula Darah & Istirahat Berkualitas',
-  'Memelihara Energi Harian di Puncak Trimester 1',
-  'Kesehatan Mulut, Imun Tubuh & Vitamin D',
+  'Menyiapkan Siklus & Asam Folat Sejak Dini',
+  'Membangun Stamina & Ketenangan Tubuh Mama',
+  'Menyambut Awal Kehamilan dengan Hidrasi & Istirahat',
+  'Menjaga Ketenangan Hati & Tidur Berkualitas',
+  'Memberi Ruang Istirahat & Nutrisi Mikro Lembut',
+  'Cara Lembut Bersahabat dengan Mual Pagi',
+  'Hidrasi Bertahap & Pencernaan yang Nyaman',
+  'Menjaga Energi Stabil & Istirahat Penuh Kasih',
+  'Merawat Stamina Harian di Puncak Trimester 1',
+  'Menjaga Imun Tubuh, Kesehatan Mulut & Vitamin D',
   'Transisi Nyaman Menuju Akhir Trimester 1',
-  'Penguatan Pencernaan & Persiapan USG TM1',
-  'Menyambut Trimester 2 dengan Kebiasaan Pagi Sehat',
-  'Membangun Aktivitas Ringan & Postur Ergonomis',
-  'Nutrisi Zat Besi, Protein & Cahaya Pagi',
-  'Peregangan Ringan & Mencegah Pegal Pinggang',
-  'Menjaga Sirkulasi Darah & Hidrasi Optimal',
-  'Keselarasan Gerak Janin & Kebugaran Punggung',
-  'Merawat Kulit, Pencernaan & Kulit Kepala Nyaman',
-  'Evaluasi Tengah Kehamilan & Keseimbangan Energi',
-  'Optimasi Kalsium, Vitamin D & Tidur Berkualitas',
-  'Latihan Napas Tenang & Pencegahan Kram Betis',
-  'Menjaga Kadar Gula Sehat & Aktivitas Harian',
-  'Kewaspadaan Dini Edema & Pola Kerja Seimbang',
-  'Penguatan Otot Panggul & Pencernaan Lancar',
+  'Pencernaan Lega & Menyambut USG Trimester 1',
+  'Menyambut Trimester 2 dengan Semangat Pagi Baru',
+  'Mulai Gerak Ringan & Postur Tubuh Nyaman',
+  'Memperkaya Zat Besi, Protein & Hangat Cahaya Pagi',
+  'Peregangan Lembut untuk Pinggang yang Rileks',
+  'Menjaga Aliran Darah Lancar & Hidrasi Optimal',
+  'Menikmati Momen Gerak Awal & Kebugaran Punggung',
+  'Merawat Kenyamanan Kulit & Pencernaan Harian',
+  'Merayakan Paruh Perjalanan dengan Energi Seimbang',
+  'Menguatkan Kalsium, Vitamin D & Tidur Nyenyak',
+  'Latihan Napas Tenang & Menjaga Betis Bebas Kram',
+  'Menjaga Gula Darah Sehat & Ritme Harian Nyaman',
+  'Menjaga Keseimbangan Aktivitas & Istirahat Sore',
+  'Melatih Otot Panggul & Pencernaan Tetap Lancar',
   'Pola Makan Seimbang Menuju Trimester 3',
-  'Evaluasi Kesiapan Fisik Akhir Trimester 2',
-  'Memulai Kebiasaan Memantau Gerak & Stamina',
-  'Mengatasi Sesak Ringan & Refluks Lambung',
-  'Menjaga Kualitas Tidur Miring Kiri yang Nyaman',
-  'Mengurangi Pegal Panggul dengan Gerak Terukur',
-  'Pemantauan Kaki Bengkak & Hidrasi Terjadwal',
-  'Kebugaran Otot Dasar Panggul & Ketahanan Napas',
-  'Optimasi Zat Besi & Hemoglobin Menjelang Persalinan',
-  'Manajemen Energi, Kurma & Relaksasi Punggung',
-  'Latihan Posisi Optimal Janin & Ketenangan Batin',
-  'Persiapan Stamina Cukup Bulan (Early Term)',
-  'Mobilitas Lembut, Senam Ringan & Pola Istirahat',
-  'Menjaga Kekuatan Fisik & Sinyal Awal Persalinan',
-  'Relaksasi Total & Kesiapan Penuh Menjemput Si Kecil',
+  'Apresiasi Diri di Akhir Trimester 2',
+  'Mulai Rutin Menyapa Gerak Si Kecil & Jaga Stamina',
+  'Makan Porsi Nyaman agar Lambung Tetap Lega',
+  'Menikmati Tidur Miring Kiri yang Lebih Nyenyak',
+  'Gerak Lembut untuk Mengurangi Pegal Panggul',
+  'Merawat Kaki Nyaman & Hidrasi Teratur',
+  'Melatih Otot Panggul & Ketahanan Napas Tenang',
+  'Menabung Zat Besi & Energi Menjelang Persalinan',
+  'Energi Lembut Kurma & Relaksasi Punggung',
+  'Membantu Posisi Optimal Janin & Ketenangan Batin',
+  'Stamina Sehat di Usia Cukup Bulan (Early Term)',
+  'Gerak Lembut, Senam Ringan & Istirahat Cukup',
+  'Menjaga Ketenangan & Mengenali Sinyal Si Kecil',
+  'Relaksasi Penuh & Siap Memeluk Buah Hati',
 ];
 
 function getComplaintsForWeek(week) {
@@ -247,33 +248,33 @@ function getComplaintsForWeek(week) {
 function getBoostersForWeek(week) {
   if (week <= 13) {
     return [
-      'Jangan begadang: tidur lebih awal sebelum 22.00 untuk mengurangi rasa lelah dan mual esok pagi.',
-      'Mandi pagi dan berjemur cahaya matahari lembut 10-15 menit (07.00-08.30) guna membantu aktivasi Vitamin D.',
-      'Makan porsi kecil bernutrisi setiap 2-3 jam dengan camilan jahe/kurma agar gula darah tetap stabil.',
+      'Izinkan diri tidur lebih awal sebelum 22.00 agar rasa lelah dan mual esok pagi terasa jauh lebih ringan.',
+      'Mandi pagi hangat lalu berjemur santai 10-15 menit (07.00-08.30) membantu menyegarkan mood dan Vitamin D alami.',
+      'Cicipi makanan porsi kecil setiap 2-3 jam dengan camilan jahe atau kurma agar energi Mama tetap terjaga.',
     ];
   }
   if (week <= 27) {
     return [
-      'Jalan santai 15-20 menit di pagi hari setelah mandi agar sirkulasi plasenta lancar dan energi terjaga.',
-      'Pastikan Vitamin D, Tablet Tambah Darah (TTD), dan sumber kalsium tidak terlewat di jam rutin harian.',
-      'Latihan peregangan bahu-punggung 10 menit dan tidur miring kiri dengan bantal penyangga lutut.',
+      'Jalan pagi santai 15-20 menit membantu aliran oksigen ke plasenta makin lancar dan tubuh terasa bugar.',
+      'Tetap santai dan teratur menikmati Vitamin D, TTD, dan kalsium di jam rutin harian ya Ma.',
+      'Luangkan 10 menit peregangan bahu-punggung dan tidur miring kiri dengan bantal penyangga lutut yang empuk.',
     ];
   }
   return [
-    'Jalan pagi santai 15-20 menit serta latihan posisi duduk tegak/gym ball untuk membantu janin masuk panggul.',
-    'Hindari begadang dan jaga kebersihan pola napas santai sebelum tidur agar tekanan darah tetap stabil.',
-    'Minum air putih bertahap (target 8-10 gelas), kurma, serta sup/rebusan alami hangat untuk stamina persalinan.',
+    'Jalan pagi santai 15-20 menit serta duduk tegak atau goyang lembut di gym ball membantu si Kecil mencari posisi terbaiknya.',
+    'Jaga jam istirahat malam dan latihan napas tenang sebelum tidur agar tekanan darah dan hati Mama tetap damai.',
+    'Minum air putih bertahap (8-10 gelas), nikmati kurma, serta sup hangat sebagai tabungan tenaga menyambut persalinan.',
   ];
 }
 
 function getSummaryForWeek(week) {
   if (week <= 13) {
-    return 'Fokus utama Trimester 1 adalah melindungi pembentukan organ awal janin melalui istirahat cukup, hidrasi, dan solusi alami ringan yang ramah lambung.';
+    return 'Mama sedang melakukan hal yang luar biasa! Fokus Trimester 1 cukup istirahat yang cukup, hidrasi perlahan, dan perawatan alami yang ramah di lambung.';
   }
   if (week <= 27) {
-    return 'Pada Trimester 2 energi mulai kembali: maksimalkan kebugaran dengan aktivitas ringan teratur, Vitamin D pagi, serta pencegahan pegal dan kram.';
+    return 'Senang sekali energi mulai pulih di Trimester 2! Yuk nikmati gerak ringan teratur, hangatnya sinar pagi, dan perawatan lembut agar tubuh tetap bugar.';
   }
-  return 'Pada Trimester 3 tubuh bekerja ekstra menopang tumbuh kembang pesat janin: jaga posisi tidur miring kiri, kelola asam lambung & bengkak secara alami, serta siapkan stamina persalinan.';
+  return 'Hebat sekali Mama sudah sampai di Trimester 3! Yuk manjakan tubuh dengan tidur miring kiri yang nyaman, pola makan lega di lambung, dan latihan napas tenang.';
 }
 
 export function getWeeklyHealthGuide(week) {
@@ -282,7 +283,7 @@ export function getWeeklyHealthGuide(week) {
   return {
     week: wk,
     trimester,
-    focusTitle: WEEKLY_FOCUS_TITLES[wk - 1] || `Optimalisasi Kesehatan Minggu ${wk}`,
+    focusTitle: WEEKLY_FOCUS_TITLES[wk - 1] || `Merawat Kesehatan Minggu ${wk}`,
     maximizeHealthSummary: getSummaryForWeek(wk),
     dailyBoosters: getBoostersForWeek(wk),
     complaints: getComplaintsForWeek(wk),

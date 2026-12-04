@@ -688,7 +688,7 @@ function IslamicCompanion() {
             {filteredJournals.length === 0 ? (
               <div className="ic-empty card">
                 <p>
-                  Belum ada catatan pada filter ini. Tulis catatan singkat pertama agar momen kehamilan Anak ke-{childNumber} terekam rapi hingga hari persalinan.
+                  Belum ada catatan di filter ini. Yuk abadikan satu cerita kecil atau doa untuk Anak ke-{childNumber} agar kelak menjadi kenangan manis yang hangat dibaca kembali.
                 </p>
               </div>
             ) : (
