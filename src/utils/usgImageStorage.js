@@ -1,20 +1,20 @@
-import { getSupabase, isSupabaseConfigured, getSession, getDeviceUserId } from './supabaseClient';
+import { getSupabase, isSupabaseConfigured, getSession } from './supabaseClient';
 
 const DB_NAME = 'bumilceria_media';
 const DB_VERSION = 1;
 const STORE_NAME = 'usg_images';
 const BUCKET_NAME = 'usg-scans';
 
-async function getEffectiveMediaUserId() {
+async function getAuthenticatedMediaUserId() {
   try {
     const { data } = await getSession();
     if (data?.session?.user?.id) {
       return data.session.user.id;
     }
   } catch {
-    // Fallback to device user ID in offline/guest mode
+    // Offline or guest mode keeps media strictly in IndexedDB
   }
-  return getDeviceUserId();
+  return null;
 }
 
 function openMediaDB() {
@@ -178,7 +178,10 @@ export async function uploadUsgImage(blob, recordId) {
   }
 
   try {
-    const userId = await getEffectiveMediaUserId();
+    const userId = await getAuthenticatedMediaUserId();
+    if (!userId) {
+      return { imagePath: '', uploadedToCloud: false, error: null };
+    }
     const ext = blob.type === 'image/jpeg' ? 'jpg' : 'webp';
     const path = `${userId}/${recordId}.${ext}`;
     const { error } = await supabase.storage
@@ -225,6 +228,10 @@ export async function getUsgImageUrl(imagePath, recordId) {
   }
 
   try {
+    const userId = await getAuthenticatedMediaUserId();
+    if (!userId) {
+      return { url: '', isObjectUrl: false };
+    }
     const { data, error } = await supabase.storage
       .from(BUCKET_NAME)
       .createSignedUrl(imagePath, 3600);
@@ -248,6 +255,8 @@ export async function deleteUsgImage(imagePath, recordId) {
   if (!supabase) return;
 
   try {
+    const userId = await getAuthenticatedMediaUserId();
+    if (!userId) return;
     await supabase.storage.from(BUCKET_NAME).remove([imagePath]);
   } catch {
     // Ignore storage delete errors during record cleanup

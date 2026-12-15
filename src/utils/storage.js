@@ -9,9 +9,9 @@
 import { getSupabase, getSession, getDeviceUserId } from './supabaseClient';
 
 /**
- * Get effective user ID: prefers authenticated Supabase user ID, falls back to persistent device ID.
+ * Get authenticated Supabase user ID, or null if guest / logged out.
  */
-export async function getEffectiveUserId() {
+export async function getAuthenticatedUserId() {
   try {
     const { data } = await getSession();
     if (data?.session?.user?.id) {
@@ -20,6 +20,15 @@ export async function getEffectiveUserId() {
   } catch {
     // fallback
   }
+  return null;
+}
+
+/**
+ * Get effective user ID: prefers authenticated Supabase user ID, falls back to persistent device ID.
+ */
+export async function getEffectiveUserId() {
+  const authId = await getAuthenticatedUserId();
+  if (authId) return authId;
   return getDeviceUserId();
 }
 
@@ -92,6 +101,19 @@ export function scopedKey(baseKey, pregnancyId = getActivePregnancyId()) {
     return baseKey;
   }
   return `${baseKey}__${pregnancyId}`;
+}
+
+function readScopedJSON(baseKey, pregnancyId, fallback) {
+  try {
+    const raw = localStorage.getItem(scopedKey(baseKey, pregnancyId));
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeScopedJSON(baseKey, pregnancyId, value) {
+  localStorage.setItem(scopedKey(baseKey, pregnancyId), JSON.stringify(value));
 }
 
 function readPregnanciesRaw() {
@@ -265,7 +287,7 @@ export async function switchActivePregnancy(pregnancyId) {
   return getProfile(pregnancyId);
 }
 
-export async function updatePregnancyMeta(pregnancyId, updates) {
+export async function updatePregnancyMeta(pregnancyId, updates, { syncPostpartum = true } = {}) {
   const list = await ensurePregnancyRegistry();
   const idx = list.findIndex((p) => p.id === pregnancyId);
   if (idx < 0) return list;
@@ -288,6 +310,19 @@ export async function updatePregnancyMeta(pregnancyId, updates) {
       pregnancyId
     );
   }
+
+  if (syncPostpartum && merged.status === 'born') {
+    const existingPostpartum = readScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pregnancyId, null) || {};
+    writeScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pregnancyId, {
+      ...existingPostpartum,
+      born: true,
+      birthDate: merged.birthDate || existingPostpartum.birthDate || '',
+      birthWeightGrams: merged.birthWeightGrams || existingPostpartum.birthWeightGrams || '',
+      babyName: existingPostpartum.babyName || merged.babyNickname || '',
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
   return getPregnancies();
 }
 
@@ -895,12 +930,26 @@ export async function getPostpartumData() {
   }
 }
 
-export async function savePostpartumData(data) {
+export async function savePostpartumData(data, pregnancyId = getActivePregnancyId()) {
   const record = {
     ...data,
     updatedAt: new Date().toISOString(),
   };
-  localStorage.setItem(scopedKey(STORAGE_KEYS.POSTPARTUM_DATA), JSON.stringify(record));
+  localStorage.setItem(scopedKey(STORAGE_KEYS.POSTPARTUM_DATA, pregnancyId), JSON.stringify(record));
+
+  if (record.born) {
+    await updatePregnancyMeta(
+      pregnancyId,
+      {
+        status: 'born',
+        ...(record.birthDate ? { birthDate: record.birthDate } : {}),
+        ...(record.birthWeightGrams ? { birthWeightGrams: String(record.birthWeightGrams) } : {}),
+        ...(record.babyName ? { babyNickname: String(record.babyName).trim() } : {}),
+      },
+      { syncPostpartum: false },
+    );
+  }
+
   return record;
 }
 
@@ -918,382 +967,467 @@ function assertNoSupabaseError(response, tableName) {
   return response?.data;
 }
 
+function groupRowsByPregnancy(rows) {
+  const grouped = {};
+  (rows || []).forEach((row) => {
+    const pid = row.pregnancy_id || DEFAULT_PREGNANCY_ID;
+    if (!grouped[pid]) grouped[pid] = [];
+    grouped[pid].push(row);
+  });
+  return grouped;
+}
+
+const ALL_PREGNANCY_SCOPED_TABLES = [
+  'profiles',
+  'checklist_completions',
+  'usg_completions',
+  'hospital_bag_completions',
+  'custom_bag_items',
+  'doctor_visits',
+  'doctor_questions',
+  'daily_logs',
+  'kick_sessions',
+  'contraction_records',
+  'labor_budget',
+  'usg_records',
+  'maternal_vitals',
+  'islamic_progress',
+  'pregnancy_journals',
+  'supplement_progress',
+  'pregnancy_enhancements',
+];
+
 export async function syncLocalToSupabase() {
   const supabase = getSupabase();
   if (!supabase) {
     return { success: false, message: 'Koneksi Supabase belum aktif. Pastikan backend Supabase terhubung.' };
   }
 
-  const userId = await getEffectiveUserId();
+  const userId = await getAuthenticatedUserId();
+  if (!userId) {
+    return {
+      success: false,
+      message: 'Sinkronisasi cloud hanya tersedia untuk akun yang login. Mode Tamu menyimpan data secara lokal di perangkat ini.',
+    };
+  }
+
   const activePregnancyId = getActivePregnancyId();
+  const pregnanciesMeta = await getPregnancies();
+  const pregnanciesToSync =
+    pregnanciesMeta.length > 0 ? pregnanciesMeta : [{ id: activePregnancyId }];
+  const localPregnancyIds = new Set(pregnanciesToSync.map((p) => p.id));
+  const customProviders = await getCustomProviders();
+  const nowIso = new Date().toISOString();
 
   try {
-    // 1. Sync Profile
-    const profile = await getProfile();
-    if (profile) {
-      const pregnanciesMeta = await getPregnancies();
-      assertNoSupabaseError(
-        await supabase.from('profiles').upsert({
-          user_id: userId,
-          mama_name: profile.mamaName || 'Mama',
-          papa_name: profile.papaName || 'Papa',
-          child_number: profile.childNumber || 1,
-          baby_nickname: profile.babyNickname || '',
-          pregnancies_meta: pregnanciesMeta,
-          hpht: profile.hpht,
-          insurance_type: profile.insuranceType || 'bpjs',
-          hospital_name: profile.hospitalName || '',
-          hospital_address: profile.hospitalAddress || '',
-          doctor_name: profile.doctorName || '',
-          papa_whatsapp: profile.papaWhatsapp || '',
-          p4k_data: profile.p4k || {},
-          clinical_context: profile.clinicalContext || {},
-          height_cm: profile.heightCm ? parseFloat(profile.heightCm) : null,
-          pre_pregnancy_weight: profile.prePregnancyWeight ? parseFloat(profile.prePregnancyWeight) : null,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id' }),
-        'profiles',
-      );
-    }
+    // Clean up cloud rows belonging to pregnancies that were deleted locally
+    const existingCloudProfiles = assertNoSupabaseError(
+      await supabase.from('profiles').select('pregnancy_id').eq('user_id', userId),
+      'profiles',
+    );
+    const removedIds = (existingCloudProfiles || [])
+      .map((r) => r.pregnancy_id || DEFAULT_PREGNANCY_ID)
+      .filter((pid) => !localPregnancyIds.has(pid));
 
-    // 2. Sync Weekly Checklist
-    const completed = await getCompletedItems();
-    if (completed.length > 0) {
-      const records = completed.map((itemId) => ({
-        user_id: userId,
-        item_id: itemId,
-      }));
-      assertNoSupabaseError(
-        await supabase.from('checklist_completions').upsert(records, { onConflict: 'user_id,item_id' }),
-        'checklist_completions',
-      );
-    }
-
-    // 3. Sync USG Milestones
-    const usgStatus = await getUSGStatus();
-    const usgCompleted = Object.entries(usgStatus).filter(([, done]) => done).map(([id]) => id);
-    if (usgCompleted.length > 0) {
-      const records = usgCompleted.map((usgId) => ({
-        user_id: userId,
-        usg_id: usgId,
-      }));
-      assertNoSupabaseError(
-        await supabase.from('usg_completions').upsert(records, { onConflict: 'user_id,usg_id' }),
-        'usg_completions',
-      );
-    }
-
-    // 4. Sync Hospital Bag Packed Status
-    const bagPacked = await getHospitalBagItems();
-    if (bagPacked.length > 0) {
-      const records = bagPacked.map((itemId) => ({
-        user_id: userId,
-        item_id: itemId,
-      }));
-      assertNoSupabaseError(
-        await supabase.from('hospital_bag_completions').upsert(records, { onConflict: 'user_id,item_id' }),
-        'hospital_bag_completions',
-      );
-    }
-
-    // 5. Sync Custom Bag Items (clean replace to avoid duplicates)
-    const customBag = await getCustomBagItems();
-    if (customBag.length > 0) {
-      assertNoSupabaseError(
-        await supabase.from('custom_bag_items').delete().eq('user_id', userId),
-        'custom_bag_items',
-      );
-      const records = customBag.map((ci) => ({
-        user_id: userId,
-        category: ci.category,
-        title: ci.text,
-      }));
-      assertNoSupabaseError(
-        await supabase.from('custom_bag_items').insert(records),
-        'custom_bag_items',
-      );
-    }
-
-    // 6. Sync Doctor Visits (clean replace to avoid duplicates)
-    const visits = await getDoctorVisits();
-    if (visits.length > 0) {
-      assertNoSupabaseError(
-        await supabase.from('doctor_visits').delete().eq('user_id', userId),
-        'doctor_visits',
-      );
-      const records = visits.map((v) => ({
-        user_id: userId,
-        date: v.date,
-        week: v.week,
-        blood_pressure: v.bloodPressure,
-        mother_weight: v.motherWeight,
-        baby_weight: v.babyWeight,
-        doctor_notes: v.doctorNotes,
-        doctor_name: v.doctorName,
-      }));
-      assertNoSupabaseError(
-        await supabase.from('doctor_visits').insert(records),
-        'doctor_visits',
-      );
-    }
-
-    // 7. Sync Doctor Questions (clean replace to avoid duplicates)
-    const questions = await getDoctorQuestions();
-    if (questions.length > 0) {
-      assertNoSupabaseError(
-        await supabase.from('doctor_questions').delete().eq('user_id', userId),
-        'doctor_questions',
-      );
-      const records = questions.map((q) => ({
-        user_id: userId,
-        text: q.text,
-        is_answered: q.isAnswered,
-        note: q.note || '',
-      }));
-      assertNoSupabaseError(
-        await supabase.from('doctor_questions').insert(records),
-        'doctor_questions',
-      );
-    }
-
-    // 8. Sync Daily Logs (Hydration & Vitamin)
-    const rawDaily = localStorage.getItem(scopedKey(STORAGE_KEYS.DAILY_LOGS));
-    if (rawDaily) {
-      try {
-        const dailyLogs = JSON.parse(rawDaily);
-        const entries = Object.entries(dailyLogs);
-        if (entries.length > 0) {
-          const records = entries.map(([date, val]) => ({
-            user_id: userId,
-            date,
-            water_glasses: val.waterGlasses || 0,
-            took_vitamin: !!val.tookVitamin,
-          }));
-          assertNoSupabaseError(
-            await supabase.from('daily_logs').upsert(records, { onConflict: 'user_id,date' }),
-            'daily_logs',
-          );
-        }
-      } catch (err) {
-        if (err instanceof Error && err.message.startsWith('[daily_logs]')) {
-          throw err;
+    for (const removedPid of removedIds) {
+      for (const tableName of ALL_PREGNANCY_SCOPED_TABLES) {
+        try {
+          await supabase
+            .from(tableName)
+            .delete()
+            .eq('user_id', userId)
+            .eq('pregnancy_id', removedPid);
+        } catch {
+          // Ignore optional tables that may not exist yet
         }
       }
     }
 
-    // 9. Sync Kick Sessions (Cardiff 10)
-    const kickSessions = await getKickSessions();
-    if (kickSessions.length > 0) {
+    for (const preg of pregnanciesToSync) {
+      const pid = preg.id;
+
+      // 1. Sync Profile (per pregnancy)
+      const profile = await getProfile(pid);
+      if (profile && profile.hpht) {
+        assertNoSupabaseError(
+          await supabase.from('profiles').upsert({
+            user_id: userId,
+            pregnancy_id: pid,
+            mama_name: profile.mamaName || 'Mama',
+            papa_name: profile.papaName || 'Papa',
+            child_number: profile.childNumber || 1,
+            baby_nickname: profile.babyNickname || '',
+            pregnancies_meta: pregnanciesMeta,
+            hpht: profile.hpht,
+            insurance_type: profile.insuranceType || 'bpjs',
+            hospital_name: profile.hospitalName || '',
+            hospital_address: profile.hospitalAddress || '',
+            doctor_name: profile.doctorName || '',
+            papa_whatsapp: profile.papaWhatsapp || '',
+            p4k_data: profile.p4k || {},
+            clinical_context: profile.clinicalContext || {},
+            height_cm: profile.heightCm ? parseFloat(profile.heightCm) : null,
+            pre_pregnancy_weight: profile.prePregnancyWeight ? parseFloat(profile.prePregnancyWeight) : null,
+            updated_at: nowIso,
+          }, { onConflict: 'user_id,pregnancy_id' }),
+          'profiles',
+        );
+      }
+
+      // 2. Sync Weekly Checklist (clean replace so unchecked items are removed)
+      const completed = readScopedJSON(STORAGE_KEYS.CHECKLIST, pid, []);
       assertNoSupabaseError(
-        await supabase.from('kick_sessions').delete().eq('user_id', userId),
+        await supabase.from('checklist_completions').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'checklist_completions',
+      );
+      if (Array.isArray(completed) && completed.length > 0) {
+        const records = [...new Set(completed)].map((itemId) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          item_id: itemId,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('checklist_completions').insert(records),
+          'checklist_completions',
+        );
+      }
+
+      // 3. Sync USG Milestones (clean replace so unchecked items are removed)
+      const usgStatus = readScopedJSON(STORAGE_KEYS.USG_STATUS, pid, {});
+      const usgCompleted = Object.entries(usgStatus || {}).filter(([, done]) => done).map(([id]) => id);
+      assertNoSupabaseError(
+        await supabase.from('usg_completions').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'usg_completions',
+      );
+      if (usgCompleted.length > 0) {
+        const records = usgCompleted.map((usgId) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          usg_id: usgId,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('usg_completions').insert(records),
+          'usg_completions',
+        );
+      }
+
+      // 4. Sync Hospital Bag Packed Status (clean replace)
+      const bagPacked = readScopedJSON(STORAGE_KEYS.HOSPITAL_BAG, pid, []);
+      assertNoSupabaseError(
+        await supabase.from('hospital_bag_completions').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'hospital_bag_completions',
+      );
+      if (Array.isArray(bagPacked) && bagPacked.length > 0) {
+        const records = [...new Set(bagPacked)].map((itemId) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          item_id: itemId,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('hospital_bag_completions').insert(records),
+          'hospital_bag_completions',
+        );
+      }
+
+      // 5. Sync Custom Bag Items (clean replace, preserving qty)
+      const customBag = readScopedJSON(STORAGE_KEYS.CUSTOM_BAG_ITEMS, pid, []);
+      assertNoSupabaseError(
+        await supabase.from('custom_bag_items').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'custom_bag_items',
+      );
+      if (Array.isArray(customBag) && customBag.length > 0) {
+        const records = customBag.map((ci) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          category: ci.category,
+          title: ci.text,
+          qty: ci.qty || '1 buah',
+        }));
+        assertNoSupabaseError(
+          await supabase.from('custom_bag_items').insert(records),
+          'custom_bag_items',
+        );
+      }
+
+      // 6. Sync Doctor Visits (clean replace)
+      const visits = readScopedJSON(STORAGE_KEYS.DOCTOR_VISITS, pid, []);
+      assertNoSupabaseError(
+        await supabase.from('doctor_visits').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'doctor_visits',
+      );
+      if (Array.isArray(visits) && visits.length > 0) {
+        const records = visits.map((v) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          date: v.date,
+          week: v.week,
+          blood_pressure: v.bloodPressure,
+          mother_weight: v.motherWeight,
+          baby_weight: v.babyWeight,
+          doctor_notes: v.doctorNotes,
+          doctor_name: v.doctorName,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('doctor_visits').insert(records),
+          'doctor_visits',
+        );
+      }
+
+      // 7. Sync Doctor Questions (clean replace)
+      const questions = readScopedJSON(STORAGE_KEYS.DOCTOR_QUESTIONS, pid, []);
+      assertNoSupabaseError(
+        await supabase.from('doctor_questions').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'doctor_questions',
+      );
+      if (Array.isArray(questions) && questions.length > 0) {
+        const records = questions.map((q) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          text: q.text,
+          is_answered: q.isAnswered,
+          note: q.note || '',
+        }));
+        assertNoSupabaseError(
+          await supabase.from('doctor_questions').insert(records),
+          'doctor_questions',
+        );
+      }
+
+      // 8. Sync Daily Logs (Hydration & Vitamin)
+      const dailyLogs = readScopedJSON(STORAGE_KEYS.DAILY_LOGS, pid, {});
+      const dailyEntries = Object.entries(dailyLogs || {});
+      assertNoSupabaseError(
+        await supabase.from('daily_logs').delete().eq('user_id', userId).eq('pregnancy_id', pid),
+        'daily_logs',
+      );
+      if (dailyEntries.length > 0) {
+        const records = dailyEntries.map(([date, val]) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          date,
+          water_glasses: val.waterGlasses || 0,
+          took_vitamin: !!val.tookVitamin,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('daily_logs').insert(records),
+          'daily_logs',
+        );
+      }
+
+      // 9. Sync Kick Sessions (Cardiff 10)
+      const kickSessions = readScopedJSON(STORAGE_KEYS.KICK_SESSIONS, pid, []);
+      assertNoSupabaseError(
+        await supabase.from('kick_sessions').delete().eq('user_id', userId).eq('pregnancy_id', pid),
         'kick_sessions',
       );
-      const records = kickSessions.map((k) => ({
-        user_id: userId,
-        date: k.date,
-        kicks: k.kicks,
-        duration_seconds: k.durationSeconds || 0,
-        notes: k.notes || '',
-        created_at: k.createdAt || new Date().toISOString(),
-      }));
-      assertNoSupabaseError(
-        await supabase.from('kick_sessions').insert(records),
-        'kick_sessions',
-      );
-    }
+      if (Array.isArray(kickSessions) && kickSessions.length > 0) {
+        const records = kickSessions.map((k) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          date: k.date,
+          kicks: k.kicks,
+          duration_seconds: k.durationSeconds || 0,
+          notes: k.notes || '',
+          created_at: k.createdAt || nowIso,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('kick_sessions').insert(records),
+          'kick_sessions',
+        );
+      }
 
-    // 10. Sync Contraction Records (5-1-1)
-    const contractions = await getContractionRecords();
-    if (contractions.length > 0) {
+      // 10. Sync Contraction Records (5-1-1)
+      const contractions = readScopedJSON(STORAGE_KEYS.CONTRACTION_RECORDS, pid, []);
       assertNoSupabaseError(
-        await supabase.from('contraction_records').delete().eq('user_id', userId),
+        await supabase.from('contraction_records').delete().eq('user_id', userId).eq('pregnancy_id', pid),
         'contraction_records',
       );
-      const records = contractions.map((c) => ({
-        user_id: userId,
-        start_time: c.startTime,
-        duration_seconds: c.durationSeconds,
-        interval_minutes: c.intervalMinutes,
-        intensity: c.intensity || 'sedang',
-      }));
-      assertNoSupabaseError(
-        await supabase.from('contraction_records').insert(records),
-        'contraction_records',
-      );
-    }
+      if (Array.isArray(contractions) && contractions.length > 0) {
+        const records = contractions.map((c) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          start_time: c.startTime,
+          duration_seconds: c.durationSeconds,
+          interval_minutes: c.intervalMinutes,
+          intensity: c.intensity || 'sedang',
+        }));
+        assertNoSupabaseError(
+          await supabase.from('contraction_records').insert(records),
+          'contraction_records',
+        );
+      }
 
-    // 11. Sync Labor Budget
-    const laborBudget = await getLaborBudget();
-    if (laborBudget) {
+      // 11. Sync Labor Budget
+      const laborBudget = readScopedJSON(STORAGE_KEYS.LABOR_BUDGET, pid, { currentSavings: 0, targetOverride: null });
       assertNoSupabaseError(
         await supabase.from('labor_budget').upsert({
           user_id: userId,
-          current_savings: laborBudget.currentSavings || 0,
-          target_override: laborBudget.targetOverride || null,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id' }),
+          pregnancy_id: pid,
+          current_savings: laborBudget?.currentSavings || 0,
+          target_override: laborBudget?.targetOverride || null,
+          updated_at: nowIso,
+        }, { onConflict: 'user_id,pregnancy_id' }),
         'labor_budget',
       );
-    }
 
-    // 12. Sync USG Records (Biometri Janin)
-    const usgRecords = await getUSGRecords();
-    if (usgRecords.length > 0) {
+      // 12. Sync USG Records (Biometri Janin)
+      const usgRecords = readScopedJSON(STORAGE_KEYS.USG_RECORDS, pid, []);
       assertNoSupabaseError(
-        await supabase.from('usg_records').delete().eq('user_id', userId),
+        await supabase.from('usg_records').delete().eq('user_id', userId).eq('pregnancy_id', pid),
         'usg_records',
       );
-      const records = usgRecords.map((u) => ({
-        user_id: userId,
-        date: u.date,
-        week: u.week,
-        doctor_name: u.doctorName || '',
-        clinic_name: u.clinicName || '',
-        crl: u.crl ? parseFloat(u.crl) : null,
-        bpd: u.bpd ? parseFloat(u.bpd) : null,
-        hc: u.hc ? parseFloat(u.hc) : null,
-        ac: u.ac ? parseFloat(u.ac) : null,
-        fl: u.fl ? parseFloat(u.fl) : null,
-        efw: u.efw ? parseInt(u.efw, 10) : null,
-        djj: u.djj ? parseInt(u.djj, 10) : null,
-        afi: u.afi ? parseFloat(u.afi) : null,
-        placenta: u.placenta || '',
-        placenta_grade: u.placentaGrade || '',
-        presentation: u.presentation || '',
-        gender: u.gender || '',
-        ga_usg_weeks: u.gaUsgWeeks ? parseInt(u.gaUsgWeeks, 10) : null,
-        ga_usg_days: u.gaUsgDays !== '' && u.gaUsgDays !== null && u.gaUsgDays !== undefined ? parseInt(u.gaUsgDays, 10) : null,
-        edd_usg: u.eddUsg || null,
-        image_path: u.imagePath || '',
-        ai_summary: u.aiSummary || '',
-        notes: u.notes || '',
-        created_at: u.createdAt || new Date().toISOString(),
-      }));
-      assertNoSupabaseError(
-        await supabase.from('usg_records').insert(records),
-        'usg_records',
-      );
-    }
+      if (Array.isArray(usgRecords) && usgRecords.length > 0) {
+        const records = usgRecords.map((u) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          date: u.date,
+          week: u.week,
+          doctor_name: u.doctorName || '',
+          clinic_name: u.clinicName || '',
+          crl: u.crl ? parseFloat(u.crl) : null,
+          bpd: u.bpd ? parseFloat(u.bpd) : null,
+          hc: u.hc ? parseFloat(u.hc) : null,
+          ac: u.ac ? parseFloat(u.ac) : null,
+          fl: u.fl ? parseFloat(u.fl) : null,
+          efw: u.efw ? parseInt(u.efw, 10) : null,
+          djj: u.djj ? parseInt(u.djj, 10) : null,
+          afi: u.afi ? parseFloat(u.afi) : null,
+          placenta: u.placenta || '',
+          placenta_grade: u.placentaGrade || '',
+          presentation: u.presentation || '',
+          gender: u.gender || '',
+          ga_usg_weeks: u.gaUsgWeeks ? parseInt(u.gaUsgWeeks, 10) : null,
+          ga_usg_days: u.gaUsgDays !== '' && u.gaUsgDays !== null && u.gaUsgDays !== undefined ? parseInt(u.gaUsgDays, 10) : null,
+          edd_usg: u.eddUsg || null,
+          image_path: u.imagePath || '',
+          ai_summary: u.aiSummary || '',
+          notes: u.notes || '',
+          created_at: u.createdAt || nowIso,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('usg_records').insert(records),
+          'usg_records',
+        );
+      }
 
-    // 13. Sync Maternal Vitals (Buku KIA)
-    const vitals = await getMaternalVitals();
-    if (vitals.length > 0) {
+      // 13. Sync Maternal Vitals (Buku KIA)
+      const vitals = readScopedJSON(STORAGE_KEYS.MATERNAL_VITALS, pid, []);
       assertNoSupabaseError(
-        await supabase.from('maternal_vitals').delete().eq('user_id', userId),
+        await supabase.from('maternal_vitals').delete().eq('user_id', userId).eq('pregnancy_id', pid),
         'maternal_vitals',
       );
-      const records = vitals.map((v) => ({
-        user_id: userId,
-        date: v.date,
-        week: v.week,
-        systolic: v.systolic ? parseInt(v.systolic, 10) : null,
-        diastolic: v.diastolic ? parseInt(v.diastolic, 10) : null,
-        weight: v.weight ? parseFloat(v.weight) : null,
-        lila: v.lila ? parseFloat(v.lila) : null,
-        hemoglobin: v.hemoglobin ? parseFloat(v.hemoglobin) : null,
-        blood_sugar: v.bloodSugar ? parseInt(v.bloodSugar, 10) : null,
-        symptoms: v.symptoms || '',
-        notes: v.notes || '',
-        created_at: v.createdAt || new Date().toISOString(),
-      }));
+      if (Array.isArray(vitals) && vitals.length > 0) {
+        const records = vitals.map((v) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          date: v.date,
+          week: v.week,
+          systolic: v.systolic ? parseInt(v.systolic, 10) : null,
+          diastolic: v.diastolic ? parseInt(v.diastolic, 10) : null,
+          weight: v.weight ? parseFloat(v.weight) : null,
+          lila: v.lila ? parseFloat(v.lila) : null,
+          hemoglobin: v.hemoglobin ? parseFloat(v.hemoglobin) : null,
+          blood_sugar: v.bloodSugar ? parseInt(v.bloodSugar, 10) : null,
+          symptoms: v.symptoms || '',
+          notes: v.notes || '',
+          created_at: v.createdAt || nowIso,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('maternal_vitals').insert(records),
+          'maternal_vitals',
+        );
+      }
+
+      // 14. Sync Islamic Progress (Target Harian & Pustaka per kehamilan)
+      const islamicDaily = readScopedJSON(STORAGE_KEYS.ISLAMIC_DAILY, pid, {});
+      const islamicLibrary = readScopedJSON(STORAGE_KEYS.ISLAMIC_LIBRARY, pid, []);
       assertNoSupabaseError(
-        await supabase.from('maternal_vitals').insert(records),
-        'maternal_vitals',
+        await supabase.from('islamic_progress').upsert({
+          user_id: userId,
+          pregnancy_id: pid,
+          daily_logs: islamicDaily,
+          library_done: islamicLibrary,
+          updated_at: nowIso,
+        }, { onConflict: 'user_id,pregnancy_id' }),
+        'islamic_progress',
       );
-    }
 
-    // 14. Sync Islamic Progress (Target Harian & Pustaka per kehamilan)
-    const islamicDaily = await getIslamicDailyLogs();
-    const islamicLibrary = await getIslamicLibraryDone();
-    assertNoSupabaseError(
-      await supabase.from('islamic_progress').upsert({
-        user_id: userId,
-        pregnancy_id: activePregnancyId,
-        daily_logs: islamicDaily,
-        library_done: islamicLibrary,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id,pregnancy_id' }),
-      'islamic_progress',
-    );
-
-    // 15. Sync Pregnancy Journals (Catatan & Rekap Bumil)
-    const journals = await getJournalEntries();
-    if (journals.length > 0) {
+      // 15. Sync Pregnancy Journals (clean replace)
+      const journals = readScopedJSON(STORAGE_KEYS.JOURNAL_ENTRIES, pid, []);
       assertNoSupabaseError(
         await supabase
           .from('pregnancy_journals')
           .delete()
           .eq('user_id', userId)
-          .eq('pregnancy_id', activePregnancyId),
+          .eq('pregnancy_id', pid),
         'pregnancy_journals',
       );
-      const records = journals.map((j) => ({
-        user_id: userId,
-        pregnancy_id: activePregnancyId,
-        date: j.date,
-        week: parseInt(j.week, 10) || 1,
-        day: parseInt(j.day, 10) || 0,
-        trimester: parseInt(j.trimester, 10) || 1,
-        mood: j.mood || 'tenang',
-        title: j.title || '',
-        content: j.content || '',
-        gratitude: j.gratitude || '',
-        prayer: j.prayer || '',
-        created_at: j.createdAt || new Date().toISOString(),
-      }));
-      assertNoSupabaseError(
-        await supabase.from('pregnancy_journals').insert(records),
-        'pregnancy_journals',
-      );
-    }
-
-    // 16. Sync Supplement Reminders (non-fatal: table is added by supabase_migration_update.sql)
-    try {
-      const supplementLogs = await getSupplementLogs();
-      const supplementSettings = await getSupplementSettings();
-      const { error: supplementError } = await supabase.from('supplement_progress').upsert({
-        user_id: userId,
-        pregnancy_id: activePregnancyId,
-        daily_logs: supplementLogs,
-        settings: supplementSettings,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id,pregnancy_id' });
-      if (supplementError) {
-        console.warn('[supplement_progress] sync skipped:', supplementError.message);
+      if (Array.isArray(journals) && journals.length > 0) {
+        const records = journals.map((j) => ({
+          user_id: userId,
+          pregnancy_id: pid,
+          date: j.date,
+          week: parseInt(j.week, 10) || 1,
+          day: parseInt(j.day, 10) || 0,
+          trimester: parseInt(j.trimester, 10) || 1,
+          mood: j.mood || 'tenang',
+          title: j.title || '',
+          content: j.content || '',
+          gratitude: j.gratitude || '',
+          prayer: j.prayer || '',
+          created_at: j.createdAt || nowIso,
+        }));
+        assertNoSupabaseError(
+          await supabase.from('pregnancy_journals').insert(records),
+          'pregnancy_journals',
+        );
       }
-    } catch (supplementErr) {
-      console.warn('[supplement_progress] sync skipped:', supplementErr);
-    }
 
-    // 17. Sync Pregnancy Enhancements (Symptoms, Birth Plan, Papa Missions, Postpartum, Custom Providers)
-    try {
-      const [symptomLogs, birthPlan, papaMissions, postpartumData, customProviders] = await Promise.all([
-        getSymptomLogs(),
-        getBirthPlan(),
-        getPapaMissions(),
-        getPostpartumData(),
-        getCustomProviders(),
-      ]);
-      const { error: enhError } = await supabase.from('pregnancy_enhancements').upsert({
-        user_id: userId,
-        pregnancy_id: activePregnancyId,
-        symptom_logs: symptomLogs,
-        birth_plan: birthPlan || {},
-        papa_missions: papaMissions,
-        postpartum_data: postpartumData || {},
-        custom_providers: customProviders,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id,pregnancy_id' });
-      if (enhError) {
-        console.warn('[pregnancy_enhancements] sync skipped:', enhError.message);
+      // 16. Sync Supplement Reminders (non-fatal when table not migrated yet)
+      try {
+        const supplementLogs = readScopedJSON(STORAGE_KEYS.SUPPLEMENT_LOGS, pid, {});
+        const supplementSettings = readScopedJSON(STORAGE_KEYS.SUPPLEMENT_SETTINGS, pid, DEFAULT_SUPPLEMENT_SETTINGS);
+        const { error: supplementError } = await supabase.from('supplement_progress').upsert({
+          user_id: userId,
+          pregnancy_id: pid,
+          daily_logs: supplementLogs,
+          settings: supplementSettings,
+          updated_at: nowIso,
+        }, { onConflict: 'user_id,pregnancy_id' });
+        if (supplementError) {
+          console.warn('[supplement_progress] sync skipped:', supplementError.message);
+        }
+      } catch (supplementErr) {
+        console.warn('[supplement_progress] sync skipped:', supplementErr);
       }
-    } catch (enhErr) {
-      console.warn('[pregnancy_enhancements] sync skipped:', enhErr);
+
+      // 17. Sync Pregnancy Enhancements (Symptoms, Birth Plan, Papa Missions, Postpartum, Custom Providers)
+      try {
+        const symptomLogs = readScopedJSON(STORAGE_KEYS.SYMPTOM_LOGS, pid, []);
+        const birthPlan = readScopedJSON(STORAGE_KEYS.BIRTH_PLAN, pid, null);
+        const papaMissions = readScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, {});
+        const postpartumData = readScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pid, null);
+        const { error: enhError } = await supabase.from('pregnancy_enhancements').upsert({
+          user_id: userId,
+          pregnancy_id: pid,
+          symptom_logs: symptomLogs,
+          birth_plan: birthPlan || {},
+          papa_missions: papaMissions,
+          postpartum_data: postpartumData || {},
+          custom_providers: customProviders,
+          updated_at: nowIso,
+        }, { onConflict: 'user_id,pregnancy_id' });
+        if (enhError) {
+          console.warn('[pregnancy_enhancements] sync skipped:', enhError.message);
+        }
+      } catch (enhErr) {
+        console.warn('[pregnancy_enhancements] sync skipped:', enhErr);
+      }
     }
 
     return {
       success: true,
-      message: 'Seluruh data lokal & progres medis berhasil disinkronkan ke cloud Supabase!',
+      message: `Seluruh data lokal (${pregnanciesToSync.length} kehamilan) & progres medis berhasil disinkronkan ke cloud Supabase!`,
     };
   } catch (err) {
     return {
@@ -1309,91 +1443,133 @@ export async function fetchSupabaseToLocal() {
     return { success: false, message: 'Koneksi Supabase belum aktif.' };
   }
 
-  const userId = await getEffectiveUserId();
-  const activePregnancyId = getActivePregnancyId();
+  const userId = await getAuthenticatedUserId();
+  if (!userId) {
+    return {
+      success: false,
+      message: 'Sinkronisasi cloud hanya tersedia untuk akun yang login. Mode Tamu menyimpan data secara lokal di perangkat ini.',
+    };
+  }
 
   try {
-    // 1. Fetch Profile
-    const profData = assertNoSupabaseError(
-      await supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+    // 1. Fetch all Profiles (across all pregnancies for this account)
+    const profRows = assertNoSupabaseError(
+      await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false }),
       'profiles',
     );
-    if (profData) {
-      if (Array.isArray(profData.pregnancies_meta) && profData.pregnancies_meta.length > 0) {
-        writePregnanciesRaw(profData.pregnancies_meta);
+
+    const restoredPregnancyIds = new Set();
+    let latestMeta = [];
+
+    if (Array.isArray(profRows) && profRows.length > 0) {
+      const metaSource = profRows.find((r) => Array.isArray(r.pregnancies_meta) && r.pregnancies_meta.length > 0);
+      if (metaSource) {
+        latestMeta = [...metaSource.pregnancies_meta];
+        writePregnanciesRaw(latestMeta);
+        latestMeta.forEach((m) => {
+          if (m?.id) restoredPregnancyIds.add(m.id);
+        });
       }
-      await saveProfile({
-        mamaName: profData.mama_name,
-        papaName: profData.papa_name,
-        childNumber: profData.child_number || 1,
-        babyNickname: profData.baby_nickname || '',
-        hpht: profData.hpht,
-        insuranceType: profData.insurance_type,
-        hospitalName: profData.hospital_name,
-        hospitalAddress: profData.hospital_address,
-        doctorName: profData.doctor_name,
-        papaWhatsapp: profData.papa_whatsapp || '',
-        p4k: profData.p4k_data || {},
-        clinicalContext: profData.clinical_context || {},
-        heightCm: profData.height_cm || null,
-        prePregnancyWeight: profData.pre_pregnancy_weight || null,
-      });
+
+      for (const profData of profRows) {
+        const pid = profData.pregnancy_id || DEFAULT_PREGNANCY_ID;
+        restoredPregnancyIds.add(pid);
+        await saveProfile(
+          {
+            mamaName: profData.mama_name,
+            papaName: profData.papa_name,
+            childNumber: profData.child_number || 1,
+            babyNickname: profData.baby_nickname || '',
+            hpht: profData.hpht,
+            insuranceType: profData.insurance_type,
+            hospitalName: profData.hospital_name,
+            hospitalAddress: profData.hospital_address,
+            doctorName: profData.doctor_name,
+            papaWhatsapp: profData.papa_whatsapp || '',
+            p4k: profData.p4k_data || {},
+            clinicalContext: profData.clinical_context || {},
+            heightCm: profData.height_cm || null,
+            prePregnancyWeight: profData.pre_pregnancy_weight || null,
+          },
+          pid,
+        );
+      }
+    }
+
+    if (restoredPregnancyIds.size === 0) {
+      restoredPregnancyIds.add(getActivePregnancyId());
+    }
+    const targetPids = [...restoredPregnancyIds];
+
+    // Ensure active pregnancy points to a valid restored pregnancy
+    const currentActive = getActivePregnancyId();
+    if (!restoredPregnancyIds.has(currentActive) && targetPids.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_PREGNANCY_ID, targetPids[0]);
     }
 
     // 2. Fetch Checklist
     const checkData = assertNoSupabaseError(
-      await supabase.from('checklist_completions').select('item_id').eq('user_id', userId),
+      await supabase.from('checklist_completions').select('pregnancy_id,item_id').eq('user_id', userId),
       'checklist_completions',
     );
-    if (checkData) {
-      const ids = checkData.map((r) => r.item_id);
-      localStorage.setItem(scopedKey(STORAGE_KEYS.CHECKLIST), JSON.stringify(ids));
-    }
+    const checkByPid = groupRowsByPregnancy(checkData);
+    targetPids.forEach((pid) => {
+      const ids = (checkByPid[pid] || []).map((r) => r.item_id);
+      writeScopedJSON(STORAGE_KEYS.CHECKLIST, pid, ids);
+    });
 
     // 3. Fetch USG Milestones
     const usgData = assertNoSupabaseError(
-      await supabase.from('usg_completions').select('usg_id').eq('user_id', userId),
+      await supabase.from('usg_completions').select('pregnancy_id,usg_id').eq('user_id', userId),
       'usg_completions',
     );
-    if (usgData) {
+    const usgByPid = groupRowsByPregnancy(usgData);
+    targetPids.forEach((pid) => {
       const usgMap = {};
-      usgData.forEach((r) => { usgMap[r.usg_id] = true; });
-      localStorage.setItem(scopedKey(STORAGE_KEYS.USG_STATUS), JSON.stringify(usgMap));
-    }
+      (usgByPid[pid] || []).forEach((r) => { usgMap[r.usg_id] = true; });
+      writeScopedJSON(STORAGE_KEYS.USG_STATUS, pid, usgMap);
+    });
 
     // 4. Fetch Hospital Bag
     const bagData = assertNoSupabaseError(
-      await supabase.from('hospital_bag_completions').select('item_id').eq('user_id', userId),
+      await supabase.from('hospital_bag_completions').select('pregnancy_id,item_id').eq('user_id', userId),
       'hospital_bag_completions',
     );
-    if (bagData) {
-      const ids = bagData.map((r) => r.item_id);
-      localStorage.setItem(scopedKey(STORAGE_KEYS.HOSPITAL_BAG), JSON.stringify(ids));
-    }
+    const bagByPid = groupRowsByPregnancy(bagData);
+    targetPids.forEach((pid) => {
+      const ids = (bagByPid[pid] || []).map((r) => r.item_id);
+      writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG, pid, ids);
+    });
 
-    // 5. Fetch Custom Bag Items
+    // 5. Fetch Custom Bag Items (preserving qty)
     const customBagData = assertNoSupabaseError(
       await supabase.from('custom_bag_items').select('*').eq('user_id', userId),
       'custom_bag_items',
     );
-    if (customBagData && customBagData.length > 0) {
-      const formattedBag = customBagData.map((ci) => ({
+    const customBagByPid = groupRowsByPregnancy(customBagData);
+    targetPids.forEach((pid) => {
+      const formattedBag = (customBagByPid[pid] || []).map((ci) => ({
         id: ci.id || `custom_hb_${Date.now()}`,
         category: ci.category,
         text: ci.title,
-        qty: '1 buah',
+        qty: ci.qty || '1 buah',
         isCustom: true,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS), JSON.stringify(formattedBag));
-    }
+      writeScopedJSON(STORAGE_KEYS.CUSTOM_BAG_ITEMS, pid, formattedBag);
+    });
 
     // 6. Fetch Doctor Visits
     const visitData = assertNoSupabaseError(
       await supabase.from('doctor_visits').select('*').eq('user_id', userId).order('date', { ascending: false }),
       'doctor_visits',
     );
-    if (visitData) {
-      const formatted = visitData.map((v) => ({
+    const visitsByPid = groupRowsByPregnancy(visitData);
+    targetPids.forEach((pid) => {
+      const formatted = (visitsByPid[pid] || []).map((v) => ({
         id: v.id,
         date: v.date,
         week: v.week,
@@ -1403,47 +1579,50 @@ export async function fetchSupabaseToLocal() {
         doctorNotes: v.doctor_notes,
         doctorName: v.doctor_name,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_VISITS), JSON.stringify(formatted));
-    }
+      writeScopedJSON(STORAGE_KEYS.DOCTOR_VISITS, pid, formatted);
+    });
 
     // 7. Fetch Doctor Questions
     const qData = assertNoSupabaseError(
       await supabase.from('doctor_questions').select('*').eq('user_id', userId),
       'doctor_questions',
     );
-    if (qData && qData.length > 0) {
-      const formattedQ = qData.map((q) => ({
+    const qByPid = groupRowsByPregnancy(qData);
+    targetPids.forEach((pid) => {
+      const formattedQ = (qByPid[pid] || []).map((q) => ({
         id: q.id || `q_${Date.now()}`,
         text: q.text,
         isAnswered: q.is_answered,
         note: q.note || '',
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.DOCTOR_QUESTIONS), JSON.stringify(formattedQ));
-    }
+      writeScopedJSON(STORAGE_KEYS.DOCTOR_QUESTIONS, pid, formattedQ);
+    });
 
     // 8. Fetch Daily Logs
     const dailyData = assertNoSupabaseError(
       await supabase.from('daily_logs').select('*').eq('user_id', userId),
       'daily_logs',
     );
-    if (dailyData && dailyData.length > 0) {
+    const dailyByPid = groupRowsByPregnancy(dailyData);
+    targetPids.forEach((pid) => {
       const dailyMap = {};
-      dailyData.forEach((row) => {
+      (dailyByPid[pid] || []).forEach((row) => {
         dailyMap[row.date] = {
           waterGlasses: row.water_glasses || 0,
           tookVitamin: !!row.took_vitamin,
         };
       });
-      localStorage.setItem(scopedKey(STORAGE_KEYS.DAILY_LOGS), JSON.stringify(dailyMap));
-    }
+      writeScopedJSON(STORAGE_KEYS.DAILY_LOGS, pid, dailyMap);
+    });
 
     // 9. Fetch Kick Sessions
     const kickData = assertNoSupabaseError(
       await supabase.from('kick_sessions').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
       'kick_sessions',
     );
-    if (kickData && kickData.length > 0) {
-      const formatted = kickData.map((k) => ({
+    const kickByPid = groupRowsByPregnancy(kickData);
+    targetPids.forEach((pid) => {
+      const formatted = (kickByPid[pid] || []).map((k) => ({
         id: k.id || `kick_${Date.now()}`,
         date: k.date,
         kicks: k.kicks,
@@ -1451,44 +1630,50 @@ export async function fetchSupabaseToLocal() {
         notes: k.notes,
         createdAt: k.created_at,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.KICK_SESSIONS), JSON.stringify(formatted));
-    }
+      writeScopedJSON(STORAGE_KEYS.KICK_SESSIONS, pid, formatted);
+    });
 
     // 10. Fetch Contraction Records
     const contData = assertNoSupabaseError(
       await supabase.from('contraction_records').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
       'contraction_records',
     );
-    if (contData && contData.length > 0) {
-      const formatted = contData.map((c) => ({
+    const contByPid = groupRowsByPregnancy(contData);
+    targetPids.forEach((pid) => {
+      const formatted = (contByPid[pid] || []).map((c) => ({
         id: c.id || `cont_${Date.now()}`,
         startTime: c.start_time,
         durationSeconds: c.duration_seconds,
         intervalMinutes: c.interval_minutes,
         intensity: c.intensity,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.CONTRACTION_RECORDS), JSON.stringify(formatted));
-    }
+      writeScopedJSON(STORAGE_KEYS.CONTRACTION_RECORDS, pid, formatted);
+    });
 
     // 11. Fetch Labor Budget
     const budgetData = assertNoSupabaseError(
-      await supabase.from('labor_budget').select('*').eq('user_id', userId).maybeSingle(),
+      await supabase.from('labor_budget').select('*').eq('user_id', userId),
       'labor_budget',
     );
-    if (budgetData) {
-      localStorage.setItem(scopedKey(STORAGE_KEYS.LABOR_BUDGET), JSON.stringify({
-        currentSavings: budgetData.current_savings || 0,
-        targetOverride: budgetData.target_override || null,
-      }));
-    }
+    const budgetByPid = groupRowsByPregnancy(budgetData);
+    targetPids.forEach((pid) => {
+      const row = (budgetByPid[pid] || [])[0];
+      if (row) {
+        writeScopedJSON(STORAGE_KEYS.LABOR_BUDGET, pid, {
+          currentSavings: row.current_savings || 0,
+          targetOverride: row.target_override || null,
+        });
+      }
+    });
 
     // 12. Fetch USG Records
     const usgRecData = assertNoSupabaseError(
       await supabase.from('usg_records').select('*').eq('user_id', userId).order('date', { ascending: false }),
       'usg_records',
     );
-    if (usgRecData && usgRecData.length > 0) {
-      const formatted = usgRecData.map((u) => ({
+    const usgRecByPid = groupRowsByPregnancy(usgRecData);
+    targetPids.forEach((pid) => {
+      const formatted = (usgRecByPid[pid] || []).map((u) => ({
         id: u.id,
         date: u.date,
         week: u.week,
@@ -1514,16 +1699,17 @@ export async function fetchSupabaseToLocal() {
         notes: u.notes,
         createdAt: u.created_at,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.USG_RECORDS), JSON.stringify(formatted));
-    }
+      writeScopedJSON(STORAGE_KEYS.USG_RECORDS, pid, formatted);
+    });
 
     // 13. Fetch Maternal Vitals
     const vitalData = assertNoSupabaseError(
       await supabase.from('maternal_vitals').select('*').eq('user_id', userId).order('date', { ascending: false }),
       'maternal_vitals',
     );
-    if (vitalData && vitalData.length > 0) {
-      const formatted = vitalData.map((v) => ({
+    const vitalByPid = groupRowsByPregnancy(vitalData);
+    targetPids.forEach((pid) => {
+      const formatted = (vitalByPid[pid] || []).map((v) => ({
         id: v.id,
         date: v.date,
         week: v.week,
@@ -1537,40 +1723,39 @@ export async function fetchSupabaseToLocal() {
         notes: v.notes,
         createdAt: v.created_at,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.MATERNAL_VITALS), JSON.stringify(formatted));
-    }
+      writeScopedJSON(STORAGE_KEYS.MATERNAL_VITALS, pid, formatted);
+    });
 
     // 14. Fetch Islamic Progress
-    const islamicData = assertNoSupabaseError(
-      await supabase
-        .from('islamic_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('pregnancy_id', activePregnancyId)
-        .maybeSingle(),
+    const islamicRows = assertNoSupabaseError(
+      await supabase.from('islamic_progress').select('*').eq('user_id', userId),
       'islamic_progress',
     );
-    if (islamicData) {
-      if (islamicData.daily_logs) {
-        localStorage.setItem(scopedKey(STORAGE_KEYS.ISLAMIC_DAILY), JSON.stringify(islamicData.daily_logs));
+    const islamicByPid = groupRowsByPregnancy(islamicRows);
+    targetPids.forEach((pid) => {
+      const islamicData = (islamicByPid[pid] || [])[0];
+      if (islamicData) {
+        if (islamicData.daily_logs) {
+          writeScopedJSON(STORAGE_KEYS.ISLAMIC_DAILY, pid, islamicData.daily_logs);
+        }
+        if (Array.isArray(islamicData.library_done)) {
+          writeScopedJSON(STORAGE_KEYS.ISLAMIC_LIBRARY, pid, islamicData.library_done);
+        }
       }
-      if (Array.isArray(islamicData.library_done)) {
-        localStorage.setItem(scopedKey(STORAGE_KEYS.ISLAMIC_LIBRARY), JSON.stringify(islamicData.library_done));
-      }
-    }
+    });
 
     // 15. Fetch Pregnancy Journals
-    const journalData = assertNoSupabaseError(
+    const journalRows = assertNoSupabaseError(
       await supabase
         .from('pregnancy_journals')
         .select('*')
         .eq('user_id', userId)
-        .eq('pregnancy_id', activePregnancyId)
         .order('date', { ascending: false }),
       'pregnancy_journals',
     );
-    if (journalData && journalData.length > 0) {
-      const formatted = journalData.map((j) => ({
+    const journalByPid = groupRowsByPregnancy(journalRows);
+    targetPids.forEach((pid) => {
+      const formatted = (journalByPid[pid] || []).map((j) => ({
         id: j.id,
         date: j.date,
         week: j.week,
@@ -1583,30 +1768,29 @@ export async function fetchSupabaseToLocal() {
         prayer: j.prayer || '',
         createdAt: j.created_at,
       }));
-      localStorage.setItem(scopedKey(STORAGE_KEYS.JOURNAL_ENTRIES), JSON.stringify(formatted));
-    }
+      writeScopedJSON(STORAGE_KEYS.JOURNAL_ENTRIES, pid, formatted);
+    });
 
     // 16. Fetch Supplement Reminders (non-fatal when the table is not migrated yet)
     try {
-      const { data: supplementData, error: supplementError } = await supabase
+      const { data: supplementRows, error: supplementError } = await supabase
         .from('supplement_progress')
         .select('*')
-        .eq('user_id', userId)
-        .eq('pregnancy_id', activePregnancyId)
-        .maybeSingle();
-      if (!supplementError && supplementData) {
-        if (supplementData.daily_logs) {
-          localStorage.setItem(
-            scopedKey(STORAGE_KEYS.SUPPLEMENT_LOGS),
-            JSON.stringify(supplementData.daily_logs),
-          );
-        }
-        if (supplementData.settings) {
-          localStorage.setItem(
-            scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS),
-            JSON.stringify(supplementData.settings),
-          );
-        }
+        .eq('user_id', userId);
+      if (!supplementError && Array.isArray(supplementRows)) {
+        const suppByPid = groupRowsByPregnancy(supplementRows);
+        targetPids.forEach((pid) => {
+          const supplementData = (suppByPid[pid] || [])[0];
+          if (supplementData) {
+            if (supplementData.daily_logs) {
+              writeScopedJSON(STORAGE_KEYS.SUPPLEMENT_LOGS, pid, supplementData.daily_logs);
+            }
+            if (supplementData.settings) {
+              writeScopedJSON(STORAGE_KEYS.SUPPLEMENT_SETTINGS, pid, supplementData.settings);
+            }
+          }
+        });
+        notifySupplementChange();
       }
     } catch (supplementErr) {
       console.warn('[supplement_progress] fetch skipped:', supplementErr);
@@ -1614,27 +1798,35 @@ export async function fetchSupabaseToLocal() {
 
     // 17. Fetch Pregnancy Enhancements (non-fatal when table not migrated yet)
     try {
-      const { data: enhData, error: enhError } = await supabase
+      const { data: enhRows, error: enhError } = await supabase
         .from('pregnancy_enhancements')
         .select('*')
         .eq('user_id', userId)
-        .eq('pregnancy_id', activePregnancyId)
-        .maybeSingle();
-      if (!enhError && enhData) {
-        if (Array.isArray(enhData.symptom_logs)) {
-          localStorage.setItem(scopedKey(STORAGE_KEYS.SYMPTOM_LOGS), JSON.stringify(enhData.symptom_logs));
-        }
-        if (enhData.birth_plan && Object.keys(enhData.birth_plan).length > 0) {
-          localStorage.setItem(scopedKey(STORAGE_KEYS.BIRTH_PLAN), JSON.stringify(enhData.birth_plan));
-        }
-        if (enhData.papa_missions) {
-          localStorage.setItem(scopedKey(STORAGE_KEYS.PAPA_MISSIONS), JSON.stringify(enhData.papa_missions));
-        }
-        if (enhData.postpartum_data && Object.keys(enhData.postpartum_data).length > 0) {
-          localStorage.setItem(scopedKey(STORAGE_KEYS.POSTPARTUM_DATA), JSON.stringify(enhData.postpartum_data));
-        }
-        if (Array.isArray(enhData.custom_providers) && enhData.custom_providers.length > 0) {
-          localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(enhData.custom_providers));
+        .order('updated_at', { ascending: false });
+      if (!enhError && Array.isArray(enhRows)) {
+        const enhByPid = groupRowsByPregnancy(enhRows);
+        targetPids.forEach((pid) => {
+          const enhData = (enhByPid[pid] || [])[0];
+          if (enhData) {
+            if (Array.isArray(enhData.symptom_logs)) {
+              writeScopedJSON(STORAGE_KEYS.SYMPTOM_LOGS, pid, enhData.symptom_logs);
+            }
+            if (enhData.birth_plan && Object.keys(enhData.birth_plan).length > 0) {
+              writeScopedJSON(STORAGE_KEYS.BIRTH_PLAN, pid, enhData.birth_plan);
+            }
+            if (enhData.papa_missions) {
+              writeScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, enhData.papa_missions);
+            }
+            if (enhData.postpartum_data && Object.keys(enhData.postpartum_data).length > 0) {
+              writeScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pid, enhData.postpartum_data);
+            }
+          }
+        });
+
+        // Global custom_providers: take from most recently updated row
+        const latestEnh = enhRows[0];
+        if (latestEnh && Array.isArray(latestEnh.custom_providers)) {
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(latestEnh.custom_providers));
           notifyProvidersChange();
         }
       }
@@ -1644,7 +1836,7 @@ export async function fetchSupabaseToLocal() {
 
     return {
       success: true,
-      message: 'Seluruh data cloud Supabase berhasil dimuat ke penyimpanan lokal!',
+      message: `Seluruh data cloud Supabase (${targetPids.length} kehamilan) berhasil dimuat ke penyimpanan lokal!`,
     };
   } catch (err) {
     return {

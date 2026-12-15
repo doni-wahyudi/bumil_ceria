@@ -36,7 +36,7 @@ const INITIAL_POSTPARTUM = {
 
 function PostpartumMode() {
   const navigate = useNavigate();
-  const { profile } = useApp();
+  const { profile, refreshProfile } = useApp();
   const todayStr = formatLocalYMD(new Date());
 
   const [data, setData] = useState(INITIAL_POSTPARTUM);
@@ -66,6 +66,9 @@ function PostpartumMode() {
   const handleSaveBirth = async (e) => {
     e.preventDefault();
     await persist({ ...data, born: true });
+    if (refreshProfile) {
+      await refreshProfile();
+    }
     setShowBirthForm(false);
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 3200);

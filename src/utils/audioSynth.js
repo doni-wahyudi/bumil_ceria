@@ -10,6 +10,9 @@ class AudioSynthesizer {
     this.timerId = null;
     this.gainNode = null;
     this.noiseBuffer = null;
+    this.activeSource = null;
+    this.activeLfo = null;
+    this.activeNodes = [];
     this.volume = 0.5;
   }
 
@@ -48,6 +51,25 @@ class AudioSynthesizer {
         // ignore if already stopped
       }
       this.activeSource = null;
+    }
+    if (this.activeLfo) {
+      try {
+        this.activeLfo.stop();
+        this.activeLfo.disconnect();
+      } catch {
+        // ignore if already stopped
+      }
+      this.activeLfo = null;
+    }
+    if (this.activeNodes.length > 0) {
+      this.activeNodes.forEach((node) => {
+        try {
+          node.disconnect();
+        } catch {
+          // ignore disconnect errors
+        }
+      });
+      this.activeNodes = [];
     }
     this.activeTrack = null;
   }
@@ -168,6 +190,8 @@ class AudioSynthesizer {
     source.start();
     lfo.start();
     this.activeSource = source;
+    this.activeLfo = lfo;
+    this.activeNodes = [filter, lfoGain, waveGain];
   }
 
   /**
@@ -198,6 +222,7 @@ class AudioSynthesizer {
 
     source.start();
     this.activeSource = source;
+    this.activeNodes = [filter, rainGain];
   }
 
   /**

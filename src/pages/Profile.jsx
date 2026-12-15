@@ -1461,7 +1461,7 @@ function Profile() {
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={handleFetchFromCloud}
-            disabled={isSyncing || !isSupabaseConfigured}
+            disabled={isSyncing || !canCloudSync}
           >
             {isSyncing ? 'Memuat...' : 'Tarik Cloud'}
           </button>
@@ -1469,7 +1469,7 @@ function Profile() {
             type="button"
             className="btn btn-primary btn-sm"
             onClick={handleSyncToCloud}
-            disabled={isSyncing || !isSupabaseConfigured}
+            disabled={isSyncing || !canCloudSync}
           >
             {isSyncing ? 'Menyinkronkan...' : 'Unggah ke Cloud'}
           </button>
@@ -1556,7 +1556,7 @@ function Profile() {
       {/* App info */}
       <div className="profile-info animate-fade-in-up" style={{ animationDelay: '220ms' }}>
         <p className="text-xs text-tertiary" style={{ textAlign: 'center' }}>
-          Bumil Ceria v1.0 · Bandar Lampung
+          Bumil Ceria v1.1 · Pendamping Kehamilan Mama &amp; Papa
         </p>
       </div>
     </div>

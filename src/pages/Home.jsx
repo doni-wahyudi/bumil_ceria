@@ -104,7 +104,7 @@ function Home() {
       setPostpartumData(ppData || null);
     }
     load();
-  }, [todayStr, pregnancyData?.childNumber]);
+  }, [todayStr, profile?.childNumber, profile?.hpht]);
 
   // Keep the Buku KIA 90-tablet counter in sync with the supplement checklist (TTD)
   useEffect(() => {
@@ -118,7 +118,8 @@ function Home() {
   }, [tookVitamin]);
 
   const handleToggle = async (id) => {
-    const updated = await toggleChecklistItem(id);
+    await toggleChecklistItem(id);
+    const updated = await getCompletedItems();
     setCompletedItems(updated);
   };
 
@@ -497,10 +498,10 @@ function Home() {
               </div>
               <div className="home-priority-body">
                 <span className="home-priority-eyebrow">
-                  USG Minggu {nextUSG.recommendedWeeks}
+                  USG {nextUSG.weekLabel}
                 </span>
-                <strong className="home-priority-title">{nextUSG.name}</strong>
-                <span className="home-priority-sub">{nextUSG.purpose}</span>
+                <strong className="home-priority-title">{nextUSG.title}</strong>
+                <span className="home-priority-sub">{nextUSG.description}</span>
               </div>
               <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
             </button>

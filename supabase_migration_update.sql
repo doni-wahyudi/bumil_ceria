@@ -330,3 +330,176 @@ create policy "Scoped access on pregnancy_enhancements" on public.pregnancy_enha
   for all to authenticated, anon
   using ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')))
   with check ((((select auth.uid()) is not null and (select auth.uid())::text = user_id) or ((select auth.uid()) is null and left(user_id, 5) = 'user_')));
+
+-- ====================================================================
+-- 10. Multi-Kehamilan Penuh (pregnancy_id di semua tabel), Qty Tas RS & Penguatan RLS
+-- ====================================================================
+
+-- Tambah kolom pregnancy_id (otomatis backfill 'preg_1' untuk data lama)
+alter table public.profiles add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.checklist_completions add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.usg_completions add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.hospital_bag_completions add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.custom_bag_items add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.custom_bag_items add column if not exists qty text default '1 buah';
+alter table public.doctor_visits add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.doctor_questions add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.daily_logs add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.kick_sessions add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.contraction_records add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.labor_budget add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.usg_records add column if not exists pregnancy_id text not null default 'preg_1';
+alter table public.maternal_vitals add column if not exists pregnancy_id text not null default 'preg_1';
+
+-- Perbarui unique constraint agar mendukung banyak kehamilan per user_id
+alter table public.profiles drop constraint if exists profiles_user_id_key;
+alter table public.profiles drop constraint if exists profiles_user_id_pregnancy_id_key;
+alter table public.profiles add constraint profiles_user_id_pregnancy_id_key unique (user_id, pregnancy_id);
+
+alter table public.checklist_completions drop constraint if exists checklist_completions_user_id_item_id_key;
+alter table public.checklist_completions drop constraint if exists checklist_completions_user_id_pregnancy_id_item_id_key;
+alter table public.checklist_completions add constraint checklist_completions_user_id_pregnancy_id_item_id_key unique (user_id, pregnancy_id, item_id);
+
+alter table public.usg_completions drop constraint if exists usg_completions_user_id_usg_id_key;
+alter table public.usg_completions drop constraint if exists usg_completions_user_id_pregnancy_id_usg_id_key;
+alter table public.usg_completions add constraint usg_completions_user_id_pregnancy_id_usg_id_key unique (user_id, pregnancy_id, usg_id);
+
+alter table public.hospital_bag_completions drop constraint if exists hospital_bag_completions_user_id_item_id_key;
+alter table public.hospital_bag_completions drop constraint if exists hospital_bag_completions_user_id_pregnancy_id_item_id_key;
+alter table public.hospital_bag_completions add constraint hospital_bag_completions_user_id_pregnancy_id_item_id_key unique (user_id, pregnancy_id, item_id);
+
+alter table public.daily_logs drop constraint if exists daily_logs_user_id_date_key;
+alter table public.daily_logs drop constraint if exists daily_logs_user_id_pregnancy_id_date_key;
+alter table public.daily_logs add constraint daily_logs_user_id_pregnancy_id_date_key unique (user_id, pregnancy_id, date);
+
+alter table public.labor_budget drop constraint if exists labor_budget_user_id_key;
+alter table public.labor_budget drop constraint if exists labor_budget_user_id_pregnancy_id_key;
+alter table public.labor_budget add constraint labor_budget_user_id_pregnancy_id_key unique (user_id, pregnancy_id);
+
+-- Indeks multi-kehamilan
+create index if not exists idx_profiles_user_preg on public.profiles(user_id, pregnancy_id);
+create index if not exists idx_checklist_user_preg on public.checklist_completions(user_id, pregnancy_id);
+create index if not exists idx_usg_user_preg on public.usg_completions(user_id, pregnancy_id);
+create index if not exists idx_hbag_user_preg on public.hospital_bag_completions(user_id, pregnancy_id);
+create index if not exists idx_custom_bag_user_preg on public.custom_bag_items(user_id, pregnancy_id);
+create index if not exists idx_doctor_visits_user_preg on public.doctor_visits(user_id, pregnancy_id);
+create index if not exists idx_doctor_questions_user_preg on public.doctor_questions(user_id, pregnancy_id);
+create index if not exists idx_daily_logs_user_preg on public.daily_logs(user_id, pregnancy_id, date);
+create index if not exists idx_kick_sessions_user_preg on public.kick_sessions(user_id, pregnancy_id);
+create index if not exists idx_contraction_records_user_preg on public.contraction_records(user_id, pregnancy_id);
+create index if not exists idx_labor_budget_user_preg on public.labor_budget(user_id, pregnancy_id);
+create index if not exists idx_usg_records_user_preg on public.usg_records(user_id, pregnancy_id, date);
+create index if not exists idx_maternal_vitals_user_preg on public.maternal_vitals(user_id, pregnancy_id, date);
+
+-- Cabut akses anonim dan batasi RLS hanya ke pemilik akun yang login (authenticated)
+revoke all on
+  public.profiles,
+  public.checklist_completions,
+  public.usg_completions,
+  public.hospital_bag_completions,
+  public.custom_bag_items,
+  public.doctor_visits,
+  public.doctor_questions,
+  public.daily_logs,
+  public.kick_sessions,
+  public.contraction_records,
+  public.labor_budget,
+  public.usg_records,
+  public.maternal_vitals,
+  public.islamic_progress,
+  public.pregnancy_journals,
+  public.supplement_progress,
+  public.pregnancy_enhancements
+  from anon;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.checklist_completions,
+  public.usg_completions,
+  public.hospital_bag_completions,
+  public.custom_bag_items,
+  public.doctor_visits,
+  public.doctor_questions,
+  public.daily_logs,
+  public.kick_sessions,
+  public.contraction_records,
+  public.labor_budget,
+  public.usg_records,
+  public.maternal_vitals,
+  public.islamic_progress,
+  public.pregnancy_journals,
+  public.supplement_progress,
+  public.pregnancy_enhancements
+  to authenticated;
+
+do $$
+declare
+  tbl text;
+  tables text[] := array[
+    'profiles',
+    'checklist_completions',
+    'usg_completions',
+    'hospital_bag_completions',
+    'custom_bag_items',
+    'doctor_visits',
+    'doctor_questions',
+    'daily_logs',
+    'kick_sessions',
+    'contraction_records',
+    'labor_budget',
+    'usg_records',
+    'maternal_vitals',
+    'islamic_progress',
+    'pregnancy_journals',
+    'supplement_progress',
+    'pregnancy_enhancements'
+  ];
+begin
+  foreach tbl in array tables loop
+    execute format('drop policy if exists "Scoped access on %s" on public.%I', tbl, tbl);
+    execute format('drop policy if exists "Allow all operations for anon client on %s" on public.%I', tbl, tbl);
+    execute format('drop policy if exists "Authenticated owner access on %s" on public.%I', tbl, tbl);
+    execute format(
+      'create policy "Authenticated owner access on %s" on public.%I for all to authenticated using ((select auth.uid())::text = user_id) with check ((select auth.uid())::text = user_id)',
+      tbl,
+      tbl
+    );
+  end loop;
+end $$;
+
+-- Perketat RLS bucket usg-scans hanya untuk user terautentikasi
+drop policy if exists "usg_scans_select" on storage.objects;
+create policy "usg_scans_select" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'usg-scans'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "usg_scans_insert" on storage.objects;
+create policy "usg_scans_insert" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'usg-scans'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "usg_scans_update" on storage.objects;
+create policy "usg_scans_update" on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'usg-scans'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+  with check (
+    bucket_id = 'usg-scans'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "usg_scans_delete" on storage.objects;
+create policy "usg_scans_delete" on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'usg-scans'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
