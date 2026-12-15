@@ -61,6 +61,7 @@ const STORAGE_KEYS = {
   BIRTH_PLAN: 'bumpbuddy_birth_plan',
   PAPA_MISSIONS: 'bumpbuddy_papa_missions',
   POSTPARTUM_DATA: 'bumpbuddy_postpartum_data',
+  CLOUD_SYNC_META: 'bumpbuddy_cloud_sync_meta',
 };
 
 const PER_PREGNANCY_KEYS = [
@@ -960,6 +961,173 @@ export async function isCloudConnected() {
   return !!supabase;
 }
 
+export function getLocalCloudSyncMeta() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CLOUD_SYNC_META);
+    return raw ? JSON.parse(raw) : { lastUploadedAt: null, lastFetchedAt: null };
+  } catch {
+    return { lastUploadedAt: null, lastFetchedAt: null };
+  }
+}
+
+function saveLocalCloudSyncMeta(updates) {
+  try {
+    const current = getLocalCloudSyncMeta();
+    const next = { ...current, ...updates };
+    localStorage.setItem(STORAGE_KEYS.CLOUD_SYNC_META, JSON.stringify(next));
+    return next;
+  } catch {
+    return updates;
+  }
+}
+
+async function safeCountForUser(supabase, tableName, userId) {
+  try {
+    const { count, error } = await supabase
+      .from(tableName)
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId);
+    if (error) return null;
+    return typeof count === 'number' ? count : 0;
+  } catch {
+    return null;
+  }
+}
+
+async function safeLatestUpdatedAt(supabase, tableName, userId) {
+  try {
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('updated_at')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(1);
+    if (error || !Array.isArray(data) || data.length === 0) return null;
+    return data[0]?.updated_at || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Inspect live Supabase cloud status and latest upload/update timestamp for the signed-in account.
+ */
+export async function getCloudSyncSummary() {
+  const localMeta = getLocalCloudSyncMeta();
+  const supabase = getSupabase();
+  if (!supabase) {
+    return { ok: false, hasCloudData: false, localMeta, error: 'Koneksi Supabase belum aktif.' };
+  }
+
+  let sessionUser = null;
+  try {
+    const { data } = await getSession();
+    sessionUser = data?.session?.user || null;
+  } catch {
+    sessionUser = null;
+  }
+
+  if (!sessionUser?.id) {
+    return {
+      ok: false,
+      hasCloudData: false,
+      localMeta,
+      error: 'Masuk dengan akun Supabase untuk melihat status data cloud.',
+    };
+  }
+
+  const userId = sessionUser.id;
+
+  try {
+    const [
+      profRes,
+      usgCount,
+      vitalsCount,
+      checklistCount,
+      journalsCount,
+      dailyLogsCount,
+      kicksCount,
+      islamicUpdated,
+      suppUpdated,
+      enhUpdated,
+      budgetUpdated,
+    ] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false }),
+      safeCountForUser(supabase, 'usg_records', userId),
+      safeCountForUser(supabase, 'maternal_vitals', userId),
+      safeCountForUser(supabase, 'checklist_completions', userId),
+      safeCountForUser(supabase, 'pregnancy_journals', userId),
+      safeCountForUser(supabase, 'daily_logs', userId),
+      safeCountForUser(supabase, 'kick_sessions', userId),
+      safeLatestUpdatedAt(supabase, 'islamic_progress', userId),
+      safeLatestUpdatedAt(supabase, 'supplement_progress', userId),
+      safeLatestUpdatedAt(supabase, 'pregnancy_enhancements', userId),
+      safeLatestUpdatedAt(supabase, 'labor_budget', userId),
+    ]);
+
+    if (profRes.error) {
+      return {
+        ok: false,
+        hasCloudData: false,
+        localMeta,
+        accountEmail: sessionUser.email || '',
+        error: profRes.error.message,
+      };
+    }
+
+    const profiles = Array.isArray(profRes.data) ? profRes.data : [];
+    const timestamps = [
+      ...profiles.map((p) => p.updated_at || p.created_at),
+      islamicUpdated,
+      suppUpdated,
+      enhUpdated,
+      budgetUpdated,
+    ].filter(Boolean);
+
+    const latestCloudUpdatedAt = timestamps.length > 0
+      ? timestamps.reduce((latest, cur) => (new Date(cur) > new Date(latest) ? cur : latest))
+      : null;
+
+    return {
+      ok: true,
+      hasCloudData: profiles.length > 0,
+      accountEmail: sessionUser.email || '',
+      latestCloudUpdatedAt,
+      localMeta,
+      profiles: profiles.map((p) => ({
+        pregnancyId: p.pregnancy_id || DEFAULT_PREGNANCY_ID,
+        childNumber: p.child_number || 1,
+        babyNickname: p.baby_nickname || '',
+        mamaName: p.mama_name || 'Mama',
+        papaName: p.papa_name || 'Papa',
+        updatedAt: p.updated_at || p.created_at || null,
+      })),
+      counts: {
+        pregnancies: profiles.length,
+        usg: usgCount ?? 0,
+        vitals: vitalsCount ?? 0,
+        checklist: checklistCount ?? 0,
+        journals: journalsCount ?? 0,
+        dailyLogs: dailyLogsCount ?? 0,
+        kicks: kicksCount ?? 0,
+      },
+      error: null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      hasCloudData: false,
+      localMeta,
+      accountEmail: sessionUser.email || '',
+      error: err?.message || 'Gagal memeriksa status cloud.',
+    };
+  }
+}
+
 function assertNoSupabaseError(response, tableName) {
   if (response?.error) {
     throw new Error(`[${tableName}] ${response.error.message}`);
@@ -1425,8 +1593,14 @@ export async function syncLocalToSupabase() {
       }
     }
 
+    saveLocalCloudSyncMeta({
+      lastUploadedAt: nowIso,
+      lastUploadedPregnancies: pregnanciesToSync.length,
+    });
+
     return {
       success: true,
+      uploadedAt: nowIso,
       message: `Seluruh data lokal (${pregnanciesToSync.length} kehamilan) & progres medis berhasil disinkronkan ke cloud Supabase!`,
     };
   } catch (err) {
@@ -1842,9 +2016,16 @@ export async function fetchSupabaseToLocal() {
       console.warn('[pregnancy_enhancements] fetch skipped:', enhErr);
     }
 
+    const fetchedAt = new Date().toISOString();
+    saveLocalCloudSyncMeta({
+      lastFetchedAt: fetchedAt,
+      lastFetchedPregnancies: targetPids.length,
+    });
+
     return {
       success: true,
       hasProfile: true,
+      fetchedAt,
       message: `Seluruh data cloud Supabase (${targetPids.length} kehamilan) berhasil dimuat ke penyimpanan lokal!`,
     };
   } catch (err) {

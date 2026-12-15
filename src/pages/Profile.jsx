@@ -8,6 +8,8 @@ import {
   resetAllData,
   syncLocalToSupabase,
   fetchSupabaseToLocal,
+  getCloudSyncSummary,
+  getLocalCloudSyncMeta,
 } from '../utils/storage';
 import { isSupabaseConfigured } from '../utils/supabaseClient';
 import {
@@ -64,6 +66,7 @@ import {
   Trash2,
   Plus,
   Smartphone,
+  RefreshCw,
 } from 'lucide-react';
 import './Profile.css';
 
@@ -72,6 +75,28 @@ const insuranceLabels = {
   asuransi_kerja: 'Asuransi dari Kantor',
   mandiri: 'Bayar Mandiri',
 };
+
+function formatSyncDateTime(isoStr) {
+  if (!isoStr) return 'Belum pernah';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return 'Belum pernah';
+  const datePart = d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+  let rel = '';
+  if (diffMin < 1) rel = 'baru saja';
+  else if (diffMin < 60) rel = `${diffMin} mnt lalu`;
+  else if (diffMin < 1440) rel = `${Math.floor(diffMin / 60)} jam lalu`;
+  else rel = `${Math.floor(diffMin / 1440)} hari lalu`;
+  return `${datePart}, ${timePart} (${rel})`;
+}
 
 function Profile() {
   const navigate = useNavigate();
@@ -94,6 +119,12 @@ function Profile() {
   const [saved, setSaved] = useState(false);
   const [cloudStatus, setCloudStatus] = useState(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [cloudSummary, setCloudSummary] = useState(() => ({
+    ok: false,
+    hasCloudData: false,
+    localMeta: getLocalCloudSyncMeta(),
+  }));
+  const [isCheckingCloud, setIsCheckingCloud] = useState(false);
 
   const [showAddPreg, setShowAddPreg] = useState(false);
   const [newPregForm, setNewPregForm] = useState({
@@ -122,6 +153,32 @@ function Profile() {
     window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
     return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
   }, []);
+
+  const isGuestSession = !!session?.isGuest;
+  const canCloudSync = isSupabaseConfigured && !isGuestSession;
+
+  const refreshCloudSummary = async () => {
+    if (!canCloudSync) return;
+    setIsCheckingCloud(true);
+    const summary = await getCloudSyncSummary();
+    setCloudSummary(summary);
+    setIsCheckingCloud(false);
+  };
+
+  useEffect(() => {
+    if (!canCloudSync) return;
+    let cancelled = false;
+    setIsCheckingCloud(true);
+    getCloudSyncSummary().then((summary) => {
+      if (!cancelled) {
+        setCloudSummary(summary);
+        setIsCheckingCloud(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canCloudSync, session?.user?.id]);
 
   const handleThemeChange = (newTheme) => {
     setTheme(newTheme);
@@ -317,6 +374,9 @@ function Profile() {
       type: res.success ? 'success' : 'error',
       message: res.message,
     });
+    if (res.success) {
+      await refreshCloudSummary();
+    }
   };
 
   const handleFetchFromCloud = async () => {
@@ -325,6 +385,7 @@ function Profile() {
     setIsSyncing(false);
     if (res.success) {
       await refreshProfile();
+      await refreshCloudSummary();
     }
     setCloudStatus({
       type: res.success ? 'success' : 'error',
@@ -344,9 +405,6 @@ function Profile() {
       setCloudStatus({ type: 'error', message: res.message });
     }
   };
-
-  const isGuestSession = !!session?.isGuest;
-  const canCloudSync = isSupabaseConfigured && !isGuestSession;
 
   return (
     <div className="page-content profile-page" id="profile-page">
@@ -1433,19 +1491,104 @@ function Profile() {
 
       {/* Cloud Sync Card */}
       <section className="profile-cloud-card card animate-fade-in-up" style={{ animationDelay: '140ms' }} aria-label="Sinkronisasi Cloud">
-        <div className="profile-cloud-title" style={{ marginBottom: '10px' }}>
-          <Cloud size={18} color="var(--color-secondary-dark)" aria-hidden="true" />
-          <div>
-            <h2 className="eyebrow">Sinkronisasi Cloud</h2>
-            <p className="text-xs text-secondary">
-              {canCloudSync
-                ? 'Terhubung ke database Supabase akun Anda'
-                : isGuestSession
-                  ? 'Mode Tamu aktif: data tersimpan aman secara lokal di perangkat ini'
-                  : 'Koneksi Supabase tidak aktif pada pratinjau lokal'}
-            </p>
+        <div className="profile-cloud-head">
+          <div className="profile-cloud-title">
+            <Cloud size={18} color="var(--color-secondary-dark)" aria-hidden="true" />
+            <div>
+              <h2 className="eyebrow">Sinkronisasi Cloud</h2>
+              <p className="text-xs text-secondary">
+                {canCloudSync
+                  ? `Akun: ${cloudSummary.accountEmail || session?.user?.email || 'Terhubung ke Supabase'}`
+                  : isGuestSession
+                    ? 'Mode Tamu aktif: data tersimpan aman secara lokal di perangkat ini'
+                    : 'Koneksi Supabase tidak aktif pada pratinjau lokal'}
+              </p>
+            </div>
           </div>
+
+          {canCloudSync && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm profile-cloud-refresh-btn"
+              onClick={refreshCloudSummary}
+              disabled={isCheckingCloud || isSyncing}
+              title="Periksa status data di Supabase"
+              aria-label="Periksa ulang status data cloud"
+            >
+              <RefreshCw size={14} className={isCheckingCloud ? 'profile-spin' : ''} aria-hidden="true" />
+              <span>Cek</span>
+            </button>
+          )}
         </div>
+
+        {canCloudSync && (
+          <div className="profile-cloud-meta">
+            <div className="profile-cloud-meta__row">
+              <span className="profile-cloud-meta__label">Status Cloud</span>
+              <span
+                className={`profile-cloud-pill ${
+                  isCheckingCloud
+                    ? 'profile-cloud-pill--neutral'
+                    : cloudSummary.error
+                      ? 'profile-cloud-pill--error'
+                      : cloudSummary.hasCloudData
+                        ? 'profile-cloud-pill--ok'
+                        : 'profile-cloud-pill--warn'
+                }`}
+              >
+                {isCheckingCloud
+                  ? 'Memeriksa...'
+                  : cloudSummary.error
+                    ? 'Gagal cek status'
+                    : cloudSummary.hasCloudData
+                      ? 'Data Tersimpan di Cloud'
+                      : 'Belum Ada Data di Cloud'}
+              </span>
+            </div>
+
+            <div className="profile-cloud-meta__row">
+              <span className="profile-cloud-meta__label">Pembaruan Cloud Terakhir</span>
+              <strong className="profile-cloud-meta__val tabular-nums">
+                {isCheckingCloud
+                  ? '...'
+                  : cloudSummary.latestCloudUpdatedAt
+                    ? formatSyncDateTime(cloudSummary.latestCloudUpdatedAt)
+                    : 'Belum ada'}
+              </strong>
+            </div>
+
+            <div className="profile-cloud-meta__row">
+              <span className="profile-cloud-meta__label">Terakhir Unggah (Perangkat Ini)</span>
+              <strong className="profile-cloud-meta__val tabular-nums">
+                {formatSyncDateTime(cloudSummary.localMeta?.lastUploadedAt)}
+              </strong>
+            </div>
+
+            <div className="profile-cloud-meta__row">
+              <span className="profile-cloud-meta__label">Terakhir Tarik (Perangkat Ini)</span>
+              <strong className="profile-cloud-meta__val tabular-nums">
+                {formatSyncDateTime(cloudSummary.localMeta?.lastFetchedAt)}
+              </strong>
+            </div>
+
+            {cloudSummary.hasCloudData && cloudSummary.counts && (
+              <div className="profile-cloud-counts" aria-label="Ringkasan data tersimpan di cloud">
+                <span>Kehamilan: <strong>{cloudSummary.counts.pregnancies}</strong></span>
+                <span>USG: <strong>{cloudSummary.counts.usg}</strong></span>
+                <span>Vital Ibu: <strong>{cloudSummary.counts.vitals}</strong></span>
+                <span>Checklist: <strong>{cloudSummary.counts.checklist}</strong></span>
+                <span>Jurnal: <strong>{cloudSummary.counts.journals}</strong></span>
+                <span>Log Harian: <strong>{cloudSummary.counts.dailyLogs}</strong></span>
+              </div>
+            )}
+
+            {cloudSummary.error && (
+              <p className="text-xs" style={{ color: 'var(--color-danger)', margin: '6px 0 0' }}>
+                {cloudSummary.error}
+              </p>
+            )}
+          </div>
+        )}
 
         {cloudStatus && (
           <div
