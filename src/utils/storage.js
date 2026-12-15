@@ -1465,40 +1465,48 @@ export async function fetchSupabaseToLocal() {
     const restoredPregnancyIds = new Set();
     let latestMeta = [];
 
-    if (Array.isArray(profRows) && profRows.length > 0) {
-      const metaSource = profRows.find((r) => Array.isArray(r.pregnancies_meta) && r.pregnancies_meta.length > 0);
-      if (metaSource) {
-        latestMeta = [...metaSource.pregnancies_meta];
-        writePregnanciesRaw(latestMeta);
-        latestMeta.forEach((m) => {
-          if (m?.id) restoredPregnancyIds.add(m.id);
-        });
-      }
-
-      for (const profData of profRows) {
-        const pid = profData.pregnancy_id || DEFAULT_PREGNANCY_ID;
-        restoredPregnancyIds.add(pid);
-        await saveProfile(
-          {
-            mamaName: profData.mama_name,
-            papaName: profData.papa_name,
-            childNumber: profData.child_number || 1,
-            babyNickname: profData.baby_nickname || '',
-            hpht: profData.hpht,
-            insuranceType: profData.insurance_type,
-            hospitalName: profData.hospital_name,
-            hospitalAddress: profData.hospital_address,
-            doctorName: profData.doctor_name,
-            papaWhatsapp: profData.papa_whatsapp || '',
-            p4k: profData.p4k_data || {},
-            clinicalContext: profData.clinical_context || {},
-            heightCm: profData.height_cm || null,
-            prePregnancyWeight: profData.pre_pregnancy_weight || null,
-          },
-          pid,
-        );
-      }
+    if (!Array.isArray(profRows) || profRows.length === 0) {
+      return {
+        success: true,
+        hasProfile: false,
+        message: 'Belum ada data profil tersimpan di cloud untuk akun ini.',
+      };
     }
+
+    const metaSource = profRows.find((r) => Array.isArray(r.pregnancies_meta) && r.pregnancies_meta.length > 0);
+    if (metaSource) {
+      latestMeta = [...metaSource.pregnancies_meta];
+      writePregnanciesRaw(latestMeta);
+      latestMeta.forEach((m) => {
+        if (m?.id) restoredPregnancyIds.add(m.id);
+      });
+    }
+
+    for (const profData of profRows) {
+      const pid = profData.pregnancy_id || DEFAULT_PREGNANCY_ID;
+      restoredPregnancyIds.add(pid);
+      await saveProfile(
+        {
+          mamaName: profData.mama_name,
+          papaName: profData.papa_name,
+          childNumber: profData.child_number || 1,
+          babyNickname: profData.baby_nickname || '',
+          hpht: profData.hpht,
+          insuranceType: profData.insurance_type,
+          hospitalName: profData.hospital_name,
+          hospitalAddress: profData.hospital_address,
+          doctorName: profData.doctor_name,
+          papaWhatsapp: profData.papa_whatsapp || '',
+          p4k: profData.p4k_data || {},
+          clinicalContext: profData.clinical_context || {},
+          heightCm: profData.height_cm || null,
+          prePregnancyWeight: profData.pre_pregnancy_weight || null,
+        },
+        pid,
+      );
+    }
+
+    await setOnboardingDone();
 
     if (restoredPregnancyIds.size === 0) {
       restoredPregnancyIds.add(getActivePregnancyId());
@@ -1513,7 +1521,7 @@ export async function fetchSupabaseToLocal() {
 
     // 2. Fetch Checklist
     const checkData = assertNoSupabaseError(
-      await supabase.from('checklist_completions').select('pregnancy_id,item_id').eq('user_id', userId),
+      await supabase.from('checklist_completions').select('*').eq('user_id', userId),
       'checklist_completions',
     );
     const checkByPid = groupRowsByPregnancy(checkData);
@@ -1524,7 +1532,7 @@ export async function fetchSupabaseToLocal() {
 
     // 3. Fetch USG Milestones
     const usgData = assertNoSupabaseError(
-      await supabase.from('usg_completions').select('pregnancy_id,usg_id').eq('user_id', userId),
+      await supabase.from('usg_completions').select('*').eq('user_id', userId),
       'usg_completions',
     );
     const usgByPid = groupRowsByPregnancy(usgData);
@@ -1536,7 +1544,7 @@ export async function fetchSupabaseToLocal() {
 
     // 4. Fetch Hospital Bag
     const bagData = assertNoSupabaseError(
-      await supabase.from('hospital_bag_completions').select('pregnancy_id,item_id').eq('user_id', userId),
+      await supabase.from('hospital_bag_completions').select('*').eq('user_id', userId),
       'hospital_bag_completions',
     );
     const bagByPid = groupRowsByPregnancy(bagData);
@@ -1836,6 +1844,7 @@ export async function fetchSupabaseToLocal() {
 
     return {
       success: true,
+      hasProfile: true,
       message: `Seluruh data cloud Supabase (${targetPids.length} kehamilan) berhasil dimuat ke penyimpanan lokal!`,
     };
   } catch (err) {

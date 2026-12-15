@@ -305,6 +305,7 @@ function Profile() {
 
   const handleReset = async () => {
     await resetAllData();
+    await handleLogout();
     window.location.reload();
   };
 

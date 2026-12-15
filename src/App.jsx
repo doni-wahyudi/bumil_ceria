@@ -1,8 +1,9 @@
-import { useState, useEffect, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './index.css';
 import {
   isOnboardingDone,
+  setOnboardingDone,
   getProfile,
   getPregnancies,
   getActivePregnancyId,
@@ -10,6 +11,7 @@ import {
   createPregnancy,
   updatePregnancyMeta,
   deletePregnancy,
+  fetchSupabaseToLocal,
 } from './utils/storage';
 import { getSession, onAuthStateChange, signOut } from './utils/supabaseClient';
 import {
@@ -222,6 +224,7 @@ function AuthenticatedAppLayout({
 
 function App() {
   const [ready, setReady] = useState(false);
+  const [syncingCloudProfile, setSyncingCloudProfile] = useState(false);
   const [session, setSession] = useState(null);
   const [onboarded, setOnboarded] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -233,6 +236,7 @@ function App() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [hasAudioSession, setHasAudioSession] = useState(false);
   const [needsThemeChoice, setNeedsThemeChoice] = useState(() => !hasExplicitThemePreference());
+  const cloudFetchInFlightRef = useRef(null);
 
   const handleSetModalPlaying = (val) => {
     setIsPlayingAudio(val);
@@ -284,6 +288,36 @@ function App() {
     // Initialize theme (and update browser status bar color)
     previewTheme(getStoredTheme());
 
+    async function hydrateSessionState(activeSession) {
+      let done = await isOnboardingDone();
+      let [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
+
+      // Auto-restore from Supabase when logging in on a new device/browser without local profile
+      if (activeSession && !activeSession.isGuest && (!done || !prof)) {
+        setSyncingCloudProfile(true);
+        try {
+          if (!cloudFetchInFlightRef.current) {
+            cloudFetchInFlightRef.current = fetchSupabaseToLocal().finally(() => {
+              cloudFetchInFlightRef.current = null;
+            });
+          }
+          const res = await cloudFetchInFlightRef.current;
+          if (res?.success && res?.hasProfile) {
+            await setOnboardingDone();
+            done = true;
+            [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
+          }
+        } finally {
+          setSyncingCloudProfile(false);
+        }
+      }
+
+      setOnboarded(Boolean(done && prof));
+      setProfile(prof);
+      setPregnancies(pregList);
+      setActivePregnancyId(getActivePregnancyId());
+    }
+
     // Check initial session
     async function init() {
       const { data } = await getSession();
@@ -292,12 +326,7 @@ function App() {
       setSession(activeSession);
 
       if (activeSession) {
-        const done = await isOnboardingDone();
-        const [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
-        setOnboarded(done);
-        setProfile(prof);
-        setPregnancies(pregList);
-        setActivePregnancyId(getActivePregnancyId());
+        await hydrateSessionState(activeSession);
       }
 
       setReady(true);
@@ -309,12 +338,7 @@ function App() {
       if (newSession) {
         localStorage.removeItem('bumpbuddy_guest_session');
         setSession(newSession);
-        const done = await isOnboardingDone();
-        const [prof, pregList] = await Promise.all([getProfile(), getPregnancies()]);
-        setOnboarded(done);
-        setProfile(prof);
-        setPregnancies(pregList);
-        setActivePregnancyId(getActivePregnancyId());
+        await hydrateSessionState(newSession);
       } else {
         const isGuest = localStorage.getItem('bumpbuddy_guest_session') === 'true';
         if (!isGuest) {
@@ -391,7 +415,7 @@ function App() {
     : null;
 
   // Loading splash
-  if (!ready) {
+  if (!ready || syncingCloudProfile) {
     return (
       <main className="login-page" aria-busy="true">
         <div className="login-bg" aria-hidden="true" />
@@ -407,7 +431,11 @@ function App() {
             />
           </div>
           <h1 className="login-title" style={{ fontSize: '1.25rem', marginBottom: 4 }}>Bumil Ceria</h1>
-          <p className="login-subtitle" style={{ marginBottom: 16 }}>Memuat aplikasi dan data kehamilan...</p>
+          <p className="login-subtitle" style={{ marginBottom: 16 }}>
+            {syncingCloudProfile
+              ? 'Memuat data kehamilan dari cloud...'
+              : 'Memuat aplikasi dan data kehamilan...'}
+          </p>
           <div className="login-spinner" style={{ borderColor: 'rgba(var(--color-primary-rgb), 0.25)', borderTopColor: 'var(--color-primary)' }} />
         </div>
       </main>

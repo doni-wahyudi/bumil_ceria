@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Heart, Calendar, Shield, ChevronRight, Building2, CreditCard } from 'lucide-react';
-import { saveProfile, setOnboardingDone } from '../utils/storage';
+import { Heart, Calendar, Shield, ChevronRight, Building2, CreditCard, Cloud, LogOut } from 'lucide-react';
+import { saveProfile, setOnboardingDone, fetchSupabaseToLocal } from '../utils/storage';
 import { useApp } from '../context/AppContext';
 import { formatLocalYMD } from '../utils/pregnancyCalc';
 import DueDateMethodInput from '../components/DueDateMethodInput';
@@ -13,8 +13,10 @@ const insuranceOptions = [
 ];
 
 function Onboarding() {
-  const { refreshProfile, setOnboarded } = useApp();
+  const { refreshProfile, setOnboarded, session, handleLogout } = useApp();
   const [step, setStep] = useState(0);
+  const [isRestoringCloud, setIsRestoringCloud] = useState(false);
+  const [cloudNotice, setCloudNotice] = useState('');
   const [form, setForm] = useState({
     mamaName: '',
     papaName: '',
@@ -91,6 +93,20 @@ function Onboarding() {
     await setOnboardingDone();
     await refreshProfile();
     setOnboarded(true);
+  };
+
+  const handleRestoreFromCloud = async () => {
+    setIsRestoringCloud(true);
+    setCloudNotice('');
+    const res = await fetchSupabaseToLocal();
+    setIsRestoringCloud(false);
+    if (res.success && res.hasProfile) {
+      await setOnboardingDone();
+      await refreshProfile();
+      setOnboarded(true);
+    } else {
+      setCloudNotice(res.message || 'Belum ada data tersimpan di cloud untuk akun ini.');
+    }
   };
 
   return (
@@ -316,6 +332,36 @@ function Onboarding() {
           <span>{step === 0 ? 'Mulai Perjalanan' : step === 3 ? 'Simpan & Masuk Beranda' : 'Lanjut'}</span>
           {step < 3 && <ChevronRight size={18} aria-hidden="true" />}
         </button>
+      </div>
+
+      {cloudNotice && (
+        <p className="text-xs text-secondary" role="status" style={{ textAlign: 'center', marginTop: '10px' }}>
+          {cloudNotice}
+        </p>
+      )}
+
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginTop: '12px' }}>
+        {session && !session.isGuest && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={handleRestoreFromCloud}
+            disabled={isRestoringCloud}
+          >
+            <Cloud size={14} aria-hidden="true" />
+            <span>{isRestoringCloud ? 'Memuat dari Cloud...' : 'Sudah punya data? Tarik dari Cloud'}</span>
+          </button>
+        )}
+        {handleLogout && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={handleLogout}
+          >
+            <LogOut size={14} aria-hidden="true" />
+            <span>Keluar / Ganti Akun</span>
+          </button>
+        )}
       </div>
     </div>
   );
