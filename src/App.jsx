@@ -56,6 +56,9 @@ const Supplements = lazy(() => import('./pages/Supplements'));
 const SymptomTracker = lazy(() => import('./pages/SymptomTracker'));
 const BirthPlan = lazy(() => import('./pages/BirthPlan'));
 const PostpartumMode = lazy(() => import('./pages/PostpartumMode'));
+const BabyNames = lazy(() => import('./pages/BabyNames'));
+const Activities = lazy(() => import('./pages/Activities'));
+const PrenatalYoga = lazy(() => import('./pages/PrenatalYoga'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
 
@@ -169,6 +172,9 @@ function AuthenticatedAppLayout({
               <Route path="/symptom-tracker" element={<SymptomTracker />} />
               <Route path="/birth-plan" element={<BirthPlan />} />
               <Route path="/postpartum" element={<PostpartumMode />} />
+              <Route path="/baby-names" element={<BabyNames />} />
+              <Route path="/activities" element={<Activities />} />
+              <Route path="/prenatal-yoga" element={<PrenatalYoga />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

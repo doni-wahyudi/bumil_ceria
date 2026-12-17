@@ -35,6 +35,9 @@ const ROUTE_TITLES = {
   '/symptom-tracker': 'Pelacak Gejala Harian',
   '/birth-plan': 'Rencana Persalinan',
   '/postpartum': 'Pasca-Persalinan & ASI',
+  '/baby-names': 'Rekomendasi Nama Bayi',
+  '/activities': 'Aktivitas & Gerak Sehat',
+  '/prenatal-yoga': 'Yoga Prenatal Aman',
 };
 
 const EDGE_SWIPE_ZONE_PX = 28;

@@ -17,6 +17,9 @@ import {
   CalendarDays,
   Footprints,
   Calculator,
+  Heart,
+  Sun,
+  Dumbbell,
 } from 'lucide-react';
 
 export const HUB_ROLES = [
@@ -64,6 +67,20 @@ export const ROLE_SHORTCUTS = {
       badgeKey: 'supplements',
     },
     {
+      id: 'activities',
+      label: 'Aktivitas',
+      path: '/activities',
+      icon: Sun,
+      tone: 'honey',
+    },
+    {
+      id: 'prenatal-yoga',
+      label: 'Yoga Bumil',
+      path: '/prenatal-yoga',
+      icon: Dumbbell,
+      tone: 'sage',
+    },
+    {
       id: 'maternal-vitals',
       label: 'Tensi & IMT',
       path: '/maternal-vitals',
@@ -98,6 +115,13 @@ export const ROLE_SHORTCUTS = {
       action: 'audio',
       icon: Headphones,
       tone: 'rose',
+    },
+    {
+      id: 'checklist-mama',
+      label: 'Checklist',
+      path: '/checklist',
+      icon: ListChecks,
+      tone: 'teal',
     },
     {
       id: 'birth-plan',
@@ -232,6 +256,27 @@ export const ROLE_SHORTCUTS = {
       icon: Baby,
       tone: 'teal',
       badgeKey: 'postpartum',
+    },
+    {
+      id: 'baby-names',
+      label: 'Nama Bayi',
+      path: '/baby-names',
+      icon: Heart,
+      tone: 'rose',
+    },
+    {
+      id: 'baby-duas',
+      label: 'Doa Anak',
+      path: '/islamic-companion?duas=1',
+      icon: BookOpen,
+      tone: 'honey',
+    },
+    {
+      id: 'baby-bag',
+      label: 'Tas Si Kecil',
+      path: '/hospital-bag',
+      icon: Luggage,
+      tone: 'slate',
     },
   ],
 };

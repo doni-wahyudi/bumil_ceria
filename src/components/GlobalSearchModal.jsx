@@ -6,15 +6,21 @@ import { LOCAL_SUPERFOODS, MEDICAL_RESTRICTIONS, MYTHS_AND_FACTS } from '../data
 import { PREGNANCY_DUAS, ISLAMIC_LIBRARY_ITEMS } from '../data/islamicGuideData';
 import { SYMPTOM_CATALOG } from '../data/symptomCatalog';
 import { USG_INDICATORS, PREGNANCY_RED_FLAGS } from '../data/medicalGuideData';
+import { SINGLE_BABY_NAMES, CURATED_COMBOS } from '../data/babyNamesData';
+import { PREGNANCY_ACTIVITIES } from '../data/activitiesData';
+import { YOGA_POSES } from '../data/prenatalYogaData';
 import './GlobalSearchModal.css';
 
-const QUICK_SUGGESTIONS = ['nanas', 'kalsium', 'mual', 'doa', 'birth plan', 'kafein'];
+const QUICK_SUGGESTIONS = ['nanas', 'kalsium', 'mual', 'doa', 'nama bayi', 'kafein'];
 
 const FEATURE_PAGES = [
   { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal & panduan dosis', path: '/supplements', cat: 'Fitur' },
   { title: 'Pelacak Gejala & Keluhan Harian', snippet: 'Catat mual, pusing, tidur & cetak rekap 7-30 hari untuk dokter', path: '/symptom-tracker', cat: 'Fitur' },
   { title: 'Rencana Persalinan (Birth Plan)', snippet: 'Susun harapan ruang bersalin, IMD, manajemen nyeri & cetak PDF', path: '/birth-plan', cat: 'Fitur' },
   { title: 'Mode Pasca-Persalinan (Nifas & ASI)', snippet: 'Panduan nifas 40 hari, pelacak menyusui & checklist imunisasi', path: '/postpartum', cat: 'Fitur' },
+  { title: 'Rekomendasi Nama Bayi & Rangkaian', snippet: 'Cari arti nama Islami, Nusantara, modern, rangkai & simpan favorit', path: '/baby-names', cat: 'Fitur' },
+  { title: 'Aktivitas & Gerak Sehat Bumil', snippet: 'Jalan pagi, berjemur, berenang, kegel, pijat perineum & panduan aman', path: '/activities', cat: 'Fitur' },
+  { title: 'Yoga Prenatal & Variasi Alat', snippet: 'Matras saja, Gym Ball, bantal/kursi, kettlebell & resistance band ringan', path: '/prenatal-yoga', cat: 'Fitur' },
   { title: 'Bumil Islami, Doa & Jurnal', snippet: 'Target harian ringan, murottal, buku, podcast & catatan bumil', path: '/islamic-companion', cat: 'Fitur' },
   { title: 'Nutrisi, Superfood & Mitos vs Fakta', snippet: 'Isi Piringku, makanan yang dijaga & jawaban mitos kehamilan', path: '/nutrition', cat: 'Fitur' },
   { title: 'Catatan Dokter & Scan Foto USG AI', snippet: 'Rekam USG, grafik berat janin, tensi/Hb & analisa AI', path: '/doctor-notes', cat: 'Fitur' },
@@ -135,6 +141,50 @@ function buildSearchIndex() {
       snippet: rf.urgency,
       path: '/hospitals',
       haystack: `${rf.title} ${rf.desc} ${rf.urgency}`.toLowerCase(),
+    });
+  });
+
+  (CURATED_COMBOS || []).forEach((c) => {
+    entries.push({
+      id: `bnc-${c.id}`,
+      cat: 'Nama Bayi',
+      title: c.fullName,
+      snippet: c.meaningSummary,
+      path: '/baby-names',
+      haystack: `${c.fullName} ${c.meaningSummary} ${c.nickname} nama bayi`.toLowerCase(),
+    });
+  });
+
+  (SINGLE_BABY_NAMES || []).forEach((n) => {
+    entries.push({
+      id: `bns-${n.id}`,
+      cat: 'Arti Nama Bayi',
+      title: `${n.name} (${n.origin})`,
+      snippet: n.meaning,
+      path: '/baby-names',
+      haystack: `${n.name} ${n.meaning} ${n.origin} nama bayi`.toLowerCase(),
+    });
+  });
+
+  (PREGNANCY_ACTIVITIES || []).forEach((act) => {
+    entries.push({
+      id: `act-${act.id}`,
+      cat: 'Aktivitas Bumil',
+      title: `${act.title} (${act.duration})`,
+      snippet: act.benefit,
+      path: '/activities',
+      haystack: `${act.title} ${act.benefit} aktivitas olahraga bumil`.toLowerCase(),
+    });
+  });
+
+  (YOGA_POSES || []).forEach((pose) => {
+    entries.push({
+      id: `yoga-${pose.id}`,
+      cat: 'Yoga Prenatal',
+      title: pose.name,
+      snippet: `${pose.equipment} · ${pose.benefit}`,
+      path: '/prenatal-yoga',
+      haystack: `${pose.name} ${pose.equipment} ${pose.benefit} yoga prenatal`.toLowerCase(),
     });
   });
 
