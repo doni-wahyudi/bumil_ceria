@@ -4,29 +4,16 @@ import {
   Menu,
   X,
   Home,
-  Calendar,
-  CheckSquare,
-  Sparkles,
   Pill,
-  Luggage,
-  Stethoscope,
-  Apple,
-  Calculator,
-  Building2,
-  Activity,
-  Coins,
   Headphones,
   User,
-  ChevronRight,
   Download,
   Search,
-  HeartPulse,
-  FileHeart,
-  Baby,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
 import { usePwaInstall } from '../utils/pwaInstall';
+import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
 import './MobileStickyHeader.css';
 
 const ROUTE_TITLES = {
@@ -50,55 +37,21 @@ const ROUTE_TITLES = {
   '/postpartum': 'Pasca-Persalinan & ASI',
 };
 
-const DRAWER_GROUPS = [
-  {
-    title: 'Utama & Harian',
-    items: [
-      { path: '/', label: 'Beranda', icon: Home },
-      { path: '/supplements', label: 'Suplemen & Vitamin', icon: Pill, showBadge: true },
-      { path: '/symptom-tracker', label: 'Pelacak Gejala Harian', icon: HeartPulse },
-      { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
-      { path: '/timeline', label: 'Timeline & Jadwal USG', icon: Calendar },
-      { path: '/checklist', label: 'Checklist Kehamilan', icon: CheckSquare },
-    ],
-  },
-  {
-    title: 'Kesehatan & Persiapan',
-    items: [
-      { path: '/doctor-notes', label: 'Catatan Dokter & USG AI', icon: Stethoscope },
-      { path: '/nutrition', label: 'Nutrisi & Mitos', icon: Apple },
-      { path: '/birth-plan', label: 'Rencana Persalinan', icon: FileHeart },
-      { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
-      { path: '/labor-tools', label: 'Tendangan & Kontraksi', icon: Activity },
-      { path: '/postpartum', label: 'Pasca-Persalinan & ASI', icon: Baby },
-    ],
-  },
-  {
-    title: 'Alat & Informasi',
-    items: [
-      { path: '/calculator', label: 'Kalkulator HPL / CRL', icon: Calculator },
-      { path: '/hospitals', label: 'Faskes & Dokter Pilihan', icon: Building2 },
-      { path: '/cost-simulator', label: 'Simulasi Biaya Lahiran', icon: Coins },
-      { path: '/profile', label: 'Profil & Pengaturan', icon: User },
-    ],
-  },
-];
-
 const EDGE_SWIPE_ZONE_PX = 28;
 const SWIPE_THRESHOLD_PX = 52;
-const DRAWER_WIDTH_PX = 296;
+const DRAWER_WIDTH_PX = 304;
 
 function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
-  const { profile, pregnancyData, role, setRole } = useApp();
+  const { profile, pregnancyData, activeHub, setActiveHub, setRole } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const baseUrl = import.meta.env.BASE_URL;
 
   const trimester = pregnancyData?.trimester?.number || 1;
   const { loaded, doneCount, totalCount } = useSupplements(trimester);
   const remainingSupplements = loaded ? Math.max(0, totalCount - doneCount) : 0;
   const pwa = usePwaInstall();
 
-  // Bind open state to the current pathname so route changes close the drawer without an effect
   const [drawerPath, setDrawerPath] = useState(null);
   const open = drawerPath === location.pathname;
 
@@ -109,7 +62,6 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
   const openDrawer = () => setDrawerPath(location.pathname);
   const closeDrawer = () => setDrawerPath(null);
 
-  // Lock page scroll & handle Escape key while drawer is open
   useEffect(() => {
     if (!open) return undefined;
     const prevOverflow = document.body.style.overflow;
@@ -131,7 +83,6 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
     };
   }, [open]);
 
-  // Left-edge swipe-right to open & swipe-left to close
   useEffect(() => {
     const onTouchStart = (e) => {
       if (e.touches.length !== 1) return;
@@ -218,11 +169,29 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
 
   const pageTitle = ROUTE_TITLES[location.pathname] || 'Bumil Ceria';
   const isHome = location.pathname === '/';
+  const currentHub = activeHub || 'mama';
+  const drawerShortcuts = ROLE_SHORTCUTS[currentHub] || ROLE_SHORTCUTS.mama;
 
   const handleNavigate = (path) => {
     setDrawerPath(null);
     if (location.pathname !== path) {
       navigate(path);
+    }
+  };
+
+  const handleShortcutTap = (item) => {
+    if (item.action === 'audio') {
+      setDrawerPath(null);
+      onOpenAudio?.();
+      return;
+    }
+    if (currentHub === 'papa' && item.path === '/checklist') {
+      setRole('papa');
+    } else if (currentHub === 'mama' && item.path === '/checklist') {
+      setRole('mama');
+    }
+    if (item.path) {
+      handleNavigate(item.path);
     }
   };
 
@@ -260,7 +229,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           aria-label={isHome ? 'Bumil Ceria Beranda' : 'Kembali ke Beranda Bumil Ceria'}
         >
           <img
-            src={`${import.meta.env.BASE_URL}logo.jpg`}
+            src={`${baseUrl}logo.jpg`}
             alt=""
             width={28}
             height={28}
@@ -321,7 +290,6 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
         </div>
       </header>
 
-      {/* Backdrop overlay */}
       <div
         className={`m-drawer-backdrop ${open || isDragging ? 'm-drawer-backdrop--visible' : ''}`}
         style={isDragging ? { opacity: backdropOpacity, transition: 'none' } : undefined}
@@ -329,7 +297,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
         aria-hidden="true"
       />
 
-      {/* Left Swipe-In Navigation Drawer (hidden by default) */}
+      {/* Compact 3-Role Icon-Grid Slide-In Drawer */}
       <aside
         id="mobile-feature-drawer"
         className={`m-drawer ${open ? 'm-drawer--open' : ''} ${isDragging ? 'm-drawer--dragging' : ''}`}
@@ -342,10 +310,10 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
         <div className="m-drawer__top">
           <div className="m-drawer__brand">
             <img
-              src={`${import.meta.env.BASE_URL}logo.jpg`}
+              src={`${baseUrl}logo.jpg`}
               alt="Bumil Ceria"
-              width={38}
-              height={38}
+              width={34}
+              height={34}
               className="m-drawer__logo"
             />
             <div className="m-drawer__brand-text">
@@ -368,80 +336,126 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           </button>
         </div>
 
-        <div className="m-drawer__profile-bar">
-          <span className="m-drawer__user">
-            {role === 'mama'
-              ? profile?.mamaName || profile?.name || 'Mama'
-              : profile?.papaName || profile?.partnerName || 'Papa'}
-          </span>
-          <button
-            type="button"
-            className={`m-drawer__role-btn ${role === 'mama' ? 'm-drawer__role-btn--mama' : 'm-drawer__role-btn--papa'}`}
-            onClick={() => setRole(role === 'mama' ? 'papa' : 'mama')}
-          >
-            Mode: {role === 'mama' ? 'Mama' : 'Papa'}
-          </button>
+        {/* Compact 3-Role Switcher */}
+        <div className="m-drawer__hub-bar" role="tablist" aria-label="Pilih ruang peran">
+          {HUB_ROLES.map((hub) => {
+            const active = currentHub === hub.id;
+            return (
+              <button
+                key={hub.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`m-drawer__hub-pill m-drawer__hub-pill--${hub.id} ${
+                  active ? 'm-drawer__hub-pill--active' : ''
+                }`}
+                onClick={() => setActiveHub(hub.id)}
+              >
+                <img
+                  src={`${baseUrl}${hub.avatar}`}
+                  alt=""
+                  width={22}
+                  height={22}
+                  className="m-drawer__hub-avatar"
+                />
+                <span>{hub.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <nav className="m-drawer__nav" aria-label="Pintasan semua fitur">
-          {DRAWER_GROUPS.map((group) => (
-            <div key={group.title} className="m-drawer__group">
-              <span className="m-drawer__group-title">{group.title}</span>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = location.pathname === item.path;
-                return (
-                  <button
-                    key={item.path}
-                    type="button"
-                    className={`m-drawer__item ${active ? 'm-drawer__item--active' : ''}`}
-                    onClick={() => handleNavigate(item.path)}
-                    aria-current={active ? 'page' : undefined}
+        {/* Compact 3-Column Icon Shortcut Grid */}
+        <nav className="m-drawer__nav" aria-label="Pintasan ikon fitur">
+          <div className="m-drawer__icon-grid">
+            {drawerShortcuts.map((item) => {
+              const Icon = item.icon;
+              const isCurrent = item.path && location.pathname === item.path;
+              const showSupBadge = item.path === '/supplements' && loaded && totalCount > 0;
+              return (
+                <button
+                  key={`${currentHub}-${item.id}`}
+                  type="button"
+                  className={`m-drawer__tile ${isCurrent ? 'm-drawer__tile--active' : ''}`}
+                  onClick={() => handleShortcutTap(item)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                >
+                  {showSupBadge && (
+                    <span className="m-drawer__tile-badge tabular-nums">
+                      {doneCount}/{totalCount}
+                    </span>
+                  )}
+                  <span
+                    className={`m-drawer__tile-icon m-drawer__tile-icon--${item.tone}`}
+                    aria-hidden="true"
                   >
-                    <Icon size={18} aria-hidden="true" />
-                    <span className="m-drawer__item-label">{item.label}</span>
-                    {item.showBadge && loaded && totalCount > 0 && (
-                      <span className="m-drawer__item-pill tabular-nums">
-                        {doneCount}/{totalCount}
-                      </span>
-                    )}
-                    <ChevronRight size={15} className="m-drawer__item-arrow" aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-
-          <div className="m-drawer__group">
-            <span className="m-drawer__group-title">Ketenangan &amp; Aplikasi</span>
-            <button type="button" className="m-drawer__item" onClick={handleOpenAudio}>
-              <Headphones size={18} aria-hidden="true" />
-              <span className="m-drawer__item-label">Audio Relaksasi &amp; Napas</span>
-              <ChevronRight size={15} className="m-drawer__item-arrow" aria-hidden="true" />
-            </button>
-            {!pwa.isInstalled && (
-              <button
-                type="button"
-                className="m-drawer__item"
-                onClick={async () => {
-                  if (pwa.canPromptNative) {
-                    closeDrawer();
-                    await pwa.triggerInstall();
-                  } else {
-                    handleNavigate('/profile');
-                  }
-                }}
-              >
-                <Download size={18} aria-hidden="true" />
-                <span className="m-drawer__item-label">Pasang Aplikasi di HP (PWA)</span>
-                <ChevronRight size={15} className="m-drawer__item-arrow" aria-hidden="true" />
-              </button>
-            )}
+                    <Icon size={19} strokeWidth={2} />
+                  </span>
+                  <span className="m-drawer__tile-label">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </nav>
 
-        <div className="m-drawer__footer">
-          <span>Geser lembut dari tepi kiri layar kapan saja untuk membuka pintasan fitur</span>
+        {/* Bottom Compact Quick Dock */}
+        <div className="m-drawer__dock">
+          <div className="m-drawer__dock-row">
+            <button
+              type="button"
+              className={`m-drawer__dock-btn ${isHome ? 'm-drawer__dock-btn--active' : ''}`}
+              onClick={() => handleNavigate('/')}
+            >
+              <Home size={17} aria-hidden="true" />
+              <span>Beranda</span>
+            </button>
+            {onOpenSearch && (
+              <button
+                type="button"
+                className="m-drawer__dock-btn"
+                onClick={() => {
+                  setDrawerPath(null);
+                  onOpenSearch();
+                }}
+              >
+                <Search size={17} aria-hidden="true" />
+                <span>Cari</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="m-drawer__dock-btn"
+              onClick={handleOpenAudio}
+            >
+              <Headphones size={17} aria-hidden="true" />
+              <span>Audio</span>
+            </button>
+            <button
+              type="button"
+              className={`m-drawer__dock-btn ${location.pathname === '/profile' ? 'm-drawer__dock-btn--active' : ''}`}
+              onClick={() => handleNavigate('/profile')}
+            >
+              <User size={17} aria-hidden="true" />
+              <span>Profil</span>
+            </button>
+          </div>
+
+          {!pwa.isInstalled && (
+            <button
+              type="button"
+              className="m-drawer__install-btn"
+              onClick={async () => {
+                if (pwa.canPromptNative) {
+                  closeDrawer();
+                  await pwa.triggerInstall();
+                } else {
+                  handleNavigate('/profile');
+                }
+              }}
+            >
+              <Download size={15} aria-hidden="true" />
+              <span>Pasang Aplikasi di HP (PWA)</span>
+            </button>
+          )}
         </div>
       </aside>
     </>

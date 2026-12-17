@@ -37,3 +37,5 @@
 3. **3-column desktop companion + mobile bottom bar**: Keeps emergency IGD numbers and pregnancy status visible at a glance on desktop while optimizing one-handed thumb navigation on mobile.
 4. **Solid cards with restrained elevation**: Replaces blanket glassmorphism and glow so primary CTAs and clinical alerts establish clear hierarchy without floating-page noise.
 5. **Static status markers + transition-only motion**: Replaces endless pulse loops so expectant parents can read medical indicators calmly without visual distraction.
+6. **3-Role Upper Hub (Mama, Papa, Si Kecil) + Icon Shortcut Launcher**: Replaces long stacked homepage walls with a 1-tap role switcher and compact icon grid so every family role finds its tools immediately.
+7. **Storybook Flat-Cel Cartoon Illustrations (`docs/ILLUSTRATION_STYLE_GUIDE.md`)**: Canonical Indonesian Mama, Papa, and Baby characters with `#3B2F2F` warm espresso outlines and role-tinted pastel backdrops establish unmistakable brand warmth across all four themes.

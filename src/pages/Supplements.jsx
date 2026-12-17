@@ -16,11 +16,13 @@ import {
   BookOpen,
   Clock,
   CalendarPlus,
+  Camera,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
 import { exportSupplementsToCalendar } from '../utils/calendarExport';
 import { getTTDStats } from '../utils/storage';
+import SupplementGapAnalyzer from '../components/SupplementGapAnalyzer';
 import {
   SUPPLEMENTS,
   SUPPLEMENT_SAFETY_NOTES,
@@ -45,7 +47,7 @@ const KIND_LABEL = {
 
 function Supplements() {
   const navigate = useNavigate();
-  const { pregnancyData } = useApp();
+  const { pregnancyData, activePregnancyId } = useApp();
   const trimester = pregnancyData?.trimester?.number || 1;
   const {
     todayStr,
@@ -306,8 +308,20 @@ function Supplements() {
           className={`sp-tab ${tab === 'jadwal' ? 'sp-tab--active' : ''}`}
           onClick={() => setTab('jadwal')}
         >
-          <Clock size={16} aria-hidden="true" />
-          <span>Jadwal &amp; Pengingat</span>
+          <Clock size={15} aria-hidden="true" />
+          <span>Jadwal</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="sp-tab-komposisi"
+          aria-selected={tab === 'komposisi'}
+          aria-controls="sp-panel-komposisi"
+          className={`sp-tab ${tab === 'komposisi' ? 'sp-tab--active' : ''}`}
+          onClick={() => setTab('komposisi')}
+        >
+          <Camera size={15} aria-hidden="true" />
+          <span>Cek Komposisi</span>
         </button>
         <button
           type="button"
@@ -318,8 +332,8 @@ function Supplements() {
           className={`sp-tab ${tab === 'panduan' ? 'sp-tab--active' : ''}`}
           onClick={() => setTab('panduan')}
         >
-          <BookOpen size={16} aria-hidden="true" />
-          <span>Panduan Lengkap</span>
+          <BookOpen size={15} aria-hidden="true" />
+          <span>Panduan</span>
         </button>
       </div>
 
@@ -453,6 +467,12 @@ function Supplements() {
               <span>Tambah Pengingat</span>
             </button>
           </form>
+        </div>
+      )}
+
+      {tab === 'komposisi' && (
+        <div id="sp-panel-komposisi" role="tabpanel" aria-labelledby="sp-tab-komposisi" className="sp-section">
+          <SupplementGapAnalyzer trimester={trimester} pregnancyId={activePregnancyId} />
         </div>
       )}
 

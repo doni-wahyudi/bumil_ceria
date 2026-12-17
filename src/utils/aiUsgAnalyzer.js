@@ -175,6 +175,10 @@ function formatProviderHttpError(status, bodyText) {
   return `Permintaan ke AI belum berhasil tersambung (HTTP ${status})${detail ? `: ${detail}` : '.'}`;
 }
 
+export async function callVisionProvider({ prompt, dataUrl = null, mimeType = 'image/webp', cfg, expectJson = true }) {
+  return callProvider({ prompt, dataUrl, mimeType, cfg, expectJson });
+}
+
 async function callProvider({ prompt, dataUrl = null, mimeType = 'image/webp', cfg, expectJson = true }) {
   const config = normalizeAIConfig(cfg || getAIConfig());
   if (!config.apiKey) {

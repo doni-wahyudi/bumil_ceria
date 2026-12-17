@@ -1,5 +1,5 @@
 // Bumil Ceria PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v12';
+const CACHE_NAME = 'bumilceria-cache-v14';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,
@@ -11,6 +11,15 @@ const STATIC_ASSETS = [
   `${BASE}/icon-512.png`,
   `${BASE}/icon-maskable-512.png`,
   `${BASE}/apple-touch-icon.png`,
+  `${BASE}/illustrations/role-mama.jpg`,
+  `${BASE}/illustrations/role-papa.jpg`,
+  `${BASE}/illustrations/role-baby.jpg`,
+  `${BASE}/illustrations/hero-mama.jpg`,
+  `${BASE}/illustrations/hero-papa.jpg`,
+  `${BASE}/illustrations/hero-baby.jpg`,
+  `${BASE}/illustrations/tip-cat-cow.jpg`,
+  `${BASE}/illustrations/tip-side-sleep.jpg`,
+  `${BASE}/illustrations/tip-deep-breath.jpg`,
 ];
 
 self.addEventListener('install', (event) => {

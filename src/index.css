@@ -379,7 +379,8 @@ select,
 label[for],
 input[type="checkbox"]:not(:disabled),
 input[type="radio"]:not(:disabled),
-[role="button"]:not([aria-disabled="true"]) {
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]) {
   cursor: pointer;
 }
 

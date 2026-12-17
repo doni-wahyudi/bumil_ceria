@@ -178,6 +178,21 @@ function Timeline() {
                             healthGuide.complaints[selectedComplaintIdx] || healthGuide.complaints[0];
                           return (
                             <div className="timeline-tier-stack">
+                              {complaint.visualGuide && (
+                                <div className="timeline-visual-tip">
+                                  <img
+                                    src={`${import.meta.env.BASE_URL}${complaint.visualGuide.image}`}
+                                    alt={complaint.visualGuide.alt}
+                                    width={320}
+                                    height={240}
+                                    className="timeline-visual-tip__img"
+                                  />
+                                  <div className="timeline-visual-tip__body">
+                                    <strong>{complaint.visualGuide.title}</strong>
+                                    <p>{complaint.visualGuide.cue}</p>
+                                  </div>
+                                </div>
+                              )}
                               <div className="timeline-tier-card timeline-tier-card--activity">
                                 <div className="timeline-tier-title">
                                   <HeartPulse size={15} aria-hidden="true" />

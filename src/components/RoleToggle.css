@@ -48,7 +48,11 @@
   color: var(--color-papa-dark);
 }
 
-.role-toggle__emoji {
-  font-size: 16px;
-  line-height: 1;
+.role-toggle__avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
 }

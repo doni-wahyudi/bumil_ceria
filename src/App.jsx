@@ -230,7 +230,40 @@ function App() {
   const [profile, setProfile] = useState(null);
   const [pregnancies, setPregnancies] = useState([]);
   const [activePregnancyId, setActivePregnancyId] = useState(() => getActivePregnancyId());
-  const [role, setRole] = useState('mama'); // 'mama' | 'papa'
+  const [role, setRoleState] = useState('mama'); // 'mama' | 'papa'
+  const [activeHub, setActiveHubState] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('bumilceria_active_hub');
+      if (saved === 'mama' || saved === 'papa' || saved === 'baby') return saved;
+    } catch {
+      // Ignore storage access restrictions
+    }
+    return 'mama';
+  });
+
+  const setRole = (nextRole) => {
+    const normalized = nextRole === 'papa' ? 'papa' : 'mama';
+    setRoleState(normalized);
+    setActiveHubState(normalized);
+    try {
+      sessionStorage.setItem('bumilceria_active_hub', normalized);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  };
+
+  const setActiveHub = (nextHub) => {
+    if (nextHub !== 'mama' && nextHub !== 'papa' && nextHub !== 'baby') return;
+    setActiveHubState(nextHub);
+    if (nextHub === 'mama' || nextHub === 'papa') {
+      setRoleState(nextHub);
+    }
+    try {
+      sessionStorage.setItem('bumilceria_active_hub', nextHub);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  };
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [activeSound, setActiveSound] = useState('heartbeat');
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -454,6 +487,8 @@ function App() {
     removePregnancy,
     role,
     setRole,
+    activeHub,
+    setActiveHub,
     pregnancyData,
     onboarded,
     setOnboarded,

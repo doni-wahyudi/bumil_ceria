@@ -234,7 +234,8 @@ export const PREGNANCY_DUAS = [
   {
     id: 'dua-dzurriyah',
     trimesters: [1, 2, 3],
-    stageLabel: 'Utama Trimester 1 & Sepanjang Hamil',
+    roles: ['mama', 'papa'],
+    stageLabel: 'Ayat Pilihan Ibu & Ayah',
     title: 'Doa Memohon Keturunan Baik (QS. Ali Imran: 38)',
     arabic: 'رَبِّ هَبْ لِي مِنْ لَدُنْكَ ذُرِّيَّةً طَيِّبَةً إِنَّكَ سَمِيعُ الدُّعَاءِ',
     latin: 'Rabbi hab lii min ladunka dzurriyyatan thayyibatan innaka samii\'ud-du\'aa.',
@@ -242,8 +243,9 @@ export const PREGNANCY_DUAS = [
   },
   {
     id: 'dua-perlindungan',
-    trimesters: [1],
-    stageLabel: 'Penguat & Perlindungan Trimester 1',
+    trimesters: [1, 2, 3],
+    roles: ['mama'],
+    stageLabel: 'Doa Perlindungan Ibu & Janin',
     title: 'Doa Perlindungan Ibu & Janin (HR. Bukhari)',
     arabic: 'أُعِيذُكَ بِكَلِمَاتِ اللَّهِ التَّامَّةِ مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ وَمِنْ كُلِّ عَيْنٍ لَامَّةٍ',
     latin: 'U\'iidzuka bi kalimaatillaahit-taammati min kulli syaithaanin wa haammatin wa min kulli \'ainin laammah.',
@@ -251,39 +253,53 @@ export const PREGNANCY_DUAS = [
   },
   {
     id: 'dua-qurrata-ayun',
-    trimesters: [2, 3],
-    stageLabel: 'Fokus Trimester 2 & Keluarga',
-    title: 'Doa Penyejuk Mata & Pemimpin Orang Bertakwa (QS. Al-Furqan: 74)',
+    trimesters: [1, 2, 3],
+    roles: ['papa', 'mama'],
+    stageLabel: 'Ayat Pilihan Ayah & Keluarga',
+    title: 'Doa Penyejuk Mata & Pemimpin Bertakwa (QS. Al-Furqan: 74)',
     arabic: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
     latin: 'Rabbanaa hab lanaa min azwaajinaa wa dzurriyyaatinaa qurrata a\'yunin waj\'alnaa lil-muttaqiina imaamaa.',
     translation: 'Ya Tuhan kami, anugerahkanlah kepada kami pasangan kami dan keturunan kami sebagai penyenang hati, dan jadikanlah kami pemimpin bagi orang-orang yang bertakwa.',
   },
   {
     id: 'dua-ibrahim',
-    trimesters: [2],
-    stageLabel: 'Fokus Trimester 2 (Pendidikan Iman)',
+    trimesters: [1, 2, 3],
+    roles: ['papa'],
+    stageLabel: 'Doa Ayah Penjaga Iman Keluarga',
     title: 'Doa Ketaatan Ibadah & Keluarga (QS. Ibrahim: 40)',
     arabic: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي رَبَّنَا وَتَقَبَّلْ دُعَاءِ',
     latin: 'Rabbij\'alnii muqiimash-shalaati wa min dzurriyyatii rabbanaa wa taqabbal du\'aa.',
     translation: 'Ya Tuhanku, jadikanlah aku dan anak cucuku orang-orang yang tetap melaksanakan shalat, ya Tuhan kami, perkenankanlah doaku.',
   },
   {
+    id: 'dua-ahqaf-ayah',
+    trimesters: [1, 2, 3],
+    roles: ['papa'],
+    stageLabel: 'Ayat Syukur & Kebaikan Keturunan',
+    title: 'Doa Syukur & Kebaikan Anak Cucu (QS. Al-Ahqaf: 15)',
+    arabic: 'رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَىٰ وَالِدَيَّ وَأَصْلِحْ لِي فِي ذُرِّيَّتِي',
+    latin: 'Rabbi awzi\'nii an asykura ni\'matakal-latii an\'amta \'alayya wa \'alaa waalidayya wa ashlih lii fii dzurriyyatii.',
+    translation: 'Ya Tuhanku, berilah aku petunjuk agar mensyukuri nikmat-Mu yang Engkau karuniakan kepadaku dan kepada kedua orang tuaku, serta berilah kebaikan kepadaku dan kepada keturunanku.',
+  },
+  {
     id: 'dua-yunus',
-    trimesters: [3],
-    stageLabel: 'Utama Trimester 3 & Penenang Hati',
-    title: 'Doa Kelapangan & Kemudahan Bersalin (Doa Nabi Yunus)',
+    trimesters: [2, 3],
+    roles: ['mama'],
+    stageLabel: 'Doa Penenang Hati Ibu',
+    title: 'Doa Kelapangan & Kemudahan Bersalin (QS. Al-Anbiya: 87)',
     arabic: 'لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
     latin: 'Laa ilaaha illaa anta subhaanaka innii kuntu minazh-zhaalimiin.',
     translation: 'Tidak ada Tuhan selain Engkau, Maha Suci Engkau. Sungguh, aku termasuk orang-orang yang zalim.',
   },
   {
     id: 'dua-kemudahan',
-    trimesters: [3],
-    stageLabel: 'Persiapan Persalinan Trimester 3',
-    title: 'Doa Dimudahkan Urusan Persalinan (HR. Ibnu Hibban)',
+    trimesters: [1, 2, 3],
+    roles: ['mama', 'papa'],
+    stageLabel: 'Doa Kemudahan Urusan & Persalinan',
+    title: 'Doa Dimudahkan Segala Urusan (HR. Ibnu Hibban)',
     arabic: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا',
     latin: 'Allaahumma laa sahla illaa maa ja\'altahu sahlan wa anta taj\'alul-hazna idzaa syi\'ta sahlaa.',
-    translation: 'Ya Allah, tidak ada kemudahan kecuali yang Engkau jadikan mudah, dan Engkau menjadikan kesedihan atau kesulitan menjadi mudah jika Engkau kehendaki.',
+    translation: 'Ya Allah, tidak ada kemudahan kecuali yang Engkau jadikan mudah, dan Engkau menjadikan kesulitan menjadi mudah jika Engkau kehendaki.',
   },
 ];
 
@@ -300,6 +316,20 @@ export function getDuasForTrimester(trimesterNumber = 1) {
     const aPrimary = a.trimesters?.[0] === tm ? 0 : a.trimesters?.includes(tm) ? 1 : 2;
     const bPrimary = b.trimesters?.[0] === tm ? 0 : b.trimesters?.includes(tm) ? 1 : 2;
     return aPrimary - bPrimary;
+  });
+}
+
+export function getDuasForRole(role = 'mama', trimesterNumber = 1) {
+  const targetRole = role === 'papa' ? 'papa' : 'mama';
+  const tm = [1, 2, 3].includes(trimesterNumber) ? trimesterNumber : 1;
+  const filtered = PREGNANCY_DUAS.filter((d) => !d.roles || d.roles.includes(targetRole));
+  return filtered.sort((a, b) => {
+    const aPrimaryRole = a.roles?.[0] === targetRole ? 0 : 1;
+    const bPrimaryRole = b.roles?.[0] === targetRole ? 0 : 1;
+    if (aPrimaryRole !== bPrimaryRole) return aPrimaryRole - bPrimaryRole;
+    const aTm = a.trimesters?.includes(tm) ? 0 : 1;
+    const bTm = b.trimesters?.includes(tm) ? 0 : 1;
+    return aTm - bTm;
   });
 }
 

@@ -1,23 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  Sparkles,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Copy,
   Check,
-  BookOpen,
-  ArrowRight,
 } from 'lucide-react';
-import { getDuasForTrimester } from '../data/islamicGuideData';
+import { getDuasForRole } from '../data/islamicGuideData';
 import './HomeDuaCard.css';
 
-function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
-  const orderedDuas = getDuasForTrimester(trimesterNumber);
-  const [selection, setSelection] = useState({ key: `${trimesterNumber}-${currentWeek}`, idx: 0 });
+function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, role = 'mama', onOpenAll }) {
+  const orderedDuas = getDuasForRole(role, trimesterNumber);
+  const selectionKey = `${role}-${trimesterNumber}-${currentWeek}`;
+  const [selection, setSelection] = useState({ key: selectionKey, idx: 0 });
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(null);
 
-  const selectionKey = `${trimesterNumber}-${currentWeek}`;
   const duaIdx = selection.key === selectionKey ? selection.idx : 0;
 
   useEffect(() => {
@@ -27,6 +25,7 @@ function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
   }, []);
 
   const currentDua = orderedDuas[duaIdx] || orderedDuas[0];
+  if (!currentDua) return null;
 
   const handlePrev = () => {
     setSelection({
@@ -58,12 +57,17 @@ function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
     }
   };
 
+  const roleLabel = role === 'papa' ? 'Ayat & Doa Pilihan Papa' : 'Ayat & Doa Pilihan Mama';
+
   return (
-    <section className="home-dua-card card animate-fade-in-up" aria-label="Doa kehamilan pilihan hari ini">
+    <section
+      className={`home-dua-card home-dua-card--${role} card`}
+      aria-label={roleLabel}
+    >
       <div className="home-dua-header">
         <div className="home-dua-badge">
-          <Sparkles size={14} aria-hidden="true" />
-          <span>{currentDua.stageLabel || `Doa Trimester ${trimesterNumber}`}</span>
+          <BookOpen size={14} aria-hidden="true" />
+          <span>{roleLabel}</span>
         </div>
 
         <div className="home-dua-controls">
@@ -73,9 +77,9 @@ function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
             onClick={handlePrev}
             aria-label="Doa sebelumnya"
           >
-            <ChevronLeft size={18} aria-hidden="true" />
+            <ChevronLeft size={16} aria-hidden="true" />
           </button>
-          <span className="home-dua-counter" aria-live="polite">
+          <span className="home-dua-counter tabular-nums" aria-live="polite">
             {duaIdx + 1}/{orderedDuas.length}
           </span>
           <button
@@ -84,7 +88,7 @@ function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
             onClick={handleNext}
             aria-label="Doa berikutnya"
           >
-            <ChevronRight size={18} aria-hidden="true" />
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -104,8 +108,8 @@ function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
           className={`home-dua-copy-btn ${copied ? 'home-dua-copy-btn--done' : ''}`}
           onClick={handleCopy}
         >
-          {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-          <span>{copied ? 'Doa Tersalin' : 'Salin Doa'}</span>
+          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+          <span>{copied ? 'Tersalin' : 'Salin'}</span>
         </button>
 
         <button
@@ -113,9 +117,8 @@ function HomeDuaCard({ currentWeek = 1, trimesterNumber = 1, onOpenAll }) {
           className="home-dua-all-btn"
           onClick={() => onOpenAll('/islamic-companion?duas=1')}
         >
-          <BookOpen size={15} aria-hidden="true" />
-          <span>Semua Doa &amp; Murottal</span>
-          <ArrowRight size={14} aria-hidden="true" />
+          <span>Semua Doa</span>
+          <ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
     </section>

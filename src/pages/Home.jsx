@@ -1,27 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CalendarClock,
-  ListChecks,
   ChevronRight,
-  Luggage,
-  Stethoscope,
-  Apple,
-  Calculator,
-  Building2,
-  Activity,
-  Coins,
-  Headphones,
-  Lightbulb,
+  ChevronDown,
   Droplets,
   Pill,
   Plus,
   Check,
-  Footprints,
-  Sparkles,
-  HeartPulse,
-  FileHeart,
+  ListChecks,
+  Lightbulb,
+  CalendarClock,
+  Building2,
   Baby,
+  AlertCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -31,10 +22,7 @@ import {
   updateDailyLog,
   getTTDStats,
   getIslamicDailyLogs,
-  toggleIslamicDailyTask,
   getIslamicLibraryDone,
-  getJournalEntries,
-  saveJournalEntry,
   getPapaMissions,
   togglePapaMission,
   getPostpartumData,
@@ -43,84 +31,121 @@ import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
 import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { getNextUSG } from '../data/usgSchedule';
-import { getTrimesterAudioGuide } from '../data/audioSounds';
-import ProgressRing from '../components/ProgressRing';
-import RoleToggle from '../components/RoleToggle';
+import { PAPA_DAILY_MISSIONS } from '../data/papaMissionsData';
+import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
 import ChecklistItem from '../components/ChecklistItem';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
-import HomeDuaCard from '../components/HomeDuaCard';
-import HomeIslamicDailyCard from '../components/HomeIslamicDailyCard';
-import HomeQuickJournal from '../components/HomeQuickJournal';
-import HomeSupplementCard from '../components/HomeSupplementCard';
 import HomePapaMissions from '../components/HomePapaMissions';
+import HomeDuaCard from '../components/HomeDuaCard';
 import { useSupplements } from '../hooks/useSupplements';
 import './Home.css';
-import './HomeBento.css';
 
 function Home() {
-  const { profile, pregnancies, role, pregnancyData, openAudioModal } = useApp();
+  const { profile, pregnancies, activeHub, setActiveHub, setRole, pregnancyData, openAudioModal } = useApp();
   const navigate = useNavigate();
-  const [completedItems, setCompletedItems] = useState([]);
+  const baseUrl = import.meta.env.BASE_URL;
+  const tabRefs = useRef({});
+
   const todayStr = formatLocalYMD(new Date());
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [completedItems, setCompletedItems] = useState([]);
   const [dailyWater, setDailyWater] = useState(0);
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
+  const [islamicDailyLogs, setIslamicDailyLogs] = useState({});
+  const [islamicLibraryDone, setIslamicLibraryDone] = useState([]);
+  const [papaMissions, setPapaMissions] = useState({});
+  const [postpartumData, setPostpartumData] = useState(null);
+  const [showTips, setShowTips] = useState(false);
   const [complaintSelection, setComplaintSelection] = useState({
     week: pregnancyData?.currentWeek,
     idx: 0,
   });
 
-  const [islamicDailyLogs, setIslamicDailyLogs] = useState({});
-  const [islamicLibraryDone, setIslamicLibraryDone] = useState([]);
-  const [journals, setJournals] = useState([]);
-  const [papaMissions, setPapaMissions] = useState({});
-  const [postpartumData, setPostpartumData] = useState(null);
-
-  const weekData = pregnancyData ? getWeekData(pregnancyData.currentWeek) : null;
-  const healthGuide = pregnancyData ? getWeeklyHealthGuide(pregnancyData.currentWeek) : null;
-  const nextUSG = pregnancyData ? getNextUSG(pregnancyData.currentWeek) : null;
+  const currentWeek = pregnancyData?.currentWeek || 1;
+  const currentTrimesterNumber = pregnancyData?.trimester?.number || 1;
+  const weekData = pregnancyData ? getWeekData(currentWeek) : null;
+  const healthGuide = pregnancyData ? getWeeklyHealthGuide(currentWeek) : null;
+  const nextUSG = pregnancyData ? getNextUSG(currentWeek) : null;
   const selectedComplaintIdx =
-    complaintSelection.week === pregnancyData?.currentWeek ? complaintSelection.idx : 0;
+    complaintSelection.week === currentWeek ? complaintSelection.idx : 0;
 
-  const supplements = useSupplements(pregnancyData?.trimester?.number || 1);
+  const supplements = useSupplements(currentTrimesterNumber);
   const tookVitamin = supplements.takenIds.includes('ttd');
 
-  useEffect(() => {
-    async function load() {
-      const [items, log, iLogs, iLib, jList, pMissions, ppData] = await Promise.all([
-        getCompletedItems(),
-        getDailyLog(todayStr),
-        getIslamicDailyLogs(),
-        getIslamicLibraryDone(),
-        getJournalEntries(),
-        getPapaMissions(),
-        getPostpartumData(),
-      ]);
-      setCompletedItems(items);
-      setDailyWater(log?.waterGlasses || 0);
-      setIslamicDailyLogs(iLogs || {});
-      setIslamicLibraryDone(Array.isArray(iLib) ? iLib : []);
-      setJournals(Array.isArray(jList) ? jList : []);
-      setPapaMissions(pMissions || {});
-      setPostpartumData(ppData || null);
-    }
-    load();
-  }, [todayStr, profile?.childNumber, profile?.hpht]);
+  const fetchHomeSnapshot = useCallback(async () => {
+    const [items, log, iLogs, iLib, pMissions, ppData] = await Promise.all([
+      getCompletedItems(),
+      getDailyLog(todayStr),
+      getIslamicDailyLogs(),
+      getIslamicLibraryDone(),
+      getPapaMissions(),
+      getPostpartumData(),
+    ]);
+    return { items, log, iLogs, iLib, pMissions, ppData };
+  }, [todayStr]);
 
-  // Keep the Buku KIA 90-tablet counter in sync with the supplement checklist (TTD)
+  const applyHomeSnapshot = useCallback((snapshot) => {
+    setCompletedItems(Array.isArray(snapshot.items) ? snapshot.items : []);
+    setDailyWater(snapshot.log?.waterGlasses || 0);
+    setIslamicDailyLogs(snapshot.iLogs || {});
+    setIslamicLibraryDone(Array.isArray(snapshot.iLib) ? snapshot.iLib : []);
+    setPapaMissions(snapshot.pMissions || {});
+    setPostpartumData(snapshot.ppData || null);
+  }, []);
+
+  const handleRetryLoad = async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const snapshot = await fetchHomeSnapshot();
+      applyHomeSnapshot(snapshot);
+    } catch {
+      setLoadError('Sebagian ringkasan harian gagal dimuat. Coba muat ulang.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
-    getTTDStats().then((stats) => {
-      if (!cancelled && stats) setTtdStats(stats);
-    });
+    fetchHomeSnapshot()
+      .then((snapshot) => {
+        if (cancelled) return;
+        applyHomeSnapshot(snapshot);
+        setLoadError('');
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError('Sebagian ringkasan harian gagal dimuat. Coba muat ulang.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchHomeSnapshot, applyHomeSnapshot, profile?.childNumber, profile?.hpht]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getTTDStats()
+      .then((stats) => {
+        if (!cancelled && stats) setTtdStats(stats);
+      })
+      .catch(() => {
+        // Keep previous stats on transient read failure
+      });
     return () => {
       cancelled = true;
     };
   }, [tookVitamin]);
 
-  const handleToggle = async (id) => {
+  const handleToggleChecklist = async (id) => {
     await toggleChecklistItem(id);
     const updated = await getCompletedItems();
-    setCompletedItems(updated);
+    setCompletedItems(Array.isArray(updated) ? updated : []);
   };
 
   const handleWaterClick = async () => {
@@ -131,593 +156,540 @@ function Home() {
 
   const handleVitaminClick = () => supplements.toggleTaken('ttd');
 
-  const handleToggleIslamicTask = async (taskId) => {
-    const updated = await toggleIslamicDailyTask(todayStr, taskId);
-    setIslamicDailyLogs(updated);
-  };
-
-  const handleSaveJournalFromHome = async (entryData) => {
-    await saveJournalEntry(entryData);
-    const updatedJournals = await getJournalEntries();
-    setJournals(updatedJournals);
-  };
-
   const handleTogglePapaMission = async (missionId) => {
     const updated = await togglePapaMission(todayStr, missionId);
     setPapaMissions(updated || {});
   };
 
-  if (!pregnancyData) return null;
+  const handleShortcutClick = (item) => {
+    if (item.action === 'audio') {
+      openAudioModal();
+      return;
+    }
+    if (activeHub === 'papa' && item.path === '/checklist') {
+      setRole('papa');
+    } else if (activeHub === 'mama' && item.path === '/checklist') {
+      setRole('mama');
+    }
+    if (item.path) {
+      navigate(item.path);
+    }
+  };
 
-  const weekChecklist = getWeekChecklist(pregnancyData.currentWeek);
+  const handleHubKeyDown = (event, currentIndex) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (currentIndex + step + HUB_ROLES.length) % HUB_ROLES.length;
+    const nextRole = HUB_ROLES[nextIndex];
+    setActiveHub(nextRole.id);
+    tabRefs.current[nextRole.id]?.focus();
+  };
+
+  if (!pregnancyData) {
+    return (
+      <div className="page-content home-page" id="home-page">
+        <div className="card home-empty-state">
+          <p>Data kehamilan belum lengkap. Lengkapi HPHT di halaman Profil agar ringkasan mingguan tampil.</p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/profile')}>
+            Buka Profil
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const mamaName = profile?.mamaName || profile?.name || 'Mama';
+  const papaName = profile?.papaName || profile?.partnerName || 'Papa';
+  const babyLabel = profile?.babyNickname || 'Si Kecil';
+
+  const weekChecklist = getWeekChecklist(currentWeek);
   const incompleteThisWeek = weekChecklist.filter((c) => !completedItems.includes(c.id));
-  const displayName =
-    role === 'mama'
-      ? profile.mamaName || profile.name || 'Mama'
-      : profile.papaName || profile.partnerName || 'Papa';
 
-  const currentTrimesterNumber = pregnancyData.trimester?.number || 1;
-  const audioGuide = getTrimesterAudioGuide(currentTrimesterNumber);
-  const todayIslamicIds = Array.isArray(islamicDailyLogs[todayStr])
-    ? islamicDailyLogs[todayStr]
-    : [];
-  const todayPapaIds = Array.isArray(papaMissions[todayStr])
-    ? papaMissions[todayStr]
-    : [];
-  const showPostpartumBanner = pregnancyData.currentWeek >= 35 || Boolean(postpartumData?.born);
-  const totalDailyAmalan = Object.values(islamicDailyLogs).reduce(
-    (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
-    0,
-  );
-  const totalAmalan = totalDailyAmalan + islamicLibraryDone.length;
+  const todayPapaIds = Array.isArray(papaMissions[todayStr]) ? papaMissions[todayStr] : [];
+  const papaTrimesterMissions = PAPA_DAILY_MISSIONS[currentTrimesterNumber] || PAPA_DAILY_MISSIONS[1];
+  const papaDoneCount = papaTrimesterMissions.filter((m) => todayPapaIds.includes(m.id)).length;
+  const papaTotalCount = papaTrimesterMissions.length;
 
-  // Order the 6 toolkit shortcuts so tools most needed at the current trimester appear first
-  const toolkitCards = [
-    {
-      path: '/nutrition',
-      title: 'Nutrisi & Mitos',
-      sub:
-        currentTrimesterNumber === 1
-          ? 'Porsi kecil ramah mual'
-          : currentTrimesterNumber === 2
-            ? 'Protein, Zat Besi & DHA'
-            : 'Padat gizi & kurma TM 3',
-      icon: Apple,
-      colorClass: 'home-qa-icon--honey',
-      priority: { 1: 1, 2: 2, 3: 5 },
-    },
-    {
-      path: '/doctor-notes',
-      title: 'Catatan & USG',
-      sub: 'Kunjungan & Analisa AI',
-      icon: Stethoscope,
-      colorClass: 'home-qa-icon--teal',
-      priority: { 1: 2, 2: 1, 3: 3 },
-    },
-    {
-      path: '/calculator',
-      title: 'Kalkulator HPL',
-      sub: 'Hitung Usia & Tanggal Lahir',
-      icon: Calculator,
-      colorClass: 'home-qa-icon--blue',
-      priority: { 1: 3, 2: 4, 3: 6 },
-    },
-    {
-      path: '/cost-simulator',
-      title: 'Simulasi Biaya',
-      sub: 'Estimasi Biaya & BPJS',
-      icon: Coins,
-      colorClass: 'home-qa-icon--gold',
-      priority: { 1: 4, 2: 3, 3: 4 },
-    },
-    {
-      path: '/hospital-bag',
-      title: 'Tas Bersalin',
-      sub:
-        currentTrimesterNumber === 3
-          ? 'Siapkan & cek kelengkapan'
-          : 'Gambaran perlengkapan RS',
-      icon: Luggage,
-      colorClass: 'home-qa-icon--pink',
-      priority: { 1: 5, 2: 5, 3: 2 },
-    },
-    {
-      path: '/labor-tools',
-      title: 'Alat Persalinan',
-      sub:
-        pregnancyData.currentWeek >= 24
-          ? 'Gerak Janin & Kontraksi'
-          : 'Mulai rutin di Minggu 24+',
-      icon: Activity,
-      colorClass: 'home-qa-icon--coral',
-      priority: { 1: 6, 2: 6, 3: 1 },
-    },
-  ].sort((a, b) => a.priority[currentTrimesterNumber] - b.priority[currentTrimesterNumber]);
+  const todayIslamicIds = Array.isArray(islamicDailyLogs[todayStr]) ? islamicDailyLogs[todayStr] : [];
+  const totalAmalanToday = todayIslamicIds.length;
+  const hasSavedAmalan = totalAmalanToday > 0 || islamicLibraryDone.length > 0;
+  const showPostpartumBadge = currentWeek >= 35 || Boolean(postpartumData?.born);
 
-  const stageEncouragement =
-    role === 'papa'
-      ? currentTrimesterNumber === 1
-        ? 'Kehadiran dan kesabaran Papa sangat berarti menemani Mama di awal kehamilan ini.'
-        : currentTrimesterNumber === 2
-          ? 'Momen hangat untuk makin kompak menyapa si Kecil bersama Mama.'
-          : 'Tetap tenang dan siaga ya Pa, sebentar lagi buah hati hadir di pelukan.'
-      : currentTrimesterNumber === 1
-        ? 'Pelan-pelan saja ya Ma, tubuh Mama sedang bekerja luar biasa merawat kehidupan baru.'
-        : currentTrimesterNumber === 2
-          ? 'Semangat ya Ma, nikmati fase bertumbuh yang indah bersama si Kecil.'
-          : 'Mama hebat sekali sudah sejauh ini, sebentar lagi bertemu buah hati tercinta.';
+  const activeRoleMeta = HUB_ROLES.find((r) => r.id === activeHub) || HUB_ROLES[0];
+  const activeShortcuts = ROLE_SHORTCUTS[activeHub] || ROLE_SHORTCUTS.mama;
+
+  const hubGreeting =
+    activeHub === 'mama'
+      ? `Hai, ${mamaName}`
+      : activeHub === 'papa'
+        ? `Hai, ${papaName}`
+        : `Halo, ${babyLabel}`;
+
+  const getRoleTabStat = (roleId) => {
+    if (loading) return 'Memuat...';
+    if (roleId === 'mama') return `${dailyWater}/8 gelas`;
+    if (roleId === 'papa') return `${papaDoneCount}/${papaTotalCount} misi`;
+    return `Mg ${currentWeek}`;
+  };
+
+  const getShortcutBadge = (badgeKey) => {
+    if (!badgeKey) return null;
+    if (badgeKey === 'supplements' && supplements.loaded && supplements.totalCount > 0) {
+      return `${supplements.doneCount}/${supplements.totalCount}`;
+    }
+    if (badgeKey === 'amalan' && hasSavedAmalan && totalAmalanToday > 0) {
+      return `${totalAmalanToday} hr ini`;
+    }
+    if (badgeKey === 'nextUsg' && nextUSG?.weekLabel) {
+      return nextUSG.weekLabel;
+    }
+    if (badgeKey === 'kick' && currentWeek >= 24) {
+      return 'Aktif';
+    }
+    if (badgeKey === 'postpartum' && showPostpartumBadge) {
+      return postpartumData?.born ? 'Lahir' : 'Siap';
+    }
+    return null;
+  };
+
+  const activeComplaint =
+    healthGuide?.complaints?.[selectedComplaintIdx] || healthGuide?.complaints?.[0] || null;
 
   return (
     <div className="page-content home-page" id="home-page">
-      {/* Header */}
-      <header className="home-header animate-fade-in-up">
-        <div className="home-header__greeting">
-          <button
-            type="button"
-            className="home-child-pill"
-            onClick={() => navigate('/profile')}
-          >
-            <span>
-              Anak ke-{profile.childNumber || 1}
-              {profile.babyNickname ? ` · ${profile.babyNickname}` : ''}
-              {pregnancies?.length > 1 ? ` (${pregnancies.length} data)` : ''}
-            </span>
-            <ChevronRight size={13} aria-hidden="true" />
-          </button>
-          <h1 className="home-header__title">Hai, {displayName}</h1>
-          <p className="home-header__subtitle text-secondary tabular-nums">
-            {pregnancyData.trimester.label} · Minggu {pregnancyData.currentWeek}, Hari ke-
-            {pregnancyData.currentDay} · {pregnancyData.daysRemaining} hari menuju HPL
-          </p>
-          <p className="text-xs text-secondary" style={{ margin: '4px 0 0', lineHeight: 1.45 }}>
-            {stageEncouragement}
-          </p>
-        </div>
-        <RoleToggle />
-      </header>
-
-      {/* Progress Hero Card */}
-      <section
-        className="home-progress card animate-fade-in-up"
-        style={{ animationDelay: '40ms' }}
-        aria-label="Ringkasan kehamilan"
-      >
-        <div className="home-progress__top">
-          <ProgressRing
-            progress={pregnancyData.progress}
-            week={pregnancyData.currentWeek}
-            day={pregnancyData.currentDay}
-          />
-          <div className="home-progress__info">
-            <div className="home-progress__stat">
-              <span className="home-progress__stat-label">Progres Tepat</span>
-              <span className="home-progress__stat-value tabular-nums">
-                Hari ke-{pregnancyData.totalDaysElapsed} dari 280 ({pregnancyData.exactProgress}%)
-              </span>
-              <div
-                className="home-progress__day-track"
-                role="progressbar"
-                aria-valuenow={pregnancyData.exactProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Persentase hari kehamilan"
-              >
-                <div
-                  className="home-progress__day-fill"
-                  style={{ width: `${Math.max(2, pregnancyData.exactProgress)}%` }}
-                />
-              </div>
-            </div>
-            <div className="home-progress__stat">
-              <span className="home-progress__stat-label">HPL</span>
-              <span className="home-progress__stat-value tabular-nums">
-                {formatDateID(pregnancyData.dueDate)}
-              </span>
-            </div>
-            <div className="home-progress__stat">
-              <span className="home-progress__stat-label">Ukuran Janin</span>
-              <span className="home-progress__stat-value">
-                {weekData?.babySizeEmoji} {weekData?.babySize}
-              </span>
-            </div>
-          </div>
-        </div>
-        {weekData && <p className="home-progress__dev">{weekData.babyDevelopment}</p>}
-      </section>
-
-      {/* Inline Daily Mama Check-In Strip */}
-      <section
-        className="home-daily-bar card animate-fade-in-up"
-        style={{ animationDelay: '60ms' }}
-        aria-label="Catatan harian Mama"
-      >
-        <div className="home-daily-item">
-          <Droplets size={18} color="var(--color-secondary-dark)" aria-hidden="true" />
-          <div className="home-daily-info">
-            <span className="home-daily-label">Air Minum</span>
-            <strong className="home-daily-val tabular-nums">{dailyWater}/8 Gelas</strong>
-          </div>
-          <button
-            type="button"
-            className="home-daily-action-btn"
-            onClick={handleWaterClick}
-            disabled={dailyWater >= 12}
-            aria-label={`Tambah asupan air minum, saat ini ${dailyWater} dari 8 gelas`}
-          >
-            <Plus size={14} aria-hidden="true" /> 1
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className={`home-daily-item home-daily-vitamin-btn ${tookVitamin ? 'home-daily-vitamin-btn--done' : ''
-            }`}
-          onClick={handleVitaminClick}
-          aria-pressed={tookVitamin}
-        >
-          <Pill
-            size={18}
-            color={tookVitamin ? 'var(--color-secondary-dark)' : 'var(--color-primary-dark)'}
-            aria-hidden="true"
-          />
-          <div className="home-daily-info">
-            <span className="home-daily-label">TTD / Vitamin</span>
-            <strong className="home-daily-val tabular-nums">{ttdStats.count}/90 Hari</strong>
-          </div>
-          <span
-            className={`home-daily-check ${tookVitamin ? 'home-daily-check--done' : ''}`}
-            aria-hidden="true"
-          >
-            {tookVitamin && <Check size={13} strokeWidth={2.75} />}
-          </span>
-        </button>
-
-        {pregnancyData.currentWeek >= 24 && (
-          <button
-            type="button"
-            className="home-daily-item home-daily-kick-btn"
-            onClick={() => navigate('/labor-tools')}
-          >
-            <Footprints size={17} color="var(--color-accent-dark)" aria-hidden="true" />
-            <span>Hitung Tendangan</span>
-            <ChevronRight size={14} aria-hidden="true" />
-          </button>
-        )}
-      </section>
-
-      {/* Papa Mode Daily Warm Missions */}
-      {role === 'papa' && (
-        <HomePapaMissions
-          trimesterNumber={currentTrimesterNumber}
-          completedIds={todayPapaIds}
-          onToggleMission={handleTogglePapaMission}
-          mamaName={profile.mamaName || profile.name || 'Mama'}
-        />
-      )}
-
-      {/* Gentle Postpartum Mode Banner (shown near term >= 35w or once baby is born) */}
-      {showPostpartumBanner && (
-        <button
-          type="button"
-          className="home-postpartum-banner card animate-fade-in-up"
-          onClick={() => navigate('/postpartum')}
-        >
-          <div className="home-postpartum-banner__icon" aria-hidden="true">
-            <Baby size={20} />
-          </div>
-          <div className="home-postpartum-banner__body">
-            <strong>
-              {postpartumData?.born
-                ? `Mode Pasca-Persalinan · ${postpartumData.babyName || 'Si Kecil'}`
-                : 'Alhamdulillah, Si Kecil Sudah Lahir?'}
-            </strong>
-            <span>
-              {postpartumData?.born
-                ? 'Lanjutkan pantauan Nifas 40 Hari, catatan menyusui ASI & checklist imunisasi.'
-                : 'Buka Mode Pasca-Persalinan untuk panduan nifas 40 hari, pelacak ASI & jadwal imunisasi.'}
-            </span>
-          </div>
-          <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
-        </button>
-      )}
-
-      {/* Today's Supplement & Vitamin Reminders */}
-      <HomeSupplementCard
-        trimesterNumber={currentTrimesterNumber}
-        loaded={supplements.loaded}
-        activeReminders={supplements.activeReminders}
-        takenIds={supplements.takenIds}
-        onToggle={supplements.toggleTaken}
-        onOpen={() => navigate('/supplements')}
-      />
-
-      {/* Daily Pregnancy Dua Spotlight */}
-      <HomeDuaCard
-        currentWeek={pregnancyData.currentWeek}
-        trimesterNumber={currentTrimesterNumber}
-        onOpenAll={(path) => navigate(path)}
-      />
-
-      {/* Interactive Womb & Baby Visualizer */}
-      {weekData && (
-        <FetalWombVisualizer
-          week={pregnancyData.currentWeek}
-          currentWeek={pregnancyData.currentWeek}
-          currentDay={pregnancyData.currentDay}
-          weekData={weekData}
-        />
-      )}
-
-      {/* Spiritual Daily Targets & Quick Pregnancy Journal */}
-      <section className="section animate-fade-in-up" style={{ animationDelay: '95ms' }}>
-        <div className="section-header">
-          <h2 className="section-title">
-            <Sparkles size={19} color="var(--color-secondary-dark)" aria-hidden="true" />
-            <span>Pendamping Islami &amp; Catatan</span>
-          </h2>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => navigate('/islamic-companion')}
-          >
-            <span>Buka Semua</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="home-spiritual-bento">
-          <HomeIslamicDailyCard
-            trimesterNumber={currentTrimesterNumber}
-            completedTaskIds={todayIslamicIds}
-            onToggleTask={handleToggleIslamicTask}
-            onOpenCompanion={(path) => navigate(path)}
-            role={role}
-          />
-          <HomeQuickJournal
-            pregnancyData={pregnancyData}
-            journals={journals}
-            totalAmalan={totalAmalan}
-            onSaveEntry={handleSaveJournalFromHome}
-            onOpenRecap={(path) => navigate(path)}
-            role={role}
-          />
-        </div>
-      </section>
-
-      {/* Priority Pair: USG & Audio Relaxation + Faskes Quick Link */}
-      <section className="section animate-fade-in-up" style={{ animationDelay: '120ms' }}>
-        <div className="home-priority-pair">
-          {nextUSG && (
+      {/* Slim Pregnancy Pulse Strip */}
+      <header className="home-pulse card animate-fade-in-up" aria-label="Ringkasan usia kehamilan">
+        <div className="home-pulse__row">
+          <div className="home-pulse__left">
             <button
               type="button"
-              className="home-priority-card home-priority-card--usg card"
-              onClick={() => navigate('/usg-tracker')}
+              className="home-child-pill"
+              onClick={() => navigate('/profile')}
+              aria-label={`Kelola data Anak ke-${profile?.childNumber || 1} di Profil`}
             >
-              <div className="home-priority-icon home-priority-icon--usg" aria-hidden="true">
-                <CalendarClock size={20} />
-              </div>
-              <div className="home-priority-body">
-                <span className="home-priority-eyebrow">
-                  USG {nextUSG.weekLabel}
-                </span>
-                <strong className="home-priority-title">{nextUSG.title}</strong>
-                <span className="home-priority-sub">{nextUSG.description}</span>
-              </div>
-              <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+              <span>
+                Anak ke-{profile?.childNumber || 1}
+                {profile?.babyNickname ? ` · ${profile.babyNickname}` : ''}
+                {pregnancies?.length > 1 ? ` (${pregnancies.length})` : ''}
+              </span>
+              <ChevronRight size={13} aria-hidden="true" />
             </button>
-          )}
-
-          <button
-            type="button"
-            className="home-priority-card home-priority-card--audio card"
-            onClick={openAudioModal}
-          >
-            <div className="home-priority-icon home-priority-icon--audio" aria-hidden="true">
-              <Headphones size={20} />
-            </div>
-            <div className="home-priority-body">
-              <span className="home-priority-eyebrow">Relaksasi TM {currentTrimesterNumber}</span>
-              <strong className="home-priority-title">Audio &amp; Hipnobirthing</strong>
-              <span className="home-priority-sub">{audioGuide.shortBanner}</span>
-            </div>
-            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className="home-hosp-banner card"
-          onClick={() => navigate('/hospitals')}
-        >
-          <div className="home-hosp-banner__icon">
-            <Building2 size={20} aria-hidden="true" />
-          </div>
-          <div className="home-hosp-banner__content">
-            <h2>Faskes &amp; IGD Persalinan</h2>
-            <p className="text-secondary text-xs">
-              Rekomendasi RSIA terdekat, estimasi jarak, dan akses cepat telepon IGD 24 jam
+            <h1 className="home-pulse__title">{hubGreeting}</h1>
+            <p className="home-pulse__meta tabular-nums">
+              {pregnancyData.trimester.label} · Mg {currentWeek}, Hr {pregnancyData.currentDay} · HPL{' '}
+              {formatDateID(pregnancyData.dueDate)}
             </p>
           </div>
-          <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
-        </button>
-      </section>
 
-      {/* Symptom Tracker & Birth Plan Pair + Balanced 6-Card Toolkit Grid */}
-      <section className="section animate-fade-in-up" style={{ animationDelay: '150ms' }}>
-        <div className="section-header">
-          <h2 className="section-title">Alat &amp; Persiapan Trimester {currentTrimesterNumber}</h2>
+          <div className="home-pulse__metric tabular-nums" aria-label={`Progres ${pregnancyData.exactProgress} persen`}>
+            <strong className="home-pulse__pct">{pregnancyData.exactProgress}%</strong>
+            <span className="home-pulse__days">{pregnancyData.daysRemaining} hr lagi</span>
+          </div>
         </div>
 
-        <div className="home-priority-pair">
-          <button
-            type="button"
-            className="home-priority-card home-priority-card--symptom card"
-            onClick={() => navigate('/symptom-tracker')}
-          >
-            <div className="home-priority-icon home-priority-icon--symptom" aria-hidden="true">
-              <HeartPulse size={20} />
-            </div>
-            <div className="home-priority-body">
-              <span className="home-priority-eyebrow">Check-in Harian</span>
-              <strong className="home-priority-title">Pelacak Gejala</strong>
-              <span className="home-priority-sub">Catat keluhan, kualitas tidur &amp; rekap untuk dokter</span>
-            </div>
-            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
-          </button>
+        <div
+          className="home-pulse__bar"
+          role="progressbar"
+          aria-valuenow={pregnancyData.exactProgress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Persentase perjalanan kehamilan"
+        >
+          <div
+            className="home-pulse__bar-fill"
+            style={{ width: `${Math.max(2, pregnancyData.exactProgress)}%` }}
+          />
+        </div>
+      </header>
 
-          <button
-            type="button"
-            className="home-priority-card home-priority-card--birthplan card"
-            onClick={() => navigate('/birth-plan')}
-          >
-            <div className="home-priority-icon home-priority-icon--birthplan" aria-hidden="true">
-              <FileHeart size={20} />
-            </div>
-            <div className="home-priority-body">
-              <span className="home-priority-eyebrow">Persiapan Persalinan</span>
-              <strong className="home-priority-title">Rencana Persalinan</strong>
-              <span className="home-priority-sub">Susun harapan ruang bersalin, IMD &amp; cetak PDF</span>
-            </div>
-            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+      {loadError && (
+        <div className="home-error-banner" role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
+          <span>{loadError}</span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={handleRetryLoad}>
+            Coba Lagi
           </button>
         </div>
+      )}
 
-        <div className="home-quick-actions">
-          {toolkitCards.map((card) => {
-            const Icon = card.icon;
+      {/* Upper Layer: 3-Role Cartoon Hub Selector (Mama | Papa | Si Kecil) */}
+      <section className="home-hub-selector" aria-label="Pilih ruang peran keluarga">
+        <div className="home-hub-tabs" role="tablist" aria-label="Menu utama Mama, Papa, dan Si Kecil">
+          {HUB_ROLES.map((item, idx) => {
+            const isSelected = activeHub === item.id;
             return (
               <button
-                key={card.path}
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[item.id] = el;
+                }}
+                id={`hub-tab-${item.id}`}
                 type="button"
-                className="home-qa-card card"
-                onClick={() => navigate(card.path)}
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls="home-hub-panel"
+                tabIndex={isSelected ? 0 : -1}
+                className={`home-hub-tab home-hub-tab--${item.id} ${
+                  isSelected ? 'home-hub-tab--active' : ''
+                }`}
+                onClick={() => setActiveHub(item.id)}
+                onKeyDown={(e) => handleHubKeyDown(e, idx)}
               >
-                <div className={`home-qa-icon-wrap ${card.colorClass}`}>
-                  <Icon size={20} aria-hidden="true" />
+                <div className="home-hub-tab__avatar-wrap">
+                  <img
+                    src={`${baseUrl}${item.avatar}`}
+                    alt={item.avatarAlt}
+                    width={56}
+                    height={56}
+                    fetchPriority={isSelected ? 'high' : 'auto'}
+                    className="home-hub-tab__avatar"
+                  />
                 </div>
-                <div className="home-qa-info">
-                  <span className="home-qa-title">{card.title}</span>
-                  <span className="home-qa-sub">{card.sub}</span>
-                </div>
+                <span className="home-hub-tab__name">{item.label}</span>
+                <span className="home-hub-tab__stat tabular-nums">{getRoleTabStat(item.id)}</span>
+                <span className="home-hub-tab__indicator" aria-hidden="true" />
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* This Week's Checklist */}
-      <section className="section animate-fade-in-up" style={{ animationDelay: '180ms' }}>
-        <div className="section-header">
-          <h2 className="section-title">
-            <ListChecks size={20} aria-hidden="true" />
-            <span>Checklist Minggu {pregnancyData.currentWeek}</span>
-          </h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/checklist')}>
-            <span>Semua</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        {incompleteThisWeek.length === 0 && weekChecklist.length > 0 ? (
-          <div className="home-empty-state card">
-            <p>Keren sekali Ma! Semua persiapan untuk minggu ke-{pregnancyData.currentWeek} sudah tuntas.</p>
+      {/* Active Role Compact Homepage Panel */}
+      <div
+        id="home-hub-panel"
+        role="tabpanel"
+        aria-labelledby={`hub-tab-${activeHub}`}
+        className={`home-hub-panel home-hub-panel--${activeHub}`}
+      >
+        {/* Block 1: Compact Illustrated Role Spotlight */}
+        <section
+          className={`home-spotlight home-spotlight--${activeHub} card`}
+          aria-label={`Ringkasan ${activeRoleMeta.label}`}
+        >
+          <div className="home-spotlight__media">
+            <img
+              src={`${baseUrl}${activeRoleMeta.heroImg}`}
+              alt={activeRoleMeta.heroAlt}
+              width={92}
+              height={92}
+              fetchPriority="high"
+              className="home-spotlight__img"
+            />
           </div>
-        ) : incompleteThisWeek.length === 0 ? (
-          <div className="home-empty-state card">
-            <p>Minggu ini santai dulu ya Ma. Mama tetap bisa mengintip daftar lengkapnya di menu Checklist kapan saja.</p>
-          </div>
-        ) : (
-          <div className="home-checklist stagger-children">
-            {incompleteThisWeek.slice(0, 4).map((item) => (
-              <ChecklistItem
-                key={item.id}
-                item={item}
-                isCompleted={completedItems.includes(item.id)}
-                onToggle={handleToggle}
-              />
-            ))}
-            {incompleteThisWeek.length > 4 && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-full"
-                onClick={() => navigate('/checklist')}
-              >
-                +{incompleteThisWeek.length - 4} tugas lainnya
-              </button>
-            )}
-          </div>
-        )}
-      </section>
 
-      {/* Tips & Natural Remedies */}
-      {weekData && (
-        <section className="section animate-fade-in-up" style={{ animationDelay: '210ms' }}>
-          <div className="section-header">
-            <h2 className="section-title">
-              <Lightbulb size={20} color="var(--color-accent-dark)" aria-hidden="true" />
-              <span>Tips &amp; Solusi Alami Minggu {pregnancyData.currentWeek}</span>
-            </h2>
-          </div>
-          <div className="card home-tips-card">
-            {healthGuide && (
-              <div className="home-health-focus">
-                <span className="eyebrow">Maksimalkan Kesehatan</span>
-                <p className="home-health-title">{healthGuide.focusTitle}</p>
-                <p className="text-xs text-secondary">{healthGuide.dailyBoosters[0]}</p>
-              </div>
-            )}
+          <div className="home-spotlight__body">
+            {activeHub === 'mama' && (
+              <>
+                <span className="home-spotlight__eyebrow">Fokus Mama · Minggu {currentWeek}</span>
+                <h2 className="home-spotlight__title">
+                  {healthGuide?.focusTitle || 'Jaga hidrasi dan istirahat cukup'}
+                </h2>
+                <div className="home-spotlight__controls">
+                  <button
+                    type="button"
+                    className="home-quick-pill home-quick-pill--water"
+                    onClick={handleWaterClick}
+                    disabled={dailyWater >= 12}
+                    aria-label={`Tambah asupan air minum, saat ini ${dailyWater} dari 8 gelas`}
+                  >
+                    <Droplets size={15} aria-hidden="true" />
+                    <span className="tabular-nums">Air {dailyWater}/8</span>
+                    <span className="home-quick-pill__plus" aria-hidden="true">
+                      <Plus size={12} />1
+                    </span>
+                  </button>
 
-            <p>{role === 'mama' ? weekData.mamaTips : weekData.papaTips || weekData.mamaTips}</p>
-
-            {healthGuide?.complaints?.length > 0 && (
-              <div className="home-tips-symptoms">
-                <span className="eyebrow">Kemungkinan Keluhan &amp; Urutan Penanganan</span>
-                <div className="home-complaint-chips" role="group" aria-label="Pilih keluhan minggu ini">
-                  {healthGuide.complaints.map((c, idx) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={selectedComplaintIdx === idx}
-                      className={`home-complaint-chip ${selectedComplaintIdx === idx ? 'home-complaint-chip--active' : ''
-                        }`}
-                      onClick={() =>
-                        setComplaintSelection({ week: pregnancyData.currentWeek, idx })
-                      }
-                    >
-                      {c.label}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    className={`home-quick-pill home-quick-pill--ttd ${
+                      tookVitamin ? 'home-quick-pill--done' : ''
+                    }`}
+                    onClick={handleVitaminClick}
+                    aria-pressed={tookVitamin}
+                  >
+                    {tookVitamin ? (
+                      <Check size={15} strokeWidth={2.75} aria-hidden="true" />
+                    ) : (
+                      <Pill size={15} aria-hidden="true" />
+                    )}
+                    <span className="tabular-nums">TTD {ttdStats.count}/90</span>
+                  </button>
                 </div>
-                {(() => {
-                  const activeComplaint =
-                    healthGuide.complaints[selectedComplaintIdx] || healthGuide.complaints[0];
-                  return (
-                    <div className="home-remedy-tiers">
-                      <div>
-                        <strong>1. Aktivitas &amp; Kebiasaan:</strong> {activeComplaint.activityFirst[0]}
-                      </div>
-                      <div>
-                        <strong>2. Herbal &amp; Alami:</strong> {activeComplaint.herbalNatural[0]}
-                      </div>
-                      <div>
-                        <strong>3. Suplemen / Obat Aman:</strong> {activeComplaint.supplementOrMed}
-                      </div>
-                    </div>
-                  );
-                })()}
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm home-tips-more-btn"
-                  onClick={() => navigate('/timeline')}
-                >
-                  <span>Lihat Panduan Kesehatan Lengkap</span>
-                  <ChevronRight size={15} aria-hidden="true" />
-                </button>
-              </div>
+              </>
+            )}
+
+            {activeHub === 'papa' && (
+              <>
+                <span className="home-spotlight__eyebrow">
+                  Siaga Papa · Trimester {currentTrimesterNumber}
+                </span>
+                <h2 className="home-spotlight__title">
+                  {papaDoneCount === papaTotalCount
+                    ? 'Semua misi hangat hari ini tuntas'
+                    : `${papaDoneCount} dari ${papaTotalCount} misi hari ini selesai`}
+                </h2>
+                <div className="home-spotlight__controls">
+                  <button
+                    type="button"
+                    className="home-quick-pill home-quick-pill--papa"
+                    onClick={() => navigate('/hospitals')}
+                  >
+                    <Building2 size={15} aria-hidden="true" />
+                    <span>Faskes &amp; IGD 24 Jam</span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            )}
+
+            {activeHub === 'baby' && (
+              <>
+                <span className="home-spotlight__eyebrow">
+                  Tumbuh Kembang · Minggu {currentWeek}
+                </span>
+                <h2 className="home-spotlight__title">
+                  {weekData ? `Seukuran ${weekData.babySize}` : 'Pantau Si Kecil'}
+                </h2>
+                {weekData?.babyDevelopment && (
+                  <p className="home-spotlight__desc">{weekData.babyDevelopment}</p>
+                )}
+                {nextUSG && (
+                  <div className="home-spotlight__controls">
+                    <button
+                      type="button"
+                      className="home-quick-pill home-quick-pill--usg"
+                      onClick={() => navigate('/usg-tracker')}
+                    >
+                      <CalendarClock size={15} aria-hidden="true" />
+                      <span>USG {nextUSG.weekLabel}: {nextUSG.title}</span>
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>
-      )}
+
+        {/* Gentle Postpartum Shortcut Strip (only near term >= 35w or born) */}
+        {showPostpartumBadge && activeHub !== 'papa' && (
+          <button
+            type="button"
+            className="home-postpartum-strip card"
+            onClick={() => navigate('/postpartum')}
+          >
+            <span className="home-postpartum-strip__icon" aria-hidden="true">
+              <Baby size={18} />
+            </span>
+            <span className="home-postpartum-strip__text">
+              <strong>
+                {postpartumData?.born
+                  ? `Mode Pasca-Persalinan · ${postpartumData.babyName || babyLabel}`
+                  : 'Si Kecil Sudah Lahir? Buka Mode Nifas & ASI'}
+              </strong>
+            </span>
+            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Block 2: Compact Icon-Shortcut Feature Launcher */}
+        <section className="home-launcher" aria-labelledby="home-launcher-heading">
+          <div className="home-launcher__head">
+            <h2 id="home-launcher-heading" className="home-launcher__title">
+              Menu Fitur {activeRoleMeta.label}
+            </h2>
+            <span className="home-launcher__hint">{activeRoleMeta.shortTag}</span>
+          </div>
+
+          <div className="home-shortcut-grid">
+            {activeShortcuts.map((item) => {
+              const Icon = item.icon;
+              const badge = getShortcutBadge(item.badgeKey);
+              return (
+                <button
+                  key={`${activeHub}-${item.id}`}
+                  type="button"
+                  className="home-shortcut-tile card"
+                  onClick={() => handleShortcutClick(item)}
+                >
+                  {badge && (
+                    <span className="home-shortcut-tile__badge tabular-nums">{badge}</span>
+                  )}
+                  <span
+                    className={`home-shortcut-tile__icon home-shortcut-tile__icon--${item.tone}`}
+                    aria-hidden="true"
+                  >
+                    <Icon size={21} strokeWidth={2} />
+                  </span>
+                  <span className="home-shortcut-tile__label">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Block 3: Single Brief Contextual Module Per Role */}
+        {activeHub === 'mama' && (
+          <section className="home-brief-section" aria-label="Ayat pilihan, checklist, dan tips Mama">
+            <HomeDuaCard
+              currentWeek={currentWeek}
+              trimesterNumber={currentTrimesterNumber}
+              role="mama"
+              onOpenAll={(path) => navigate(path)}
+            />
+
+            <div className="home-launcher__head">
+              <h2 className="home-launcher__title">
+                <ListChecks size={17} aria-hidden="true" />
+                <span>Checklist Minggu {currentWeek}</span>
+              </h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => navigate('/checklist')}
+              >
+                <span>Semua</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            {incompleteThisWeek.length === 0 ? (
+              <div className="home-compact-done card">
+                <Check size={16} aria-hidden="true" />
+                <span>
+                  {weekChecklist.length > 0
+                    ? `Semua checklist minggu ${currentWeek} sudah selesai.`
+                    : `Minggu ${currentWeek} tidak ada tugas khusus. Santai sejenak ya Ma.`}
+                </span>
+              </div>
+            ) : (
+              <div className="home-checklist">
+                {incompleteThisWeek.slice(0, 2).map((item) => (
+                  <ChecklistItem
+                    key={item.id}
+                    item={item}
+                    isCompleted={completedItems.includes(item.id)}
+                    onToggle={handleToggleChecklist}
+                  />
+                ))}
+                {incompleteThisWeek.length > 2 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-full btn-sm"
+                    onClick={() => navigate('/checklist')}
+                  >
+                    Lihat +{incompleteThisWeek.length - 2} tugas lainnya
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Collapsible Tips & Natural Remedies (closed by default to keep Home uncramped) */}
+            {weekData && (
+              <div className="home-tips-drawer card">
+                <button
+                  type="button"
+                  className="home-tips-drawer__trigger"
+                  onClick={() => setShowTips((prev) => !prev)}
+                  aria-expanded={showTips}
+                  aria-controls="home-tips-panel"
+                >
+                  <span className="home-tips-drawer__left">
+                    <Lightbulb size={17} color="var(--color-accent-dark)" aria-hidden="true" />
+                    <span>Tips &amp; Solusi Keluhan Minggu {currentWeek}</span>
+                  </span>
+                  <ChevronDown
+                    size={17}
+                    className={`home-tips-drawer__chevron ${showTips ? 'home-tips-drawer__chevron--open' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {showTips && (
+                  <div id="home-tips-panel" className="home-tips-drawer__body">
+                    <p className="home-tips-drawer__lead">{weekData.mamaTips}</p>
+                    {healthGuide?.complaints?.length > 0 && activeComplaint && (
+                      <div className="home-tips-symptoms">
+                        <div className="home-complaint-chips" role="group" aria-label="Pilih keluhan minggu ini">
+                          {healthGuide.complaints.map((c, idx) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              aria-pressed={selectedComplaintIdx === idx}
+                              className={`home-complaint-chip ${
+                                selectedComplaintIdx === idx ? 'home-complaint-chip--active' : ''
+                              }`}
+                              onClick={() => setComplaintSelection({ week: currentWeek, idx })}
+                            >
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                        {activeComplaint.visualGuide && (
+                          <div className="home-tip-visual">
+                            <img
+                              src={`${baseUrl}${activeComplaint.visualGuide.image}`}
+                              alt={activeComplaint.visualGuide.alt}
+                              width={320}
+                              height={240}
+                              className="home-tip-visual__img"
+                            />
+                            <div className="home-tip-visual__caption">
+                              <strong>{activeComplaint.visualGuide.title}</strong>
+                              <span>{activeComplaint.visualGuide.cue}</span>
+                            </div>
+                          </div>
+                        )}
+                        <div className="home-remedy-tiers">
+                          <div>
+                            <strong>1. Kebiasaan:</strong> {activeComplaint.activityFirst[0]}
+                          </div>
+                          <div>
+                            <strong>2. Alami:</strong> {activeComplaint.herbalNatural[0]}
+                          </div>
+                          <div>
+                            <strong>3. Medis Aman:</strong> {activeComplaint.supplementOrMed}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeHub === 'papa' && (
+          <section className="home-brief-section" aria-label="Ayat pilihan dan misi dukungan Papa">
+            <HomeDuaCard
+              currentWeek={currentWeek}
+              trimesterNumber={currentTrimesterNumber}
+              role="papa"
+              onOpenAll={(path) => navigate(path)}
+            />
+
+            <HomePapaMissions
+              trimesterNumber={currentTrimesterNumber}
+              completedIds={todayPapaIds}
+              onToggleMission={handleTogglePapaMission}
+              mamaName={mamaName}
+            />
+          </section>
+        )}
+
+        {activeHub === 'baby' && weekData && (
+          <section className="home-brief-section" aria-label="Visualisasi perkembangan Si Kecil">
+            <FetalWombVisualizer
+              week={currentWeek}
+              currentWeek={currentWeek}
+              currentDay={pregnancyData.currentDay}
+              weekData={weekData}
+            />
+          </section>
+        )}
+      </div>
     </div>
   );
 }

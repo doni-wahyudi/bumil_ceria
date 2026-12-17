@@ -3,6 +3,7 @@ import './RoleToggle.css';
 
 function RoleToggle() {
   const { role, setRole } = useApp();
+  const baseUrl = import.meta.env.BASE_URL;
 
   return (
     <div className="role-toggle" id="role-toggle" role="group" aria-label="Pilih mode tampilan orang tua">
@@ -12,7 +13,13 @@ function RoleToggle() {
         onClick={() => setRole('mama')}
         aria-pressed={role === 'mama'}
       >
-        <span className="role-toggle__emoji" aria-hidden="true">👩</span>
+        <img
+          src={`${baseUrl}illustrations/role-mama.jpg`}
+          alt=""
+          width={22}
+          height={22}
+          className="role-toggle__avatar"
+        />
         <span>Mama</span>
       </button>
       <button
@@ -21,7 +28,13 @@ function RoleToggle() {
         onClick={() => setRole('papa')}
         aria-pressed={role === 'papa'}
       >
-        <span className="role-toggle__emoji" aria-hidden="true">👨</span>
+        <img
+          src={`${baseUrl}illustrations/role-papa.jpg`}
+          alt=""
+          width={22}
+          height={22}
+          className="role-toggle__avatar"
+        />
         <span>Papa</span>
       </button>
     </div>

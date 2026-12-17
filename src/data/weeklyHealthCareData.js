@@ -11,6 +11,12 @@ const COMPLAINT_BANK = {
   headache: {
     id: 'headache',
     label: 'Sakit Kepala / Pusing',
+    visualGuide: {
+      image: 'illustrations/tip-deep-breath.jpg',
+      title: 'Duduk Rileks & Napas 4-7-8',
+      alt: 'Ilustrasi Mama duduk bersila santai memejamkan mata untuk latihan pernapasan tenang',
+      cue: 'Duduk nyaman dengan bahu rileks, tarik napas pelan 4 detik lalu hembuskan perlahan sambil menjauhkan layar HP.',
+    },
     activityFirst: [
       'Yuk beri tubuh waktu tidur lebih awal (7-9 jam per malam) dan rebahan sejenak di ruangan yang teduh dan tenang.',
       'Mandi pagi dengan air hangat atau tempelkan kompres hangat lembut di pangkal leher belakang dan dahi.',
@@ -28,6 +34,12 @@ const COMPLAINT_BANK = {
   nausea: {
     id: 'nausea',
     label: 'Mual & Muntah (Morning Sickness)',
+    visualGuide: {
+      image: 'illustrations/hero-mama.jpg',
+      title: 'Teguk Hangat & Porsi Kecil',
+      alt: 'Ilustrasi Mama minum air perlahan sambil mengelus perut',
+      cue: 'Minum air atau jahe hangat sedikit demi sedikit, makan camilan kering porsi kecil setiap 2-3 jam, dan hindari langsung berbaring.',
+    },
     activityFirst: [
       'Usahakan perut tidak kosong terlalu lama ya Ma: makan porsi kecil setiap 2-3 jam dan siapkan biskuit tawar di dekat kasur sebelum bangun.',
       'Mandi pagi hangat dan hirup udara pagi yang segar selama 10 menit untuk membantu tubuh terasa lebih ringan.',
@@ -45,6 +57,12 @@ const COMPLAINT_BANK = {
   fatigue: {
     id: 'fatigue',
     label: 'Mudah Lelah & Mengantuk',
+    visualGuide: {
+      image: 'illustrations/tip-deep-breath.jpg',
+      title: 'Jeda Istirahat & Napas Tenang',
+      alt: 'Ilustrasi Mama duduk santai menenangkan napas di atas bantal',
+      cue: 'Ambil jeda istirahat 15-20 menit, tarik napas dalam untuk mengisi ulang energi, dan lanjutkan hidrasi cukup.',
+    },
     activityFirst: [
       'Tubuh Mama sedang bekerja luar biasa merawat si Kecil, jadi wajar sekali bila cepat mengantuk. Tidur lebih awal sebelum 22.00 dan ambil tidur siang singkat 20-30 menit tanpa rasa bersalah ya Ma.',
       'Mandi pagi dan berjemur lembut pukul 07.00-09.00 selama 10-15 menit untuk membantu menyegarkan tubuh dan mengaktifkan Vitamin D alami.',
@@ -62,6 +80,12 @@ const COMPLAINT_BANK = {
   heartburn: {
     id: 'heartburn',
     label: 'Maag, Kembung & Asam Lambung',
+    visualGuide: {
+      image: 'illustrations/tip-side-sleep.jpg',
+      title: 'Posisi Miring Kiri & Bantal Penyangga',
+      alt: 'Ilustrasi Mama berbaring miring ke kiri memeluk guling dengan bantal di antara lutut',
+      cue: 'Berbaring miring ke kiri dengan kepala sedikit lebih tinggi agar asam lambung tidak mudah naik ke kerongkongan.',
+    },
     activityFirst: [
       'Nikmati makanan perlahan dalam porsi kecil (5-6 kali sehari) dan hindari makan berat terlalu dekat dengan jam tidur malam.',
       'Ganjal kepala dan dada sedikit lebih tinggi dengan bantal tambahan saat berbaring, atau pilih posisi miring ke kiri yang lebih lega.',
@@ -79,6 +103,12 @@ const COMPLAINT_BANK = {
   constipation: {
     id: 'constipation',
     label: 'Sembelit & Perut Terasa Penuh',
+    visualGuide: {
+      image: 'illustrations/hero-mama.jpg',
+      title: 'Hidrasi Cukup & Gerak Ringan',
+      alt: 'Ilustrasi Mama memegang segelas air putih dengan senyum tenang',
+      cue: 'Awali pagi dengan 1-2 gelas air hangat, lanjutkan jalan santai 15 menit, dan penuhi 8-10 gelas air sepanjang hari.',
+    },
     activityFirst: [
       'Mulai pagi dengan 1-2 gelas air hangat lalu jalan santai 15-20 menit agar gerak pencernaan lebih lancar.',
       'Penuhi 8-10 gelas air putih secara bertahap sepanjang hari agar tubuh tetap segar terhidrasi.',
@@ -96,6 +126,12 @@ const COMPLAINT_BANK = {
   fluCough: {
     id: 'fluCough',
     label: 'Flu, Hidung Tersumbat & Batuk Ringan',
+    visualGuide: {
+      image: 'illustrations/tip-deep-breath.jpg',
+      title: 'Duduk Tegak & Napas Lega',
+      alt: 'Ilustrasi Mama duduk tegak santai berlatih pernapasan dalam',
+      cue: 'Duduk rileks dan hirup uap air hangat pelan-pelan untuk membantu melegakan jalan napas sebelum tidur.',
+    },
     activityFirst: [
       'Izinkan tubuh beristirahat penuh agar daya tahan cepat pulih, dan hirup uap air hangat (steam) 10 menit sebelum tidur untuk melegakan hidung.',
       'Mandi pagi dengan air hangat membantu mengencerkan lendir dan membuat pernapasan terasa lebih plong.',
@@ -113,6 +149,12 @@ const COMPLAINT_BANK = {
   backPain: {
     id: 'backPain',
     label: 'Pegal Punggung, Pinggang & Panggul',
+    visualGuide: {
+      image: 'illustrations/tip-cat-cow.jpg',
+      title: 'Pose Cat-Cow (Peregangan Punggung)',
+      alt: 'Ilustrasi Mama melakukan pose peregangan Cat-Cow di atas matras dengan tangan sejajar bahu dan lutut sejajar pinggul',
+      cue: 'Posisi merangkak di matras (tangan sejajar bahu, lutut sejajar pinggul). Tarik napas lembut, lalu hembuskan sambil melengkungkan punggung perlahan 5-8 kali.',
+    },
     activityFirst: [
       'Lakukan peregangan lembut (pose cat-cow atau pelvic tilt) selama 10 menit di pagi dan sore hari untuk melemaskan otot pinggang.',
       'Kompres hangat area pinggang 15 menit setelah mandi pagi air hangat, dan hindari berdiri atau duduk membungkuk terlalu lama.',
@@ -130,6 +172,12 @@ const COMPLAINT_BANK = {
   legCramp: {
     id: 'legCramp',
     label: 'Kram Betis & Kaki Pegal Malam Hari',
+    visualGuide: {
+      image: 'illustrations/tip-side-sleep.jpg',
+      title: 'Bantal di Antara Lutut Saat Tidur',
+      alt: 'Ilustrasi Mama tidur miring kiri dengan bantal tipis di antara kedua lutut',
+      cue: 'Selipkan bantal lembut di antara kedua lutut saat tidur miring kiri agar aliran darah ke betis tetap lancar dan bebas kram.',
+    },
     activityFirst: [
       'Regangkan betis dan putar pergelangan kaki pelan-pelan selama 3 menit sebelum tidur, serta hindari berdiri bertumpu di satu sisi terlalu lama.',
       'Rendam kaki hingga betis dengan air hangat di malam hari agar peredaran darah lancar dan otot terasa lebih santai.',
@@ -147,6 +195,12 @@ const COMPLAINT_BANK = {
   insomnia: {
     id: 'insomnia',
     label: 'Susah Tidur & Gelisah Malam Hari',
+    visualGuide: {
+      image: 'illustrations/tip-side-sleep.jpg',
+      title: 'Tidur Miring Kiri + Peluk Guling',
+      alt: 'Ilustrasi Mama tidur miring kiri nyaman dengan bantal lutut dan guling',
+      cue: 'Tidur miring ke kiri sambil memeluk guling dan menaruh bantal di antara lutut membantu tubuh rileks dan napas lebih lega.',
+    },
     activityFirst: [
       'Bangun ritual malam yang tenang: jauhkan layar gawai 45 menit sebelum tidur dan redupkan lampu kamar agar kantuk datang lebih alami.',
       'Berjemur pagi 10-15 menit setelah mandi pagi membantu ritme tidur alami tubuh bekerja lebih baik di malam hari.',
@@ -164,6 +218,12 @@ const COMPLAINT_BANK = {
   swelling: {
     id: 'swelling',
     label: 'Kaki Bengkak Ringan (Edema Fisiologis)',
+    visualGuide: {
+      image: 'illustrations/tip-side-sleep.jpg',
+      title: 'Miring Kiri & Sangga Kaki Nyaman',
+      alt: 'Ilustrasi Mama berbaring miring kiri dengan bantal penopang lutut',
+      cue: 'Tidur miring kiri mengurangi tekanan pada pembuluh balik kaki; di sore hari, sangga kaki di atas bantal selama 15-20 menit.',
+    },
     activityFirst: [
       'Sangga kaki di atas bantal sekitar 20 menit di sore hari sambil bersantai, dan hindari menyilangkan kaki saat duduk.',
       'Jalan pagi santai dan gerakkan ujung kaki naik-turun perlahan agar aliran cairan kembali naik dengan lancar.',
