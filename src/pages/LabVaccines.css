@@ -1,0 +1,283 @@
+/* LabVaccines - Buku KIA mandatory screenings & maternal vaccines tracker */
+
+.lv-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
+
+.lv-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.lv-back-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lv-header__text {
+  min-width: 0;
+  flex: 1;
+}
+
+.lv-header__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-mama-light);
+  color: var(--color-mama-dark);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.lv-header__text h1 {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+
+.lv-header__sub {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.lv-summary {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lv-summary__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-sm);
+}
+
+.lv-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-secondary);
+  overflow: hidden;
+}
+
+.lv-bar__fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary);
+  transition: width var(--duration-normal) var(--ease-smooth);
+}
+
+.lv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lv-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.lv-chip--active {
+  background: var(--color-secondary-light);
+  border-color: var(--color-secondary);
+  color: var(--color-secondary-dark);
+}
+
+.lv-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lv-card {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lv-card--done {
+  border-left: 4px solid var(--color-success);
+}
+
+.lv-card--warn {
+  border-left: 4px solid var(--color-accent);
+}
+
+.lv-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lv-check {
+  width: 30px;
+  height: 30px;
+  margin-top: 4px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--color-border-hover);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-inverse);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.lv-check::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+
+.lv-check--done {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.lv-card__info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lv-card__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-secondary-dark);
+}
+
+.lv-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.lv-card__normal {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.lv-result-pill {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-light);
+  color: var(--color-success);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lv-result-pill--warn {
+  background: var(--color-accent-light);
+  color: var(--color-accent-dark);
+}
+
+.lv-expand-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lv-detail {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lv-detail__text {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.lv-detail__mitigation {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-light);
+  color: var(--color-accent-dark);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.lv-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lv-field--full {
+  grid-column: 1 / -1;
+}
+
+.lv-field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.lv-field input,
+.lv-field select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  width: 100%;
+}

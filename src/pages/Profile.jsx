@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { applyTheme, getStoredTheme, THEME_CHANGE_EVENT, THEME_OPTIONS } from '../utils/theme';
 import { usePwaInstall } from '../utils/pwaInstall';
@@ -100,6 +100,7 @@ function formatSyncDateTime(isoStr) {
 
 function Profile() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     profile,
     refreshProfile,
@@ -113,8 +114,17 @@ function Profile() {
     handleLogout,
     session,
   } = useApp();
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({});
+  const openNamesFromQuery = searchParams.get('edit') === 'names';
+  const [editing, setEditing] = useState(() => (openNamesFromQuery ? 'names' : null));
+  const [form, setForm] = useState(() =>
+    openNamesFromQuery && profile
+      ? {
+          mamaName: profile.mamaName || '',
+          papaName: profile.papaName || '',
+          babyNickname: profile.babyNickname || '',
+        }
+      : {}
+  );
   const [showReset, setShowReset] = useState(false);
   const [saved, setSaved] = useState(false);
   const [cloudStatus, setCloudStatus] = useState(null);
@@ -153,6 +163,17 @@ function Profile() {
     window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
     return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
   }, []);
+
+  useEffect(() => {
+    if (!openNamesFromQuery) return;
+    const el = document.getElementById('profile-names-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('edit');
+    setSearchParams(next, { replace: true });
+  }, [openNamesFromQuery, searchParams, setSearchParams]);
 
   const isGuestSession = !!session?.isGuest;
   const canCloudSync = isSupabaseConfigured && !isGuestSession;
@@ -210,7 +231,11 @@ function Profile() {
     setEditing(section);
     setSaved(false);
     if (section === 'names') {
-      setForm({ mamaName: profile.mamaName, papaName: profile.papaName });
+      setForm({
+        mamaName: profile.mamaName || '',
+        papaName: profile.papaName || '',
+        babyNickname: profile.babyNickname || '',
+      });
     } else if (section === 'hpht') {
       setForm({
         hpht: profile.hpht,
@@ -297,6 +322,12 @@ function Profile() {
           ...(profile.clinicalContext || {}),
           dateSource: form.hphtSource || 'hpht',
         },
+      });
+    } else if (editing === 'names') {
+      await updateProfile({
+        mamaName: (form.mamaName || '').trim() || profile.mamaName || 'Mama',
+        papaName: (form.papaName || '').trim() || profile.papaName || 'Papa',
+        babyNickname: (form.babyNickname || '').trim(),
       });
     } else {
       await updateProfile(form);
@@ -621,11 +652,12 @@ function Profile() {
                         />
                       </div>
                       <div className="input-group">
-                        <label htmlFor={`preg-nick-${p.id}`}>Nama Panggilan</label>
+                        <label htmlFor={`preg-nick-${p.id}`}>Nama Panggilan Anak (opsional)</label>
                         <input
                           id={`preg-nick-${p.id}`}
                           type="text"
                           className="input-field"
+                          placeholder="cth: Adek / Rayyan"
                           value={pregEditForm.babyNickname}
                           onChange={(e) => setPregEditForm((f) => ({ ...f, babyNickname: e.target.value }))}
                         />
@@ -780,7 +812,7 @@ function Profile() {
       {/* Edit Sections */}
       <div className="profile-sections stagger-children" style={{ animationDelay: '100ms' }}>
         {/* Names */}
-        <div className="profile-section card">
+        <div id="profile-names-section" className="profile-section card">
           <button
             type="button"
             className="profile-section__header"
@@ -790,8 +822,11 @@ function Profile() {
             <div className="profile-section__title">
               <User size={18} color="var(--color-text-secondary)" aria-hidden="true" />
               <div>
-                <span className="eyebrow">Nama Orang Tua</span>
-                <p>{profile.mamaName} &amp; {profile.papaName}</p>
+                <span className="eyebrow">Nama Orang Tua &amp; Anak</span>
+                <p>
+                  {profile.mamaName} &amp; {profile.papaName}
+                  {profile.babyNickname ? ` · ${profile.babyNickname}` : ''}
+                </p>
               </div>
             </div>
             <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
@@ -816,6 +851,17 @@ function Profile() {
                   className="input-field"
                   value={form.papaName || ''}
                   onChange={(e) => setForm((f) => ({ ...f, papaName: e.target.value }))}
+                />
+              </div>
+              <div className="input-group">
+                <label htmlFor="profile-baby-nickname">Nama Panggilan Anak (opsional)</label>
+                <input
+                  id="profile-baby-nickname"
+                  type="text"
+                  className="input-field"
+                  placeholder="Contoh: Adek, Rayyan, atau Aisyah (boleh dikosongkan)"
+                  value={form.babyNickname ?? ''}
+                  onChange={(e) => setForm((f) => ({ ...f, babyNickname: e.target.value }))}
                 />
               </div>
               <button type="button" className="btn btn-primary btn-full" onClick={handleSave}>

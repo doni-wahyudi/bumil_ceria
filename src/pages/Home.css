@@ -549,6 +549,66 @@
   color: var(--color-text-secondary);
 }
 
+.home-launcher__toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  position: relative;
+}
+
+.home-launcher__toggle-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.home-shortcut-tile--more {
+  border-style: dashed;
+  background: var(--color-bg-secondary);
+}
+
+.home-shortcut-tile--more-open {
+  border-style: solid;
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+}
+
+.home-shortcut-tile__icon--more {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.home-more-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: 4px;
+}
+
+.home-more-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-more-group__label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-text-secondary);
+  padding-left: 2px;
+}
+
 .home-shortcut-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -838,7 +898,7 @@
   }
 
   .home-shortcut-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-3);
   }
 

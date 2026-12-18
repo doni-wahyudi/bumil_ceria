@@ -14,6 +14,8 @@ import {
   Baby,
   AlertCircle,
   Package,
+  LayoutGrid,
+  ChevronUp,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -59,6 +61,7 @@ function Home() {
   const [papaMissions, setPapaMissions] = useState({});
   const [postpartumData, setPostpartumData] = useState(null);
   const [showTips, setShowTips] = useState(false);
+  const [expandedHub, setExpandedHub] = useState(null);
   const [complaintSelection, setComplaintSelection] = useState({
     week: pregnancyData?.currentWeek,
     idx: 0,
@@ -220,6 +223,16 @@ function Home() {
 
   const activeRoleMeta = HUB_ROLES.find((r) => r.id === activeHub) || HUB_ROLES[0];
   const activeShortcuts = ROLE_SHORTCUTS[activeHub] || ROLE_SHORTCUTS.mama;
+  const coreShortcuts = activeShortcuts.filter((s) => s.tier === 'core');
+  const moreShortcuts = activeShortcuts.filter((s) => s.tier !== 'core');
+  const isLauncherExpanded = expandedHub === activeHub;
+  const moreGroups = moreShortcuts.reduce((acc, item) => {
+    const label = item.group || 'Fitur Lainnya';
+    const existing = acc.find((g) => g.label === label);
+    if (existing) existing.items.push(item);
+    else acc.push({ label, items: [item] });
+    return acc;
+  }, []);
 
   const hubGreeting =
     activeHub === 'mama'
@@ -448,16 +461,16 @@ function Home() {
             {activeHub === 'baby' && (
               <>
                 <span className="home-spotlight__eyebrow">
-                  Tumbuh Kembang · Minggu {currentWeek}
+                  Tumbuh Kembang {babyLabel} · Minggu {currentWeek}
                 </span>
                 <h2 className="home-spotlight__title">
-                  {weekData ? `Seukuran ${weekData.babySize}` : 'Pantau Si Kecil'}
+                  {weekData ? `Seukuran ${weekData.babySize}` : `Pantau ${babyLabel}`}
                 </h2>
                 {weekData?.babyDevelopment && (
                   <p className="home-spotlight__desc">{weekData.babyDevelopment}</p>
                 )}
-                {nextUSG && (
-                  <div className="home-spotlight__controls">
+                <div className="home-spotlight__controls">
+                  {nextUSG && (
                     <button
                       type="button"
                       className="home-quick-pill home-quick-pill--usg"
@@ -467,8 +480,26 @@ function Home() {
                       <span>USG {nextUSG.weekLabel}: {nextUSG.title}</span>
                       <ChevronRight size={14} aria-hidden="true" />
                     </button>
-                  </div>
-                )}
+                  )}
+                  <button
+                    type="button"
+                    className="home-quick-pill home-quick-pill--usg"
+                    onClick={() => navigate('/profile?edit=names')}
+                    aria-label={
+                      profile?.babyNickname
+                        ? `Ubah nama panggilan anak ${profile.babyNickname}`
+                        : 'Tambahkan nama panggilan anak (opsional)'
+                    }
+                  >
+                    <Baby size={15} aria-hidden="true" />
+                    <span>
+                      {profile?.babyNickname
+                        ? `Panggilan: ${profile.babyNickname}`
+                        : 'Beri panggilan anak'}
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -521,17 +552,34 @@ function Home() {
           </button>
         )}
 
-        {/* Block 2: Compact Icon-Shortcut Feature Launcher */}
+        {/* Block 2: Compact Icon-Shortcut Feature Launcher (5 Prioritas + Selengkapnya) */}
         <section className="home-launcher" aria-labelledby="home-launcher-heading">
           <div className="home-launcher__head">
             <h2 id="home-launcher-heading" className="home-launcher__title">
-              Menu Fitur {activeRoleMeta.label}
+              Menu Utama {activeRoleMeta.label}
             </h2>
-            <span className="home-launcher__hint">{activeRoleMeta.shortTag}</span>
+            {moreShortcuts.length > 0 ? (
+              <button
+                type="button"
+                className="home-launcher__toggle-btn"
+                onClick={() => setExpandedHub(isLauncherExpanded ? null : activeHub)}
+                aria-expanded={isLauncherExpanded}
+                aria-controls="home-more-shortcuts"
+              >
+                <span>{isLauncherExpanded ? 'Ringkas' : `Semua (${activeShortcuts.length})`}</span>
+                {isLauncherExpanded ? (
+                  <ChevronUp size={15} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={15} aria-hidden="true" />
+                )}
+              </button>
+            ) : (
+              <span className="home-launcher__hint">{activeRoleMeta.shortTag}</span>
+            )}
           </div>
 
           <div className="home-shortcut-grid">
-            {activeShortcuts.map((item) => {
+            {coreShortcuts.map((item) => {
               const Icon = item.icon;
               const badge = getShortcutBadge(item.badgeKey);
               return (
@@ -554,7 +602,70 @@ function Home() {
                 </button>
               );
             })}
+
+            {moreShortcuts.length > 0 && (
+              <button
+                type="button"
+                className={`home-shortcut-tile home-shortcut-tile--more card ${
+                  isLauncherExpanded ? 'home-shortcut-tile--more-open' : ''
+                }`}
+                onClick={() => setExpandedHub(isLauncherExpanded ? null : activeHub)}
+                aria-expanded={isLauncherExpanded}
+                aria-controls="home-more-shortcuts"
+              >
+                {!isLauncherExpanded && (
+                  <span className="home-shortcut-tile__badge tabular-nums">
+                    +{moreShortcuts.length}
+                  </span>
+                )}
+                <span className="home-shortcut-tile__icon home-shortcut-tile__icon--more" aria-hidden="true">
+                  {isLauncherExpanded ? (
+                    <ChevronUp size={21} strokeWidth={2.2} />
+                  ) : (
+                    <LayoutGrid size={20} strokeWidth={2} />
+                  )}
+                </span>
+                <span className="home-shortcut-tile__label">
+                  {isLauncherExpanded ? 'Ringkas' : 'Selengkapnya'}
+                </span>
+              </button>
+            )}
           </div>
+
+          {isLauncherExpanded && moreGroups.length > 0 && (
+            <div id="home-more-shortcuts" className="home-more-panel">
+              {moreGroups.map((group) => (
+                <div key={group.label} className="home-more-group">
+                  <span className="home-more-group__label">{group.label}</span>
+                  <div className="home-shortcut-grid">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const badge = getShortcutBadge(item.badgeKey);
+                      return (
+                        <button
+                          key={`${activeHub}-${item.id}`}
+                          type="button"
+                          className="home-shortcut-tile card"
+                          onClick={() => handleShortcutClick(item)}
+                        >
+                          {badge && (
+                            <span className="home-shortcut-tile__badge tabular-nums">{badge}</span>
+                          )}
+                          <span
+                            className={`home-shortcut-tile__icon home-shortcut-tile__icon--${item.tone}`}
+                            aria-hidden="true"
+                          >
+                            <Icon size={21} strokeWidth={2} />
+                          </span>
+                          <span className="home-shortcut-tile__label">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Block 3: Single Brief Contextual Module Per Role */}

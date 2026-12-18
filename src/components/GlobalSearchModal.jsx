@@ -9,6 +9,8 @@ import { USG_INDICATORS, PREGNANCY_RED_FLAGS } from '../data/medicalGuideData';
 import { SINGLE_BABY_NAMES, CURATED_COMBOS } from '../data/babyNamesData';
 import { PREGNANCY_ACTIVITIES } from '../data/activitiesData';
 import { YOGA_POSES } from '../data/prenatalYogaData';
+import { SAFETY_ITEMS } from '../data/safetyCheckerData';
+import { MANDATORY_LABS_VACCINES } from '../data/labVaccinesData';
 import './GlobalSearchModal.css';
 
 const QUICK_SUGGESTIONS = ['nanas', 'kalsium', 'mual', 'doa', 'nama bayi', 'kafein'];
@@ -16,6 +18,13 @@ const QUICK_SUGGESTIONS = ['nanas', 'kalsium', 'mual', 'doa', 'nama bayi', 'kafe
 const FEATURE_PAGES = [
   { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal, cek komposisi & panduan dosis', path: '/supplements', cat: 'Fitur' },
   { title: 'Pelacak Stok & Pengingat Beli Suplemen', snippet: 'Pantau sisa tablet/kapsul, atur batas pengingat beli & kirim daftar ke WA Papa', path: '/supplements?tab=stok', cat: 'Fitur' },
+  { title: 'Cek Aman Bumil (Skincare, Obat & Makanan)', snippet: 'Cek cepat status Aman, Hati-hati, atau Hindari lengkap dengan alternatif aman', path: '/safety-checker', cat: 'Fitur' },
+  { title: 'Tes Lab Wajib & Vaksin Kehamilan (Buku KIA)', snippet: 'Triple Eliminasi, TTGO, Hb, Protein Urine, Vaksin TT & Tdap', path: '/lab-vaccines', cat: 'Fitur' },
+  { title: 'Jadwal Kontrol & Ringkasan Masuk Ruang Dokter', snippet: 'Pengingat jadwal .ics, rangkuman vital/gejala/pertanyaan & cetak PDF', path: '/checkup-prep', cat: 'Fitur' },
+  { title: 'Mode Siaga Berangkat Lahiran (1-Tap Papa)', snippet: 'Rute Google Maps RS, telepon IGD, kabar WA keluarga & cek 5 barang akhir', path: '/emergency-ready', cat: 'Fitur' },
+  { title: 'Checklist Belanja Newborn & Tracker Budget', snippet: 'Pilahan barang Wajib Beli vs Bisa Nanti lengkap dengan estimasi Rupiah & tabungan', path: '/newborn-shopping', cat: 'Fitur' },
+  { title: 'Panduan & Checklist Dokumen Bayi Baru Lahir', snippet: 'Urutan urus SKL, BPJS Bayi 28 hari, update KK, Akta Kelahiran & KIA', path: '/newborn-docs', cat: 'Fitur' },
+  { title: 'Album Perjalanan Perut & Foto USG (Buku PDF)', snippet: 'Simpan foto perkembangan perut & USG lalu cetak menjadi Buku Kenangan PDF', path: '/memory-album', cat: 'Fitur' },
   { title: 'Pelacak Gejala & Keluhan Harian', snippet: 'Catat mual, pusing, tidur & cetak rekap 7-30 hari untuk dokter', path: '/symptom-tracker', cat: 'Fitur' },
   { title: 'Rencana Persalinan (Birth Plan)', snippet: 'Susun harapan ruang bersalin, IMD, manajemen nyeri & cetak PDF', path: '/birth-plan', cat: 'Fitur' },
   { title: 'Mode Pasca-Persalinan (Nifas & ASI)', snippet: 'Panduan nifas 40 hari, pelacak menyusui & checklist imunisasi', path: '/postpartum', cat: 'Fitur' },
@@ -186,6 +195,28 @@ function buildSearchIndex() {
       snippet: `${pose.equipment} · ${pose.benefit}`,
       path: '/prenatal-yoga',
       haystack: `${pose.name} ${pose.equipment} ${pose.benefit} yoga prenatal`.toLowerCase(),
+    });
+  });
+
+  (SAFETY_ITEMS || []).forEach((item) => {
+    entries.push({
+      id: `safe-${item.id}`,
+      cat: 'Cek Aman',
+      title: `${item.name} (${item.verdict === 'safe' ? 'Aman' : item.verdict === 'avoid' ? 'Hindari' : 'Hati-hati'})`,
+      snippet: item.summary,
+      path: '/safety-checker',
+      haystack: `${item.name} ${item.summary} ${item.reason} ${item.keywords || ''} cek aman`.toLowerCase(),
+    });
+  });
+
+  (MANDATORY_LABS_VACCINES || []).forEach((lab) => {
+    entries.push({
+      id: `lab-${lab.id}`,
+      cat: 'Lab & Vaksin',
+      title: lab.name,
+      snippet: `${lab.scheduleLabel} · ${lab.normalRange}`,
+      path: '/lab-vaccines',
+      haystack: `${lab.name} ${lab.scheduleLabel} ${lab.why} lab vaksin`.toLowerCase(),
     });
   });
 

@@ -36,6 +36,7 @@ import AudioMiniPlayer from './components/AudioMiniPlayer';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import FirstVisitThemeModal from './components/FirstVisitThemeModal';
 import PwaStatusBanner from './components/PwaStatusBanner';
+const FeatureTutorialHost = lazy(() => import('./components/FeatureTutorial'));
 import { audioSynth } from './utils/audioSynth';
 import { getStoredTheme, hasExplicitThemePreference, previewTheme } from './utils/theme';
 
@@ -59,6 +60,13 @@ const PostpartumMode = lazy(() => import('./pages/PostpartumMode'));
 const BabyNames = lazy(() => import('./pages/BabyNames'));
 const Activities = lazy(() => import('./pages/Activities'));
 const PrenatalYoga = lazy(() => import('./pages/PrenatalYoga'));
+const SafetyChecker = lazy(() => import('./pages/SafetyChecker'));
+const LabVaccines = lazy(() => import('./pages/LabVaccines'));
+const CheckupPrep = lazy(() => import('./pages/CheckupPrep'));
+const EmergencyReady = lazy(() => import('./pages/EmergencyReady'));
+const NewbornShopping = lazy(() => import('./pages/NewbornShopping'));
+const NewbornDocs = lazy(() => import('./pages/NewbornDocs'));
+const MemoryAlbum = lazy(() => import('./pages/MemoryAlbum'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
 
@@ -87,6 +95,7 @@ function AuthenticatedAppLayout({
   hasAudioSession,
   handleStopAudio,
   handleToggleMiniPlay,
+  needsThemeChoice,
 }) {
   const location = useLocation();
   const isMainRoute = MAIN_ROUTES.includes(location.pathname);
@@ -175,6 +184,13 @@ function AuthenticatedAppLayout({
               <Route path="/baby-names" element={<BabyNames />} />
               <Route path="/activities" element={<Activities />} />
               <Route path="/prenatal-yoga" element={<PrenatalYoga />} />
+              <Route path="/safety-checker" element={<SafetyChecker />} />
+              <Route path="/lab-vaccines" element={<LabVaccines />} />
+              <Route path="/checkup-prep" element={<CheckupPrep />} />
+              <Route path="/emergency-ready" element={<EmergencyReady />} />
+              <Route path="/newborn-shopping" element={<NewbornShopping />} />
+              <Route path="/newborn-docs" element={<NewbornDocs />} />
+              <Route path="/memory-album" element={<MemoryAlbum />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -224,6 +240,13 @@ function AuthenticatedAppLayout({
           />
         </Suspense>
       )}
+
+      <Suspense fallback={null}>
+        <FeatureTutorialHost
+          pathname={location.pathname}
+          suppressAutoOpen={needsThemeChoice || showAudioModal || showSearch}
+        />
+      </Suspense>
     </div>
   );
 }
@@ -538,6 +561,7 @@ function App() {
             hasAudioSession={hasAudioSession}
             handleStopAudio={handleStopAudio}
             handleToggleMiniPlay={handleToggleMiniPlay}
+            needsThemeChoice={needsThemeChoice}
           />
         )}
         {needsThemeChoice && (

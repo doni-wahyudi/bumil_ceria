@@ -20,6 +20,12 @@ import {
   Heart,
   Sun,
   Dumbbell,
+  ShieldCheck,
+  FlaskConical,
+  ClipboardList,
+  ShoppingBag,
+  FileCheck2,
+  Camera,
 } from 'lucide-react';
 
 export const HUB_ROLES = [
@@ -53,11 +59,13 @@ export const HUB_ROLES = [
 ];
 
 /**
- * Icon-first feature shortcuts grouped cleanly per upper-layer family role.
- * Every destination maps to a real route in App.jsx or a real modal action.
+ * Icon-first feature shortcuts ordered strictly by daily importance per family role.
+ * `tier: 'core'` items (first 5) appear immediately in a calm 3x2 grid (+ 1 "Selengkapnya" tile).
+ * `tier: 'more'` items appear grouped by `group` when expanded on Home or under "Lainnya" in Drawer.
  */
 export const ROLE_SHORTCUTS = {
   mama: [
+    // ---- 5 Prioritas Harian Terpenting ----
     {
       id: 'supplements',
       label: 'Suplemen',
@@ -65,20 +73,7 @@ export const ROLE_SHORTCUTS = {
       icon: Pill,
       tone: 'rose',
       badgeKey: 'supplements',
-    },
-    {
-      id: 'activities',
-      label: 'Aktivitas',
-      path: '/activities',
-      icon: Sun,
-      tone: 'honey',
-    },
-    {
-      id: 'prenatal-yoga',
-      label: 'Yoga Bumil',
-      path: '/prenatal-yoga',
-      icon: Dumbbell,
-      tone: 'sage',
+      tier: 'core',
     },
     {
       id: 'maternal-vitals',
@@ -86,6 +81,7 @@ export const ROLE_SHORTCUTS = {
       path: '/maternal-vitals',
       icon: HeartPulse,
       tone: 'teal',
+      tier: 'core',
     },
     {
       id: 'symptom-tracker',
@@ -93,13 +89,15 @@ export const ROLE_SHORTCUTS = {
       path: '/symptom-tracker',
       icon: Activity,
       tone: 'honey',
+      tier: 'core',
     },
     {
-      id: 'nutrition',
-      label: 'Nutrisi',
-      path: '/nutrition',
-      icon: Apple,
+      id: 'safety-checker',
+      label: 'Cek Aman',
+      path: '/safety-checker',
+      icon: ShieldCheck,
       tone: 'sage',
+      tier: 'core',
     },
     {
       id: 'islamic-companion',
@@ -108,6 +106,54 @@ export const ROLE_SHORTCUTS = {
       icon: BookOpen,
       tone: 'teal',
       badgeKey: 'amalan',
+      tier: 'core',
+    },
+
+    // ---- Selengkapnya: Kontrol, Gizi & Aktivitas ----
+    {
+      id: 'checkup-prep',
+      label: 'Siap Kontrol',
+      path: '/checkup-prep',
+      icon: ClipboardList,
+      tone: 'honey',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
+    },
+    {
+      id: 'lab-vaccines',
+      label: 'Lab & Vaksin',
+      path: '/lab-vaccines',
+      icon: FlaskConical,
+      tone: 'teal',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
+    },
+    {
+      id: 'nutrition',
+      label: 'Nutrisi',
+      path: '/nutrition',
+      icon: Apple,
+      tone: 'sage',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
+    },
+    {
+      id: 'activities',
+      label: 'Aktivitas',
+      path: '/activities',
+      icon: Sun,
+      tone: 'honey',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
+    },
+    {
+      id: 'prenatal-yoga',
+      label: 'Yoga Bumil',
+      path: '/prenatal-yoga',
+      icon: Dumbbell,
+      tone: 'sage',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
     },
     {
       id: 'audio',
@@ -115,13 +161,19 @@ export const ROLE_SHORTCUTS = {
       action: 'audio',
       icon: Headphones,
       tone: 'rose',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
     },
+
+    // ---- Selengkapnya: Persiapan Lahir & Nifas ----
     {
       id: 'checklist-mama',
       label: 'Checklist',
       path: '/checklist',
       icon: ListChecks,
       tone: 'teal',
+      tier: 'more',
+      group: 'Persiapan Lahir & Nifas',
     },
     {
       id: 'birth-plan',
@@ -129,6 +181,8 @@ export const ROLE_SHORTCUTS = {
       path: '/birth-plan',
       icon: FileHeart,
       tone: 'rose',
+      tier: 'more',
+      group: 'Persiapan Lahir & Nifas',
     },
     {
       id: 'hospital-bag',
@@ -136,6 +190,8 @@ export const ROLE_SHORTCUTS = {
       path: '/hospital-bag',
       icon: Luggage,
       tone: 'honey',
+      tier: 'more',
+      group: 'Persiapan Lahir & Nifas',
     },
     {
       id: 'postpartum',
@@ -144,36 +200,28 @@ export const ROLE_SHORTCUTS = {
       icon: Baby,
       tone: 'sage',
       badgeKey: 'postpartum',
+      tier: 'more',
+      group: 'Persiapan Lahir & Nifas',
     },
   ],
+
   papa: [
+    // ---- 5 Prioritas Terpenting Papa ----
+    {
+      id: 'emergency-ready',
+      label: 'Siaga Lahir',
+      path: '/emergency-ready',
+      icon: ShieldAlert,
+      tone: 'rose',
+      tier: 'core',
+    },
     {
       id: 'hospitals',
       label: 'Faskes & IGD',
       path: '/hospitals',
       icon: Building2,
       tone: 'slate',
-    },
-    {
-      id: 'cost-simulator',
-      label: 'Biaya & BPJS',
-      path: '/cost-simulator',
-      icon: Coins,
-      tone: 'honey',
-    },
-    {
-      id: 'labor-tools',
-      label: 'Kontraksi',
-      path: '/labor-tools',
-      icon: Activity,
-      tone: 'rose',
-    },
-    {
-      id: 'hospital-bag',
-      label: 'Tas & Dokumen',
-      path: '/hospital-bag',
-      icon: Luggage,
-      tone: 'slate',
+      tier: 'core',
     },
     {
       id: 'checklist',
@@ -181,13 +229,61 @@ export const ROLE_SHORTCUTS = {
       path: '/checklist',
       icon: ListChecks,
       tone: 'teal',
+      tier: 'core',
     },
     {
-      id: 'islamic-companion',
-      label: 'Doa & Jurnal',
-      path: '/islamic-companion',
-      icon: BookOpen,
+      id: 'newborn-shopping',
+      label: 'Belanja Bayi',
+      path: '/newborn-shopping',
+      icon: ShoppingBag,
+      tone: 'honey',
+      tier: 'core',
+    },
+    {
+      id: 'cost-simulator',
+      label: 'Biaya & BPJS',
+      path: '/cost-simulator',
+      icon: Coins,
+      tone: 'honey',
+      tier: 'core',
+    },
+
+    // ---- Selengkapnya: Dokumen, Kontrol & Pendampingan ----
+    {
+      id: 'checkup-prep',
+      label: 'Siap Kontrol',
+      path: '/checkup-prep',
+      icon: ClipboardList,
       tone: 'sage',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
+    },
+    {
+      id: 'newborn-docs',
+      label: 'Dokumen Bayi',
+      path: '/newborn-docs',
+      icon: FileCheck2,
+      tone: 'teal',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
+    },
+    {
+      id: 'labor-tools',
+      label: 'Kontraksi',
+      path: '/labor-tools',
+      icon: Activity,
+      tone: 'rose',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
+    },
+    {
+      id: 'hospital-bag',
+      label: 'Tas & Dokumen',
+      path: '/hospital-bag',
+      icon: Luggage,
+      tone: 'slate',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
     },
     {
       id: 'birth-plan',
@@ -195,23 +291,31 @@ export const ROLE_SHORTCUTS = {
       path: '/birth-plan',
       icon: FileHeart,
       tone: 'rose',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
     },
     {
-      id: 'doctor-notes',
-      label: 'Catatan Dokter',
-      path: '/doctor-notes',
-      icon: Stethoscope,
-      tone: 'teal',
+      id: 'islamic-companion',
+      label: 'Doa & Jurnal',
+      path: '/islamic-companion',
+      icon: BookOpen,
+      tone: 'sage',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
     },
     {
       id: 'profile',
       label: 'Kartu P4K',
       path: '/profile',
-      icon: ShieldAlert,
-      tone: 'honey',
+      icon: Stethoscope,
+      tone: 'slate',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
     },
   ],
+
   baby: [
+    // ---- 5 Prioritas Terpenting Si Kecil ----
     {
       id: 'usg-tracker',
       label: 'USG & AI',
@@ -219,6 +323,7 @@ export const ROLE_SHORTCUTS = {
       icon: CalendarClock,
       tone: 'honey',
       badgeKey: 'nextUsg',
+      tier: 'core',
     },
     {
       id: 'timeline',
@@ -226,6 +331,7 @@ export const ROLE_SHORTCUTS = {
       path: '/timeline',
       icon: CalendarDays,
       tone: 'teal',
+      tier: 'core',
     },
     {
       id: 'kick-counter',
@@ -234,6 +340,34 @@ export const ROLE_SHORTCUTS = {
       icon: Footprints,
       tone: 'rose',
       badgeKey: 'kick',
+      tier: 'core',
+    },
+    {
+      id: 'memory-album',
+      label: 'Album Foto',
+      path: '/memory-album',
+      icon: Camera,
+      tone: 'rose',
+      tier: 'core',
+    },
+    {
+      id: 'baby-names',
+      label: 'Nama Bayi',
+      path: '/baby-names',
+      icon: Heart,
+      tone: 'rose',
+      tier: 'core',
+    },
+
+    // ---- Selengkapnya: Pertumbuhan & Persiapan Bayi ----
+    {
+      id: 'doctor-notes',
+      label: 'Biometri & TBJ',
+      path: '/doctor-notes',
+      icon: Stethoscope,
+      tone: 'sage',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
     },
     {
       id: 'calculator',
@@ -241,13 +375,26 @@ export const ROLE_SHORTCUTS = {
       path: '/calculator',
       icon: Calculator,
       tone: 'slate',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
     },
     {
-      id: 'doctor-notes',
-      label: 'Biometri & TBJ',
-      path: '/doctor-notes',
-      icon: Stethoscope,
-      tone: 'sage',
+      id: 'newborn-shopping',
+      label: 'Belanja Bayi',
+      path: '/newborn-shopping',
+      icon: ShoppingBag,
+      tone: 'honey',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
+    },
+    {
+      id: 'newborn-docs',
+      label: 'Dokumen Bayi',
+      path: '/newborn-docs',
+      icon: FileCheck2,
+      tone: 'slate',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
     },
     {
       id: 'postpartum',
@@ -256,13 +403,8 @@ export const ROLE_SHORTCUTS = {
       icon: Baby,
       tone: 'teal',
       badgeKey: 'postpartum',
-    },
-    {
-      id: 'baby-names',
-      label: 'Nama Bayi',
-      path: '/baby-names',
-      icon: Heart,
-      tone: 'rose',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
     },
     {
       id: 'baby-duas',
@@ -270,6 +412,8 @@ export const ROLE_SHORTCUTS = {
       path: '/islamic-companion?duas=1',
       icon: BookOpen,
       tone: 'honey',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
     },
     {
       id: 'baby-bag',
@@ -277,6 +421,8 @@ export const ROLE_SHORTCUTS = {
       path: '/hospital-bag',
       icon: Luggage,
       tone: 'slate',
+      tier: 'more',
+      group: 'Pantauan & Kebutuhan',
     },
   ],
 };

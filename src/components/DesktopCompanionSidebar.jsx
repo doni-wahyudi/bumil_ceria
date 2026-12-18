@@ -23,10 +23,12 @@ import {
   FileHeart,
   Baby,
   Star,
+  HelpCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LAMPUNG_HOSPITALS } from '../data/lampungHospitals';
 import { getCustomProviders, getCustomProvidersEventName } from '../utils/storage';
+import { openTutorial } from '../utils/tutorialState';
 import './DesktopCompanionSidebar.css';
 
 export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
@@ -60,8 +62,15 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
     { path: '/timeline', label: 'Timeline & Jadwal USG', icon: Calendar },
     { path: '/checklist', label: 'Checklist Kehamilan', icon: CheckSquare },
     { path: '/supplements', label: 'Suplemen & Vitamin', icon: Pill },
+    { path: '/safety-checker', label: 'Cek Aman (Skincare/Obat)', icon: ShieldAlert },
+    { path: '/lab-vaccines', label: 'Tes Lab Wajib & Vaksin', icon: Stethoscope },
+    { path: '/checkup-prep', label: 'Siap Kontrol Dokter', icon: Calendar },
+    { path: '/emergency-ready', label: 'Siaga Berangkat (Papa)', icon: PhoneCall },
     { path: '/activities', label: 'Aktivitas & Gerak Sehat', icon: Activity },
     { path: '/prenatal-yoga', label: 'Yoga Prenatal & Variasi Alat', icon: HeartPulse },
+    { path: '/newborn-shopping', label: 'Belanja Newborn & Budget', icon: Coins },
+    { path: '/newborn-docs', label: 'Dokumen Bayi Baru Lahir', icon: CheckSquare },
+    { path: '/memory-album', label: 'Album Perut & Foto USG', icon: Baby },
     { path: '/symptom-tracker', label: 'Pelacak Gejala Harian', icon: HeartPulse },
     { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
     { path: '/doctor-notes', label: 'Catatan & Tanya Dokter', icon: Stethoscope },
@@ -119,7 +128,8 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
           {pregnancyData && (
             <div className="desk-pregnancy-metric">
               <div className="desk-week-pill tabular-nums">
-                Anak ke-{profile.childNumber || 1} · Mg {pregnancyData.currentWeek}, Hr {pregnancyData.currentDay}
+                Anak ke-{profile.childNumber || 1}
+                {profile.babyNickname ? ` (${profile.babyNickname})` : ''} · Mg {pregnancyData.currentWeek}, Hr {pregnancyData.currentDay}
               </div>
               <p className="text-xs text-secondary tabular-nums" style={{ marginTop: '6px' }}>
                 {pregnancyData.trimester?.label || 'Trimester'} · {pregnancyData.exactProgress ?? pregnancyData.progress}% · Sisa {pregnancyData.daysRemaining} hr
@@ -141,6 +151,18 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
             <kbd className="desk-search-trigger__kbd">Ctrl K</kbd>
           </button>
         )}
+
+        {/* Feature Tutorial & FAQ Trigger */}
+        <button
+          type="button"
+          className="desk-help-trigger card"
+          onClick={() => openTutorial('steps')}
+          aria-label="Panduan langkah fitur ini dan FAQ"
+        >
+          <HelpCircle size={16} aria-hidden="true" />
+          <span className="desk-search-trigger__label">Panduan Fitur &amp; FAQ</span>
+          <span className="desk-help-trigger__pill">?</span>
+        </button>
 
         {/* Audio Relaxation Quick Card */}
         <button

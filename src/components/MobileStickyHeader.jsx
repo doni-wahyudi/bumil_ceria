@@ -9,11 +9,13 @@ import {
   User,
   Download,
   Search,
+  HelpCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
 import { usePwaInstall } from '../utils/pwaInstall';
 import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
+import { openTutorial } from '../utils/tutorialState';
 import './MobileStickyHeader.css';
 
 const ROUTE_TITLES = {
@@ -38,6 +40,13 @@ const ROUTE_TITLES = {
   '/baby-names': 'Rekomendasi Nama Bayi',
   '/activities': 'Aktivitas & Gerak Sehat',
   '/prenatal-yoga': 'Yoga Prenatal Aman',
+  '/safety-checker': 'Cek Aman Bumil',
+  '/lab-vaccines': 'Tes Lab Wajib & Vaksin',
+  '/checkup-prep': 'Siap Kontrol Dokter',
+  '/emergency-ready': 'Siaga Berangkat Lahiran',
+  '/newborn-shopping': 'Belanja Newborn & Budget',
+  '/newborn-docs': 'Dokumen Bayi Baru Lahir',
+  '/memory-album': 'Album Perut & Foto USG',
 };
 
 const EDGE_SWIPE_ZONE_PX = 28;
@@ -243,7 +252,11 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
             {pregnancyData && (
               <span className="m-header__sub tabular-nums">
                 Mg {pregnancyData.currentWeek}, Hr {pregnancyData.currentDay}
-                {profile?.childNumber > 1 ? ` · Anak ke-${profile.childNumber}` : ''}
+                {profile?.babyNickname
+                  ? ` · ${profile.babyNickname}`
+                  : profile?.childNumber > 1
+                    ? ` · Anak ke-${profile.childNumber}`
+                    : ''}
               </span>
             )}
           </span>
@@ -289,6 +302,19 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
             aria-label="Buka Audio Relaksasi"
           >
             <Headphones size={19} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className="m-header__icon-btn"
+            onClick={() => {
+              setDrawerPath(null);
+              openTutorial('steps');
+            }}
+            aria-label="Bantuan, panduan fitur, dan FAQ"
+            title="Panduan & FAQ"
+          >
+            <HelpCircle size={19} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -367,37 +393,53 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           })}
         </div>
 
-        {/* Compact 3-Column Icon Shortcut Grid */}
+        {/* Compact 3-Column Icon Shortcut Grid (Grouped: Utama & Lainnya) */}
         <nav className="m-drawer__nav" aria-label="Pintasan ikon fitur">
-          <div className="m-drawer__icon-grid">
-            {drawerShortcuts.map((item) => {
-              const Icon = item.icon;
-              const isCurrent = item.path && location.pathname === item.path;
-              const showSupBadge = item.path === '/supplements' && loaded && totalCount > 0;
-              return (
-                <button
-                  key={`${currentHub}-${item.id}`}
-                  type="button"
-                  className={`m-drawer__tile ${isCurrent ? 'm-drawer__tile--active' : ''}`}
-                  onClick={() => handleShortcutTap(item)}
-                  aria-current={isCurrent ? 'page' : undefined}
-                >
-                  {showSupBadge && (
-                    <span className="m-drawer__tile-badge tabular-nums">
-                      {doneCount}/{totalCount}
-                    </span>
-                  )}
-                  <span
-                    className={`m-drawer__tile-icon m-drawer__tile-icon--${item.tone}`}
-                    aria-hidden="true"
-                  >
-                    <Icon size={19} strokeWidth={2} />
-                  </span>
-                  <span className="m-drawer__tile-label">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {[
+            {
+              label: 'Fitur Utama',
+              items: drawerShortcuts.filter((s) => s.tier === 'core'),
+            },
+            {
+              label: 'Fitur Lainnya',
+              items: drawerShortcuts.filter((s) => s.tier !== 'core'),
+            },
+          ]
+            .filter((g) => g.items.length > 0)
+            .map((group) => (
+              <div key={group.label} className="m-drawer__section">
+                <span className="m-drawer__section-label">{group.label}</span>
+                <div className="m-drawer__icon-grid">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isCurrent = item.path && location.pathname === item.path;
+                    const showSupBadge = item.path === '/supplements' && loaded && totalCount > 0;
+                    return (
+                      <button
+                        key={`${currentHub}-${item.id}`}
+                        type="button"
+                        className={`m-drawer__tile ${isCurrent ? 'm-drawer__tile--active' : ''}`}
+                        onClick={() => handleShortcutTap(item)}
+                        aria-current={isCurrent ? 'page' : undefined}
+                      >
+                        {showSupBadge && (
+                          <span className="m-drawer__tile-badge tabular-nums">
+                            {doneCount}/{totalCount}
+                          </span>
+                        )}
+                        <span
+                          className={`m-drawer__tile-icon m-drawer__tile-icon--${item.tone}`}
+                          aria-hidden="true"
+                        >
+                          <Icon size={19} strokeWidth={2} />
+                        </span>
+                        <span className="m-drawer__tile-label">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
         </nav>
 
         {/* Bottom Compact Quick Dock */}
