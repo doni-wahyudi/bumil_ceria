@@ -30,7 +30,8 @@ export const PREGNANCY_ACTIVITIES = [
     ],
     caution:
       'Pilih rute rata dan teduh. Bila terasa ngos-ngosan, pusing, atau perut mengencang, langsung melambat dan istirahat.',
-    visual: 'illustrations/hero-mama.jpg',
+    visual: 'illustrations/act-morning-walk.jpeg',
+    visualGif: 'illustrations/act-morning-walk.gif',
   },
   {
     id: 'act-sun',
@@ -50,6 +51,7 @@ export const PREGNANCY_ACTIVITIES = [
     ],
     caution:
       'Hindari berjemur di atas pukul 09.30 saat indeks UV tinggi agar Mama tidak kepanasan atau memicu flek kulit.',
+    visual: 'illustrations/act-morning-sun.jpeg',
   },
   {
     id: 'act-swim',
@@ -69,6 +71,7 @@ export const PREGNANCY_ACTIVITIES = [
     ],
     caution:
       'Pilih kolam bersih yang tidak licin di tepinya. Hindari melompat ke air, menyelam dalam (scuba), atau berendam di kolam air panas/jacuzzi.',
+    visual: 'illustrations/act-swimming.jpeg',
   },
   {
     id: 'act-yoga',
@@ -88,6 +91,7 @@ export const PREGNANCY_ACTIVITIES = [
     caution:
       'Hindari pose tengkurap, memutar perut dalam-dalam, atau terlentang rata lebih dari 3-5 menit setelah Trimester 1.',
     visual: 'illustrations/tip-cat-cow.jpg',
+    visualGif: 'illustrations/tip-cat-cow.gif',
     actionRoute: '/prenatal-yoga',
     actionLabel: 'Buka Panduan Yoga & Variasi Alat',
   },
@@ -109,6 +113,7 @@ export const PREGNANCY_ACTIVITIES = [
     ],
     caution:
       'Jangan lakukan Kegel saat benar-benar sedang buang air kecil agar tidak mengganggu pengosongan kandung kemih.',
+    visual: 'illustrations/act-kegel.jpeg',
   },
   {
     id: 'act-breath',
@@ -128,6 +133,7 @@ export const PREGNANCY_ACTIVITIES = [
     caution:
       'Jika menahan napas 7 detik terasa pengap di TM 3, ubah menjadi pola lembut 4 tarik dan 6 hembus tanpa menahan.',
     visual: 'illustrations/tip-deep-breath.jpg',
+    visualGif: 'illustrations/tip-deep-breath.gif',
     actionModal: 'audio',
     actionLabel: 'Putar Audio Relaksasi',
   },
@@ -148,6 +154,7 @@ export const PREGNANCY_ACTIVITIES = [
     ],
     caution:
       'Jangan menempelkan speaker/earphone bervolume keras langsung di kulit perut; suara alami atau audio ruangan lembut jauh lebih aman.',
+    visual: 'illustrations/act-bonding.jpeg',
     actionRoute: '/islamic-companion',
     actionLabel: 'Buka Murottal & Jurnal',
   },

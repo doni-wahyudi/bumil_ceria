@@ -692,7 +692,7 @@ export async function getTTDStats() {
 // ---- Supplement Reminders (Suplemen & Vitamin Kehamilan) ----
 
 const SUPPLEMENT_CHANGE_EVENT = 'bumil:supplements-changed';
-const DEFAULT_SUPPLEMENT_SETTINGS = { enabled: {}, times: {}, custom: [] };
+const DEFAULT_SUPPLEMENT_SETTINGS = { enabled: {}, times: {}, custom: [], stock: {} };
 
 function notifySupplementChange() {
   try {
@@ -707,7 +707,13 @@ export function getSupplementChangeEventName() {
 }
 
 /**
- * Settings shape: { enabled: { [id]: boolean }, times: { [id]: 'HH:MM' }, custom: [{ id, name, dose, time }] }
+ * Settings shape:
+ * {
+ *   enabled: { [id]: boolean },
+ *   times: { [id]: 'HH:MM' },
+ *   custom: [{ id, name, dose, time }],
+ *   stock: { [id]: { count: number, unit: string, perDose: number, remindAt: number, updatedAt: string } }
+ * }
  */
 export async function getSupplementSettings() {
   try {
@@ -717,9 +723,10 @@ export async function getSupplementSettings() {
       enabled: parsed.enabled && typeof parsed.enabled === 'object' ? parsed.enabled : {},
       times: parsed.times && typeof parsed.times === 'object' ? parsed.times : {},
       custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+      stock: parsed.stock && typeof parsed.stock === 'object' ? parsed.stock : {},
     };
   } catch {
-    return { ...DEFAULT_SUPPLEMENT_SETTINGS };
+    return { ...DEFAULT_SUPPLEMENT_SETTINGS, stock: {} };
   }
 }
 
@@ -728,6 +735,7 @@ export async function saveSupplementSettings(settings) {
     enabled: settings?.enabled || {},
     times: settings?.times || {},
     custom: Array.isArray(settings?.custom) ? settings.custom : [],
+    stock: settings?.stock && typeof settings.stock === 'object' ? settings.stock : {},
   };
   localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS), JSON.stringify(clean));
   notifySupplementChange();
@@ -756,21 +764,47 @@ export async function getSupplementTakenIds(dateStr) {
 }
 
 export async function toggleSupplementTaken(dateStr, supplementId) {
+  let wasTaken = false;
   if (supplementId === 'ttd') {
     const daily = await getDailyLog(dateStr);
-    await updateDailyLog(dateStr, { tookVitamin: !daily?.tookVitamin });
+    wasTaken = Boolean(daily?.tookVitamin);
+    await updateDailyLog(dateStr, { tookVitamin: !wasTaken });
   } else {
     const logs = await getSupplementLogs();
     const list = Array.isArray(logs[dateStr]) ? [...logs[dateStr]] : [];
     const idx = list.indexOf(supplementId);
     if (idx >= 0) {
+      wasTaken = true;
       list.splice(idx, 1);
     } else {
+      wasTaken = false;
       list.push(supplementId);
     }
     logs[dateStr] = list;
     localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_LOGS), JSON.stringify(logs));
   }
+
+  // Automatically deduct or restore tracked supplement stock when toggling daily intake
+  const settings = await getSupplementSettings();
+  const stockEntry = settings.stock?.[supplementId];
+  if (stockEntry && typeof stockEntry.count === 'number') {
+    const perDose = Math.max(0.5, Number(stockEntry.perDose) || 1);
+    const delta = wasTaken ? perDose : -perDose;
+    const nextCount = Math.max(0, Math.round((stockEntry.count + delta) * 10) / 10);
+    const updatedSettings = {
+      ...settings,
+      stock: {
+        ...settings.stock,
+        [supplementId]: {
+          ...stockEntry,
+          count: nextCount,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    };
+    localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS), JSON.stringify(updatedSettings));
+  }
+
   notifySupplementChange();
   return getSupplementTakenIds(dateStr);
 }

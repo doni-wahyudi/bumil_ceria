@@ -13,6 +13,7 @@ import {
   Building2,
   Baby,
   AlertCircle,
+  Package,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -37,6 +38,7 @@ import ChecklistItem from '../components/ChecklistItem';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
 import HomePapaMissions from '../components/HomePapaMissions';
 import HomeDuaCard from '../components/HomeDuaCard';
+import VisualGuideMedia from '../components/VisualGuideMedia';
 import { useSupplements } from '../hooks/useSupplements';
 import './Home.css';
 
@@ -472,6 +474,32 @@ function Home() {
           </div>
         </section>
 
+        {/* Compact Low-Stock Supplement Strip (only shown when tracked stock <= threshold) */}
+        {supplements.loaded &&
+          supplements.lowStockReminders.length > 0 &&
+          activeHub !== 'baby' && (
+            <button
+              type="button"
+              className="home-stock-strip card"
+              onClick={() => navigate('/supplements?tab=stok')}
+            >
+              <span className="home-stock-strip__icon" aria-hidden="true">
+                <Package size={18} />
+              </span>
+              <span className="home-stock-strip__text">
+                <strong>
+                  {supplements.lowStockReminders.length === 1
+                    ? supplements.lowStockReminders[0].stock.remaining <= 0
+                      ? `Stok ${supplements.lowStockReminders[0].name} habis`
+                      : `Stok ${supplements.lowStockReminders[0].name} tinggal ${supplements.lowStockReminders[0].stock.remaining} ${supplements.lowStockReminders[0].stock.unit}`
+                    : `${supplements.lowStockReminders.length} suplemen hampir habis`}
+                </strong>
+                <span>Ketuk untuk cek stok &amp; titip beli sebelum habis</span>
+              </span>
+              <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+            </button>
+          )}
+
         {/* Gentle Postpartum Shortcut Strip (only near term >= 35w or born) */}
         {showPostpartumBadge && activeHub !== 'papa' && (
           <button
@@ -628,11 +656,12 @@ function Home() {
                         </div>
                         {activeComplaint.visualGuide && (
                           <div className="home-tip-visual">
-                            <img
-                              src={`${baseUrl}${activeComplaint.visualGuide.image}`}
+                            <VisualGuideMedia
+                              gifSrc={activeComplaint.visualGuide.gif}
+                              stillSrc={activeComplaint.visualGuide.image}
                               alt={activeComplaint.visualGuide.alt}
-                              width={320}
-                              height={240}
+                              stillWidth={activeComplaint.visualGuide.image?.includes('hero-') ? 512 : 800}
+                              stillHeight={activeComplaint.visualGuide.image?.includes('hero-') ? 512 : 600}
                               className="home-tip-visual__img"
                             />
                             <div className="home-tip-visual__caption">

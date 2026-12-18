@@ -13,6 +13,7 @@ const COMPLAINT_BANK = {
     label: 'Sakit Kepala / Pusing',
     visualGuide: {
       image: 'illustrations/tip-deep-breath.jpg',
+      gif: 'illustrations/tip-deep-breath.gif',
       title: 'Duduk Rileks & Napas 4-7-8',
       alt: 'Ilustrasi Mama duduk bersila santai memejamkan mata untuk latihan pernapasan tenang',
       cue: 'Duduk nyaman dengan bahu rileks, tarik napas pelan 4 detik lalu hembuskan perlahan sambil menjauhkan layar HP.',
@@ -35,10 +36,10 @@ const COMPLAINT_BANK = {
     id: 'nausea',
     label: 'Mual & Muntah (Morning Sickness)',
     visualGuide: {
-      image: 'illustrations/hero-mama.jpg',
-      title: 'Teguk Hangat & Porsi Kecil',
-      alt: 'Ilustrasi Mama minum air perlahan sambil mengelus perut',
-      cue: 'Minum air atau jahe hangat sedikit demi sedikit, makan camilan kering porsi kecil setiap 2-3 jam, dan hindari langsung berbaring.',
+      image: 'illustrations/tip-small-meal.jpeg',
+      title: 'Teguk Hangat & Camilan Porsi Kecil',
+      alt: 'Ilustrasi Mama minum teh jahe hangat dengan biskuit tawar dan irisan pisang porsi kecil',
+      cue: 'Minum jahe hangat atau air sedikit demi sedikit, makan camilan kering porsi kecil setiap 2-3 jam, dan hindari langsung berbaring.',
     },
     activityFirst: [
       'Usahakan perut tidak kosong terlalu lama ya Ma: makan porsi kecil setiap 2-3 jam dan siapkan biskuit tawar di dekat kasur sebelum bangun.',
@@ -59,6 +60,7 @@ const COMPLAINT_BANK = {
     label: 'Mudah Lelah & Mengantuk',
     visualGuide: {
       image: 'illustrations/tip-deep-breath.jpg',
+      gif: 'illustrations/tip-deep-breath.gif',
       title: 'Jeda Istirahat & Napas Tenang',
       alt: 'Ilustrasi Mama duduk santai menenangkan napas di atas bantal',
       cue: 'Ambil jeda istirahat 15-20 menit, tarik napas dalam untuk mengisi ulang energi, dan lanjutkan hidrasi cukup.',
@@ -128,6 +130,7 @@ const COMPLAINT_BANK = {
     label: 'Flu, Hidung Tersumbat & Batuk Ringan',
     visualGuide: {
       image: 'illustrations/tip-deep-breath.jpg',
+      gif: 'illustrations/tip-deep-breath.gif',
       title: 'Duduk Tegak & Napas Lega',
       alt: 'Ilustrasi Mama duduk tegak santai berlatih pernapasan dalam',
       cue: 'Duduk rileks dan hirup uap air hangat pelan-pelan untuk membantu melegakan jalan napas sebelum tidur.',
@@ -151,6 +154,7 @@ const COMPLAINT_BANK = {
     label: 'Pegal Punggung, Pinggang & Panggul',
     visualGuide: {
       image: 'illustrations/tip-cat-cow.jpg',
+      gif: 'illustrations/tip-cat-cow.gif',
       title: 'Pose Cat-Cow (Peregangan Punggung)',
       alt: 'Ilustrasi Mama melakukan pose peregangan Cat-Cow di atas matras dengan tangan sejajar bahu dan lutut sejajar pinggul',
       cue: 'Posisi merangkak di matras (tangan sejajar bahu, lutut sejajar pinggul). Tarik napas lembut, lalu hembuskan sambil melengkungkan punggung perlahan 5-8 kali.',
@@ -173,10 +177,10 @@ const COMPLAINT_BANK = {
     id: 'legCramp',
     label: 'Kram Betis & Kaki Pegal Malam Hari',
     visualGuide: {
-      image: 'illustrations/tip-side-sleep.jpg',
-      title: 'Bantal di Antara Lutut Saat Tidur',
-      alt: 'Ilustrasi Mama tidur miring kiri dengan bantal tipis di antara kedua lutut',
-      cue: 'Selipkan bantal lembut di antara kedua lutut saat tidur miring kiri agar aliran darah ke betis tetap lancar dan bebas kram.',
+      image: 'illustrations/tip-leg-elevate.jpeg',
+      title: 'Sangga Kaki di Atas Bantal',
+      alt: 'Ilustrasi Mama bersandar santai di sofa dengan kedua kaki ditinggikan di atas dua bantal',
+      cue: 'Sangga kedua kaki di atas tumpukan bantal lebih tinggi dari posisi pinggul selama 15-20 menit agar aliran darah kaki kembali lancar.',
     },
     activityFirst: [
       'Regangkan betis dan putar pergelangan kaki pelan-pelan selama 3 menit sebelum tidur, serta hindari berdiri bertumpu di satu sisi terlalu lama.',
@@ -219,10 +223,10 @@ const COMPLAINT_BANK = {
     id: 'swelling',
     label: 'Kaki Bengkak Ringan (Edema Fisiologis)',
     visualGuide: {
-      image: 'illustrations/tip-side-sleep.jpg',
-      title: 'Miring Kiri & Sangga Kaki Nyaman',
-      alt: 'Ilustrasi Mama berbaring miring kiri dengan bantal penopang lutut',
-      cue: 'Tidur miring kiri mengurangi tekanan pada pembuluh balik kaki; di sore hari, sangga kaki di atas bantal selama 15-20 menit.',
+      image: 'illustrations/tip-leg-elevate.jpeg',
+      title: 'Sangga Kaki Nyaman & Istirahat',
+      alt: 'Ilustrasi Mama bersandar santai dengan kaki disangga dua bantal empuk',
+      cue: 'Sangga kaki di atas dua bantal selama 15-20 menit di sore hari; saat tidur malam pilih posisi miring ke kiri.',
     },
     activityFirst: [
       'Sangga kaki di atas bantal sekitar 20 menit di sore hari sambil bersantai, dan hindari menyilangkan kaki saat duduk.',

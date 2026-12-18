@@ -6,6 +6,7 @@ import { hasUSGInWeek, getUSGForWeek } from '../data/usgSchedule';
 import WeekSelector from '../components/WeekSelector';
 import USGTimeline from '../components/USGTimeline';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
+import VisualGuideMedia from '../components/VisualGuideMedia';
 import { ChevronDown, ChevronUp, Stethoscope, HeartPulse, Leaf, Pill, AlertTriangle } from 'lucide-react';
 import './Timeline.css';
 
@@ -180,11 +181,12 @@ function Timeline() {
                             <div className="timeline-tier-stack">
                               {complaint.visualGuide && (
                                 <div className="timeline-visual-tip">
-                                  <img
-                                    src={`${import.meta.env.BASE_URL}${complaint.visualGuide.image}`}
+                                  <VisualGuideMedia
+                                    gifSrc={complaint.visualGuide.gif}
+                                    stillSrc={complaint.visualGuide.image}
                                     alt={complaint.visualGuide.alt}
-                                    width={320}
-                                    height={240}
+                                    stillWidth={complaint.visualGuide.image?.includes('hero-') ? 512 : 800}
+                                    stillHeight={complaint.visualGuide.image?.includes('hero-') ? 512 : 600}
                                     className="timeline-visual-tip__img"
                                   />
                                   <div className="timeline-visual-tip__body">

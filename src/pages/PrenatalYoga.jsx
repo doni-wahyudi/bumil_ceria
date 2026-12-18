@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { YOGA_VARIATIONS, YOGA_POSES, YOGA_SAFETY_RULES } from '../data/prenatalYogaData';
+import VisualGuideMedia from '../components/VisualGuideMedia';
 import './PrenatalYoga.css';
 
 function formatTimer(seconds) {
@@ -25,7 +26,6 @@ function formatTimer(seconds) {
 function PrenatalYoga() {
   const navigate = useNavigate();
   const { pregnancyData } = useApp();
-  const baseUrl = import.meta.env.BASE_URL;
   const trimester = pregnancyData?.trimester?.number || 1;
 
   const [variation, setVariation] = useState('mat');
@@ -183,12 +183,11 @@ function PrenatalYoga() {
                 </button>
               </div>
 
-              {pose.visual && (
-                <img
-                  src={`${baseUrl}${pose.visual}`}
+              {(pose.visual || pose.visualGif) && (
+                <VisualGuideMedia
+                  gifSrc={pose.visualGif}
+                  stillSrc={pose.visual}
                   alt={pose.visualAlt || pose.name}
-                  width={360}
-                  height={270}
                   className="py-card__img"
                 />
               )}

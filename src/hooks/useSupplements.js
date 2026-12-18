@@ -8,13 +8,17 @@ import {
   getSupplementChangeEventName,
 } from '../utils/storage';
 import { formatLocalYMD } from '../utils/pregnancyCalc';
-import { buildReminderList } from '../data/supplementData';
+import {
+  buildReminderList,
+  getLowStockReminders,
+  normalizeStockEntry,
+} from '../data/supplementData';
 
-const EMPTY_SETTINGS = { enabled: {}, times: {}, custom: [] };
+const EMPTY_SETTINGS = { enabled: {}, times: {}, custom: [], stock: {} };
 
 /**
- * Shared supplement reminder state. Every instance listens to the same change event, so the
- * Home card, the Suplemen page, and the global reminder toast stay in sync without a context.
+ * Shared supplement reminder & stock state. Every instance listens to the same change event,
+ * so Home, Suplemen, and the global reminder toast stay in sync without a context.
  */
 export function useSupplements(trimesterNumber = 1) {
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
@@ -46,7 +50,6 @@ export function useSupplements(trimesterNumber = 1) {
       load();
     };
     window.addEventListener(eventName, onChange);
-    // Roll over to the new local day without requiring a reload
     const interval = setInterval(() => {
       if (formatLocalYMD(new Date()) !== todayStr) load();
     }, 60000);
@@ -62,6 +65,11 @@ export function useSupplements(trimesterNumber = 1) {
     [settings, trimesterNumber],
   );
   const activeReminders = useMemo(() => reminders.filter((r) => r.enabled), [reminders]);
+  const lowStockReminders = useMemo(() => getLowStockReminders(reminders), [reminders]);
+  const trackedStockReminders = useMemo(
+    () => reminders.filter((r) => r.stock?.isTracked),
+    [reminders],
+  );
   const doneCount = activeReminders.filter((r) => takenIds.includes(r.id)).length;
 
   const toggleTaken = useCallback(async (id) => {
@@ -76,6 +84,7 @@ export function useSupplements(trimesterNumber = 1) {
         enabled: { ...settings.enabled },
         times: { ...settings.times },
         custom: [...settings.custom],
+        stock: { ...(settings.stock || {}) },
       });
       setSettings(next);
       await saveSupplementSettings(next);
@@ -93,15 +102,87 @@ export function useSupplements(trimesterNumber = 1) {
     [updateSettings],
   );
 
+  const setStock = useCallback(
+    (id, stockPatch) =>
+      updateSettings((s) => {
+        const existing = s.stock?.[id] || {
+          count: 0,
+          unit: 'tablet',
+          perDose: 1,
+          remindAt: 5,
+        };
+        const merged = normalizeStockEntry({
+          ...existing,
+          ...stockPatch,
+          updatedAt: new Date().toISOString(),
+        });
+        if (!merged) return s;
+        return {
+          ...s,
+          stock: {
+            ...s.stock,
+            [id]: merged,
+          },
+        };
+      }),
+    [updateSettings],
+  );
+
+  const adjustStock = useCallback(
+    (id, delta) =>
+      updateSettings((s) => {
+        const existing = s.stock?.[id];
+        if (!existing) return s;
+        const nextCount = Math.max(0, Math.round((Number(existing.count || 0) + delta) * 10) / 10);
+        return {
+          ...s,
+          stock: {
+            ...s.stock,
+            [id]: {
+              ...existing,
+              count: nextCount,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        };
+      }),
+    [updateSettings],
+  );
+
+  const removeStock = useCallback(
+    (id) =>
+      updateSettings((s) => {
+        const nextStock = { ...(s.stock || {}) };
+        delete nextStock[id];
+        return { ...s, stock: nextStock };
+      }),
+    [updateSettings],
+  );
+
   const addCustom = useCallback(
-    ({ name, dose, time }) => {
+    ({ name, dose, time, initialStock, remindAt, unit }) => {
       const id = `custom_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      return updateSettings((s) => ({
-        ...s,
-        custom: [...s.custom, { id, name, dose, time }],
-        enabled: { ...s.enabled, [id]: true },
-        times: { ...s.times, [id]: time },
-      }));
+      return updateSettings((s) => {
+        const nextStock = { ...(s.stock || {}) };
+        const parsedCount = Number(initialStock);
+        if (initialStock !== '' && initialStock !== undefined && Number.isFinite(parsedCount) && parsedCount >= 0) {
+          const normalized = normalizeStockEntry({
+            count: parsedCount,
+            unit: unit || 'tablet',
+            perDose: 1,
+            remindAt: remindAt !== '' && remindAt !== undefined ? Number(remindAt) : 5,
+            updatedAt: new Date().toISOString(),
+          });
+          if (normalized) nextStock[id] = normalized;
+        }
+        return {
+          ...s,
+          custom: [...s.custom, { id, name, dose, time }],
+          enabled: { ...s.enabled, [id]: true },
+          times: { ...s.times, [id]: time },
+          stock: nextStock,
+        };
+      });
     },
     [updateSettings],
   );
@@ -111,9 +192,11 @@ export function useSupplements(trimesterNumber = 1) {
       updateSettings((s) => {
         const enabled = { ...s.enabled };
         const times = { ...s.times };
+        const stock = { ...(s.stock || {}) };
         delete enabled[id];
         delete times[id];
-        return { ...s, custom: s.custom.filter((c) => c.id !== id), enabled, times };
+        delete stock[id];
+        return { ...s, custom: s.custom.filter((c) => c.id !== id), enabled, times, stock };
       }),
     [updateSettings],
   );
@@ -124,6 +207,8 @@ export function useSupplements(trimesterNumber = 1) {
     settings,
     reminders,
     activeReminders,
+    lowStockReminders,
+    trackedStockReminders,
     takenIds,
     history,
     doneCount,
@@ -131,6 +216,9 @@ export function useSupplements(trimesterNumber = 1) {
     toggleTaken,
     setEnabled,
     setTime,
+    setStock,
+    adjustStock,
+    removeStock,
     addCustom,
     removeCustom,
   };

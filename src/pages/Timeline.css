@@ -336,11 +336,7 @@
 
 .timeline-visual-tip__img {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-light);
-  display: block;
 }
 
 .timeline-visual-tip__body strong {

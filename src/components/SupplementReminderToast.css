@@ -48,6 +48,16 @@
   flex-shrink: 0;
 }
 
+.supp-toast--stock {
+  border-color: rgba(var(--color-accent-rgb), 0.45);
+  border-left-color: var(--color-accent);
+}
+
+.supp-toast__icon--stock {
+  background: var(--color-accent-light);
+  color: var(--color-accent-dark);
+}
+
 .supp-toast__body {
   flex: 1;
   min-width: 0;

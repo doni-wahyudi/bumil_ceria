@@ -1,5 +1,5 @@
 // Bumil Ceria PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v14';
+const CACHE_NAME = 'bumilceria-cache-v15';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,
@@ -20,6 +20,22 @@ const STATIC_ASSETS = [
   `${BASE}/illustrations/tip-cat-cow.jpg`,
   `${BASE}/illustrations/tip-side-sleep.jpg`,
   `${BASE}/illustrations/tip-deep-breath.jpg`,
+  `${BASE}/illustrations/tip-leg-elevate.jpeg`,
+  `${BASE}/illustrations/tip-small-meal.jpeg`,
+  `${BASE}/illustrations/act-morning-walk.jpeg`,
+  `${BASE}/illustrations/act-morning-sun.jpeg`,
+  `${BASE}/illustrations/act-swimming.jpeg`,
+  `${BASE}/illustrations/act-kegel.jpeg`,
+  `${BASE}/illustrations/act-bonding.jpeg`,
+  `${BASE}/illustrations/yoga-butterfly.jpeg`,
+  `${BASE}/illustrations/yoga-wide-child.jpeg`,
+  `${BASE}/illustrations/yoga-ball-circles.jpeg`,
+  `${BASE}/illustrations/yoga-ball-squat.jpeg`,
+  `${BASE}/illustrations/yoga-ball-lean.jpeg`,
+  `${BASE}/illustrations/yoga-props-reclined.jpeg`,
+  `${BASE}/illustrations/yoga-props-chair.jpeg`,
+  `${BASE}/illustrations/yoga-kettleball-squat.jpeg`,
+  `${BASE}/illustrations/yoga-band-row.jpeg`,
 ];
 
 self.addEventListener('install', (event) => {

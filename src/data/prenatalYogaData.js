@@ -37,6 +37,7 @@ export const YOGA_POSES = [
     durationSec: 90,
     repsLabel: '6 - 8 siklus napas',
     visual: 'illustrations/tip-cat-cow.jpg',
+    visualGif: 'illustrations/tip-cat-cow.gif',
     visualAlt: 'Ilustrasi Mama melakukan pose peregangan Cat-Cow di atas matras',
     benefit: 'Melemaskan otot punggung bawah, mengurangi nyeri pinggang, dan memberi ruang nyaman bagi posisi janin.',
     steps: [
@@ -54,7 +55,7 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 120,
     repsLabel: '8 - 10 napas tenang',
-    visual: 'illustrations/tip-deep-breath.jpg',
+    visual: 'illustrations/yoga-butterfly.jpeg',
     visualAlt: 'Ilustrasi Mama duduk bersila tenang dengan kedua telapak kaki mendekat',
     benefit: 'Membuka area panggul dan paha dalam secara lembut serta melatih ketenangan napas menjelang persalinan.',
     steps: [
@@ -72,6 +73,8 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 90,
     repsLabel: '5 - 8 napas dalam',
+    visual: 'illustrations/yoga-wide-child.jpeg',
+    visualAlt: 'Ilustrasi Mama melakukan pose Child Pose dengan lutut terbuka lebar memberi ruang bagi perut',
     benefit: 'Mengistirahatkan punggung bawah, bahu, serta meredakan rasa penuh atau tegang di area pinggul.',
     steps: [
       'Dari posisi berlutut, lebarkan kedua lutut sejauh tepi matras sambil mempertemukan ibu jari kaki di belakang.',
@@ -108,6 +111,9 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 120,
     repsLabel: '8 putaran searah + 8 arah balik',
+    visual: 'illustrations/yoga-ball-circles.jpeg',
+    visualGif: 'illustrations/yoga-ball-circles.gif',
+    visualAlt: 'Ilustrasi Mama duduk stabil memutar panggul di atas Gym Ball',
     benefit: 'Meredakan nyeri punggung bawah, melumasi sendi panggul, dan membantu kepala janin turun optimal ke panggul di TM 3.',
     steps: [
       'Duduk stabil di tengah gym ball dengan kedua kaki menapak rata selebar bahu dan lutut sedikit lebih rendah dari pinggul.',
@@ -124,6 +130,9 @@ export const YOGA_POSES = [
     trimesters: [2, 3],
     durationSec: 90,
     repsLabel: '1 - 2 menit lembut',
+    visual: 'illustrations/yoga-ball-circles.jpeg',
+    visualGif: 'illustrations/yoga-ball-circles.gif',
+    visualAlt: 'Ilustrasi Mama mengayun pinggul lembut di atas Gym Ball',
     benefit: 'Gerakan asimetris lembut ini sangat membantu melemaskan ligamen rahim dan sangat bermanfaat saat menghadapi kontraksi awal persalinan.',
     steps: [
       'Duduk nyaman di atas gym ball dengan kaki terbuka cukup lebar menapak lantai.',
@@ -140,6 +149,9 @@ export const YOGA_POSES = [
     trimesters: [2, 3],
     durationSec: 90,
     repsLabel: '6 - 8 repetisi perlahan',
+    visual: 'illustrations/yoga-ball-squat.jpeg',
+    visualGif: 'illustrations/yoga-ball-squat.gif',
+    visualAlt: 'Ilustrasi Mama melakukan half-squat aman bersandar Gym Ball di dinding',
     benefit: 'Memperkuat otot paha dan bokong untuk stamina persalinan sekaligus membuka pintu panggul hingga 28% lebih luas.',
     steps: [
       'Berdiri membelakangi dinding dengan gym ball menempel di punggung tengah/bawah.',
@@ -156,6 +168,9 @@ export const YOGA_POSES = [
     trimesters: [2, 3],
     durationSec: 120,
     repsLabel: '6 - 10 napas panjang',
+    visual: 'illustrations/yoga-ball-lean.jpeg',
+    visualGif: 'illustrations/yoga-ball-lean.gif',
+    visualAlt: 'Ilustrasi Mama berlutut memeluk Gym Ball sambil mengayunkan pinggul lembut',
     benefit: 'Posisi condong ke depan memanfaatkan gravitasi untuk mengurangi tekanan tulang belakang dan memberi ruang bagi punggung bayi berputar ke posisi optimal.',
     steps: [
       'Berlutut di atas matras atau bantal empuk di depan gym ball.',
@@ -174,6 +189,8 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 180,
     repsLabel: '3 menit relaksasi dalam',
+    visual: 'illustrations/yoga-props-reclined.jpeg',
+    visualAlt: 'Ilustrasi Mama bersandar miring 45 derajat di atas bolster dan bantal penopang lutut',
     benefit: 'Membuka dada yang sering terasa sesak saat hamil besar tanpa posisi terlentang rata, sekaligus menenangkan sistem saraf.',
     steps: [
       'Susun 2 bantal atau guling membentuk sandaran miring (sudut 30-45 derajat) agar punggung atas lebih tinggi dari pinggul.',
@@ -190,6 +207,8 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 90,
     repsLabel: '5 napas per sisi',
+    visual: 'illustrations/yoga-props-chair.jpeg',
+    visualAlt: 'Ilustrasi Mama duduk di kursi kokoh melakukan peregangan samping tubuh',
     benefit: 'Alternatif praktis kapan saja untuk Mama bekerja di kantor atau yang kurang nyaman turun ke lantai.',
     steps: [
       'Duduk di bagian depan kursi kokoh dengan kedua telapak kaki menapak penuh di lantai.',
@@ -224,6 +243,9 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 90,
     repsLabel: '8 - 10 repetisi pelan',
+    visual: 'illustrations/yoga-kettleball-squat.jpeg',
+    visualGif: 'illustrations/yoga-kettleball-squat.gif',
+    visualAlt: 'Ilustrasi Mama melakukan goblet squat ringan dengan kettlebell di depan kursi',
     benefit: 'Membangun kekuatan paha, bokong, dan otot inti tanpa membebani punggung bawah untuk menopang berat kehamilan yang bertambah.',
     steps: [
       'Berdiri di depan kursi kokoh dengan kaki selebar bahu lebih sedikit, pegang kettlebell atau botol air 2 liter di depan dada dengan kedua tangan.',
@@ -240,6 +262,9 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 90,
     repsLabel: '10 - 12 repetisi',
+    visual: 'illustrations/yoga-band-row.jpeg',
+    visualGif: 'illustrations/yoga-band-row.gif',
+    visualAlt: 'Ilustrasi Mama duduk menarik resistance band secara perlahan untuk melatih punggung',
     benefit: 'Menguatkan otot punggung atas dan bahu agar Mama tidak mudah bungkuk saat payudara membesar serta siap menggendong si Kecil nanti.',
     steps: [
       'Duduk tegak di kursi atau lantai dengan kaki sedikit menekuk di depan, kaitkan tengah resistance band pada telapak kaki atau kaki meja yang kokoh.',

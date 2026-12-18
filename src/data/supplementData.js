@@ -256,6 +256,69 @@ export function getSlotForTime(timeStr) {
   return TIME_SLOTS.find((slot) => mins >= slot.from && mins < slot.to) || TIME_SLOTS[0];
 }
 
+export const STOCK_UNITS = ['tablet', 'kapsul', 'sachet', 'botol', 'sendok'];
+
+export const STOCK_REMIND_PRESETS = [3, 5, 7, 10, 14];
+
+export function normalizeStockEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const count = Number(raw.count);
+  if (!Number.isFinite(count) || count < 0) return null;
+  const perDose = Math.max(0.5, Number(raw.perDose) || 1);
+  const remindAtRaw = Number(raw.remindAt);
+  const remindAt = Number.isFinite(remindAtRaw) && remindAtRaw >= 0 ? remindAtRaw : 5;
+  const unit = STOCK_UNITS.includes(raw.unit) ? raw.unit : 'tablet';
+  return {
+    count: Math.round(count * 10) / 10,
+    unit,
+    perDose: Math.round(perDose * 10) / 10,
+    remindAt: Math.round(remindAt * 10) / 10,
+    updatedAt: raw.updatedAt || null,
+  };
+}
+
+export function getStockStatus(rawStock, nowDate = new Date()) {
+  const stock = normalizeStockEntry(rawStock);
+  if (!stock) {
+    return {
+      isTracked: false,
+      remaining: 0,
+      unit: 'tablet',
+      perDose: 1,
+      remindAt: 5,
+      daysLeft: 0,
+      runOutDate: null,
+      level: 'untracked',
+      isLow: false,
+    };
+  }
+
+  const daysLeft = stock.perDose > 0 ? Math.floor(stock.count / stock.perDose) : 0;
+  let runOutDate = null;
+  if (stock.count > 0 && daysLeft >= 0) {
+    const d = new Date(nowDate);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + Math.max(0, daysLeft));
+    runOutDate = d;
+  }
+
+  const level =
+    stock.count <= 0 ? 'empty' : stock.count <= stock.remindAt ? 'low' : 'ok';
+
+  return {
+    isTracked: true,
+    remaining: stock.count,
+    unit: stock.unit,
+    perDose: stock.perDose,
+    remindAt: stock.remindAt,
+    daysLeft,
+    runOutDate,
+    level,
+    isLow: level === 'empty' || level === 'low',
+    updatedAt: stock.updatedAt,
+  };
+}
+
 /**
  * Merge static supplements and user custom reminders with saved settings into a flat, sorted list.
  * Default enabled state adapts automatically to the current trimester unless manually toggled.
@@ -263,11 +326,13 @@ export function getSlotForTime(timeStr) {
 export function buildReminderList(settings, trimesterNumber = 1) {
   const enabledMap = settings?.enabled || {};
   const timeMap = settings?.times || {};
+  const stockMap = settings?.stock || {};
   const customList = Array.isArray(settings?.custom) ? settings.custom : [];
   const tm = [1, 2, 3].includes(trimesterNumber) ? trimesterNumber : 1;
 
   const builtIn = SUPPLEMENTS.map((def) => {
     const defaultForTrimester = Boolean(def.defaultEnabledByTrimester?.[tm]);
+    const stock = getStockStatus(stockMap[def.id]);
     return {
       id: def.id,
       name: def.name,
@@ -278,6 +343,7 @@ export function buildReminderList(settings, trimesterNumber = 1) {
       relevantNow: def.trimesters.includes(tm),
       recommendedNow: defaultForTrimester,
       trimesterNote: def.trimesterNotes?.[tm] || def.focus,
+      stock,
       def,
     };
   });
@@ -292,12 +358,27 @@ export function buildReminderList(settings, trimesterNumber = 1) {
     relevantNow: true,
     recommendedNow: true,
     trimesterNote: '',
+    stock: getStockStatus(stockMap[c.id]),
     def: null,
   }));
 
   return [...builtIn, ...custom].sort(
     (a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0),
   );
+}
+
+/**
+ * Return supplements with tracked stock at or below their user-configured reminder threshold.
+ */
+export function getLowStockReminders(reminders) {
+  return reminders
+    .filter((r) => r.stock?.isTracked && r.stock.isLow)
+    .sort((a, b) => {
+      if (a.stock.level !== b.stock.level) {
+        return a.stock.level === 'empty' ? -1 : 1;
+      }
+      return a.stock.remaining - b.stock.remaining;
+    });
 }
 
 const IRON_IDS = ['ttd', 'mms'];

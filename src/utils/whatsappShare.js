@@ -137,3 +137,18 @@ export function buildJournalRecapMessage({
   lines.push('\nMohon doa dan dukungannya terus ya Pa!');
   return lines.join('\n');
 }
+
+export function buildSupplementRestockMessage({ profile, items = [] }) {
+  const mama = profile?.mamaName || 'Mama';
+  const lines = [`Daftar Belanja Suplemen ${mama} (Stok Menipis)`];
+  items.forEach((item, idx) => {
+    const st = item.stock;
+    const statusStr =
+      st.remaining <= 0
+        ? 'HABIS'
+        : `sisa ${st.remaining} ${st.unit} (~${st.daysLeft} hari)`;
+    lines.push(`${idx + 1}. ${item.name} (${statusStr})`);
+  });
+  lines.push('\nBantu belikan sebelum habis ya Pa, terima kasih banyak!');
+  return lines.join('\n');
+}

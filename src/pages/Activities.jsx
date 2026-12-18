@@ -25,6 +25,7 @@ import {
   EXERCISE_STOP_SIGNALS,
 } from '../data/activitiesData';
 import { formatLocalYMD } from '../utils/pregnancyCalc';
+import VisualGuideMedia from '../components/VisualGuideMedia';
 import './Activities.css';
 
 function getLogsKey(pregnancyId) {
@@ -243,12 +244,11 @@ function Activities() {
 
                 {isOpen && (
                   <div id={`act-detail-${act.id}`} className="act-detail">
-                    {act.visual && (
-                      <img
-                        src={`${baseUrl}${act.visual}`}
+                    {(act.visual || act.visualGif) && (
+                      <VisualGuideMedia
+                        gifSrc={act.visualGif}
+                        stillSrc={act.visual}
                         alt={`Ilustrasi ${act.title}`}
-                        width={320}
-                        height={240}
                         className="act-detail__img"
                       />
                     )}

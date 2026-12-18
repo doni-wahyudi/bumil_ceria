@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Pill,
@@ -17,12 +17,16 @@ import {
   Clock,
   CalendarPlus,
   Camera,
+  Package,
+  MessageCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
 import { exportSupplementsToCalendar } from '../utils/calendarExport';
 import { getTTDStats } from '../utils/storage';
+import { openWhatsAppMessage, buildSupplementRestockMessage } from '../utils/whatsappShare';
 import SupplementGapAnalyzer from '../components/SupplementGapAnalyzer';
+import SupplementStockTracker from '../components/SupplementStockTracker';
 import {
   SUPPLEMENTS,
   SUPPLEMENT_SAFETY_NOTES,
@@ -47,28 +51,46 @@ const KIND_LABEL = {
 
 function Supplements() {
   const navigate = useNavigate();
-  const { pregnancyData, activePregnancyId } = useApp();
+  const [searchParams] = useSearchParams();
+  const { profile, pregnancyData, activePregnancyId } = useApp();
   const trimester = pregnancyData?.trimester?.number || 1;
   const {
     todayStr,
     reminders,
     activeReminders,
+    lowStockReminders,
     takenIds,
     doneCount,
     totalCount,
     toggleTaken,
     setEnabled,
     setTime,
+    setStock,
+    adjustStock,
+    removeStock,
     addCustom,
     removeCustom,
   } = useSupplements(trimester);
 
-  const [tab, setTab] = useState('jadwal');
+  const tabParam = searchParams.get('tab');
+  const resolvedInitialTab = ['jadwal', 'stok', 'komposisi', 'panduan'].includes(tabParam)
+    ? tabParam
+    : 'jadwal';
+  const [tabState, setTabState] = useState({ key: tabParam || '', tab: resolvedInitialTab });
+  const tab = tabState.key === (tabParam || '') ? tabState.tab : resolvedInitialTab;
+  const setTab = (nextTab) => setTabState({ key: tabParam || '', tab: nextTab });
+
   const [openGuideId, setOpenGuideId] = useState(null);
   const [permission, setPermission] = useState(() => getNotificationPermission());
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
   const [draftTimes, setDraftTimes] = useState({});
-  const [form, setForm] = useState({ name: '', dose: '', time: '09:00' });
+  const [form, setForm] = useState({
+    name: '',
+    dose: '',
+    time: '09:00',
+    initialStock: '',
+    remindAt: '5',
+  });
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
@@ -116,8 +138,14 @@ function Supplements() {
       return;
     }
     setFormError('');
-    await addCustom({ name, dose: form.dose.trim(), time: form.time || '09:00' });
-    setForm({ name: '', dose: '', time: '09:00' });
+    await addCustom({
+      name,
+      dose: form.dose.trim(),
+      time: form.time || '09:00',
+      initialStock: form.initialStock,
+      remindAt: form.remindAt,
+    });
+    setForm({ name: '', dose: '', time: '09:00', initialStock: '', remindAt: '5' });
   };
 
   const commitTime = (id, fallbackTime) => {
@@ -152,6 +180,20 @@ function Supplements() {
         <div className="sp-row__info">
           <strong className="sp-row__name">{item.name}</strong>
           <span className="sp-row__dose">{item.dose || 'Dosis sesuai anjuran'}</span>
+          {item.stock?.isTracked && (
+            <button
+              type="button"
+              className={`sp-stock-pill sp-stock-pill--${item.stock.level} tabular-nums`}
+              onClick={() => setTab('stok')}
+            >
+              <Package size={12} aria-hidden="true" />
+              <span>
+                {item.stock.remaining <= 0
+                  ? 'Stok habis'
+                  : `Sisa ${item.stock.remaining} ${item.stock.unit} (~${item.stock.daysLeft} hr)`}
+              </span>
+            </button>
+          )}
           {item.trimesterNote && (
             <span className="sp-row__hint">{item.trimesterNote}</span>
           )}
@@ -298,6 +340,51 @@ function Supplements() {
         </div>
       </section>
 
+      {lowStockReminders.length > 0 && (
+        <section className="sp-low-stock card animate-fade-in-up" role="alert" aria-label="Pengingat stok suplemen menipis">
+          <div className="sp-low-stock__head">
+            <AlertTriangle size={18} aria-hidden="true" />
+            <div className="sp-low-stock__body">
+              <strong>
+                {lowStockReminders.length} suplemen hampir habis / habis
+              </strong>
+              <span className="tabular-nums">
+                {lowStockReminders
+                  .map((r) =>
+                    r.stock.remaining <= 0
+                      ? `${r.name} (Habis)`
+                      : `${r.name} (sisa ${r.stock.remaining} ${r.stock.unit})`,
+                  )
+                  .join(' · ')}
+              </span>
+            </div>
+          </div>
+          <div className="sp-low-stock__actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setTab('stok')}
+            >
+              <Package size={14} aria-hidden="true" />
+              <span>Atur / Restok</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() =>
+                openWhatsAppMessage(
+                  profile?.papaWhatsapp || '',
+                  buildSupplementRestockMessage({ profile, items: lowStockReminders }),
+                )
+              }
+            >
+              <MessageCircle size={14} aria-hidden="true" />
+              <span>Titip Beli via WA</span>
+            </button>
+          </div>
+        </section>
+      )}
+
       <div className="sp-tabs" role="tablist" aria-label="Menu suplemen">
         <button
           type="button"
@@ -314,6 +401,21 @@ function Supplements() {
         <button
           type="button"
           role="tab"
+          id="sp-tab-stok"
+          aria-selected={tab === 'stok'}
+          aria-controls="sp-panel-stok"
+          className={`sp-tab ${tab === 'stok' ? 'sp-tab--active' : ''}`}
+          onClick={() => setTab('stok')}
+        >
+          <Package size={15} aria-hidden="true" />
+          <span>
+            Stok
+            {lowStockReminders.length > 0 ? ` (${lowStockReminders.length})` : ''}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
           id="sp-tab-komposisi"
           aria-selected={tab === 'komposisi'}
           aria-controls="sp-panel-komposisi"
@@ -321,7 +423,7 @@ function Supplements() {
           onClick={() => setTab('komposisi')}
         >
           <Camera size={15} aria-hidden="true" />
-          <span>Cek Komposisi</span>
+          <span>Komposisi</span>
         </button>
         <button
           type="button"
@@ -457,6 +559,32 @@ function Supplements() {
                 />
               </div>
             </div>
+            <div className="sp-field-row">
+              <div className="sp-field">
+                <label htmlFor="sp-custom-stock">Stok awal (opsional)</label>
+                <input
+                  id="sp-custom-stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.initialStock}
+                  onChange={(e) => setForm((prev) => ({ ...prev, initialStock: e.target.value }))}
+                  placeholder="Contoh: 30"
+                />
+              </div>
+              <div className="sp-field">
+                <label htmlFor="sp-custom-remind">Ingatkan saat sisa &le;</label>
+                <input
+                  id="sp-custom-remind"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.remindAt}
+                  onChange={(e) => setForm((prev) => ({ ...prev, remindAt: e.target.value }))}
+                  placeholder="5"
+                />
+              </div>
+            </div>
             {formError && (
               <p className="sp-error" role="alert">
                 {formError}
@@ -467,6 +595,19 @@ function Supplements() {
               <span>Tambah Pengingat</span>
             </button>
           </form>
+        </div>
+      )}
+
+      {tab === 'stok' && (
+        <div id="sp-panel-stok" role="tabpanel" aria-labelledby="sp-tab-stok" className="sp-section">
+          <SupplementStockTracker
+            reminders={reminders}
+            lowStockReminders={lowStockReminders}
+            profile={profile}
+            onSetStock={setStock}
+            onAdjustStock={adjustStock}
+            onRemoveStock={removeStock}
+          />
         </div>
       )}
 

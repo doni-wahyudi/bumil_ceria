@@ -14,7 +14,8 @@ import './GlobalSearchModal.css';
 const QUICK_SUGGESTIONS = ['nanas', 'kalsium', 'mual', 'doa', 'nama bayi', 'kafein'];
 
 const FEATURE_PAGES = [
-  { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal & panduan dosis', path: '/supplements', cat: 'Fitur' },
+  { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal, cek komposisi & panduan dosis', path: '/supplements', cat: 'Fitur' },
+  { title: 'Pelacak Stok & Pengingat Beli Suplemen', snippet: 'Pantau sisa tablet/kapsul, atur batas pengingat beli & kirim daftar ke WA Papa', path: '/supplements?tab=stok', cat: 'Fitur' },
   { title: 'Pelacak Gejala & Keluhan Harian', snippet: 'Catat mual, pusing, tidur & cetak rekap 7-30 hari untuk dokter', path: '/symptom-tracker', cat: 'Fitur' },
   { title: 'Rencana Persalinan (Birth Plan)', snippet: 'Susun harapan ruang bersalin, IMD, manajemen nyeri & cetak PDF', path: '/birth-plan', cat: 'Fitur' },
   { title: 'Mode Pasca-Persalinan (Nifas & ASI)', snippet: 'Panduan nifas 40 hari, pelacak menyusui & checklist imunisasi', path: '/postpartum', cat: 'Fitur' },
