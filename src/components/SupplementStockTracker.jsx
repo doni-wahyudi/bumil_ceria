@@ -27,16 +27,29 @@ function SupplementStockTracker({
   onSetStock,
   onAdjustStock,
   onRemoveStock,
+  onSetBrand,
+  onAddBrand,
 }) {
   const [editingId, setEditingId] = useState(null);
   const [setupId, setSetupId] = useState(null);
   const [setupForm, setSetupForm] = useState({
+    brand: '',
     count: '30',
     unit: 'tablet',
     perDose: '1',
     remindAt: '5',
   });
   const [setupError, setSetupError] = useState('');
+  const [showAddBrand, setShowAddBrand] = useState(false);
+  const [brandForm, setBrandForm] = useState({
+    name: '',
+    dose: '1 tablet/kapsul per hari',
+    time: '08:00',
+    count: '30',
+    unit: 'kapsul',
+    remindAt: '5',
+  });
+  const [brandError, setBrandError] = useState('');
 
   const tracked = reminders
     .filter((r) => r.stock?.isTracked)
@@ -55,6 +68,7 @@ function SupplementStockTracker({
     setSetupError('');
     const guessUnit = /kapsul/i.test(item.dose || '') ? 'kapsul' : 'tablet';
     setSetupForm({
+      brand: item.brand || '',
       count: '30',
       unit: guessUnit,
       perDose: '1',
@@ -76,6 +90,9 @@ function SupplementStockTracker({
       return;
     }
     setSetupError('');
+    if (onSetBrand && setupForm.brand !== undefined) {
+      onSetBrand(itemId, setupForm.brand);
+    }
     onSetStock(itemId, {
       count,
       unit: setupForm.unit,
@@ -83,6 +100,40 @@ function SupplementStockTracker({
       remindAt,
     });
     setSetupId(null);
+  };
+
+  const handleAddBrandSubmit = async (e) => {
+    e.preventDefault();
+    const name = brandForm.name.trim();
+    const count = parseFloat(brandForm.count);
+    const remindAt = parseFloat(brandForm.remindAt);
+    if (!name) {
+      setBrandError('Tuliskan nama merek suplemen terlebih dahulu.');
+      return;
+    }
+    if (!Number.isFinite(count) || count < 0) {
+      setBrandError('Isi jumlah stok awal dengan angka 0 atau lebih.');
+      return;
+    }
+    setBrandError('');
+    await onAddBrand?.({
+      name,
+      dose: brandForm.dose.trim() || `1 ${brandForm.unit} per hari`,
+      time: brandForm.time || '08:00',
+      initialStock: count,
+      unit: brandForm.unit || 'kapsul',
+      remindAt: Number.isFinite(remindAt) && remindAt >= 0 ? remindAt : 5,
+      source: 'manual',
+    });
+    setBrandForm({
+      name: '',
+      dose: '1 tablet/kapsul per hari',
+      time: '08:00',
+      count: '30',
+      unit: 'kapsul',
+      remindAt: '5',
+    });
+    setShowAddBrand(false);
   };
 
   const handleShareShoppingWA = () => {
@@ -134,6 +185,90 @@ function SupplementStockTracker({
           </div>
         )}
 
+        {onAddBrand && (
+          <div className="sst-add-brand-wrap">
+            <button
+              type="button"
+              className="btn btn-primary btn-full sst-add-brand-btn"
+              onClick={() => setShowAddBrand((v) => !v)}
+              aria-expanded={showAddBrand}
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>{showAddBrand ? 'Tutup Form Merek Baru' : 'Tambah Varian Merek Suplemen & Stok'}</span>
+            </button>
+            {showAddBrand && (
+              <form className="sst-setup-form sst-brand-form" onSubmit={handleAddBrandSubmit}>
+                <div className="sst-field">
+                  <label htmlFor="sst-new-brand-name">Nama Merek / Varian Suplemen</label>
+                  <input
+                    id="sst-new-brand-name"
+                    type="text"
+                    placeholder="Contoh: Folamil Genio / Blackmores / Cal-95"
+                    value={brandForm.name}
+                    onChange={(e) => setBrandForm((p) => ({ ...p, name: e.target.value }))}
+                  />
+                </div>
+                <div className="sst-editor__grid">
+                  <div className="sst-field">
+                    <label htmlFor="sst-new-brand-count">Jumlah Stok Saat Ini</label>
+                    <input
+                      id="sst-new-brand-count"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={brandForm.count}
+                      onChange={(e) => setBrandForm((p) => ({ ...p, count: e.target.value }))}
+                    />
+                  </div>
+                  <div className="sst-field">
+                    <label htmlFor="sst-new-brand-unit">Satuan</label>
+                    <select
+                      id="sst-new-brand-unit"
+                      value={brandForm.unit}
+                      onChange={(e) => setBrandForm((p) => ({ ...p, unit: e.target.value }))}
+                    >
+                      {STOCK_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="sst-field">
+                    <label htmlFor="sst-new-brand-remind">Ingatkan jika sisa &le;</label>
+                    <input
+                      id="sst-new-brand-remind"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={brandForm.remindAt}
+                      onChange={(e) => setBrandForm((p) => ({ ...p, remindAt: e.target.value }))}
+                    />
+                  </div>
+                  <div className="sst-field">
+                    <label htmlFor="sst-new-brand-time">Jam Minum</label>
+                    <input
+                      id="sst-new-brand-time"
+                      type="time"
+                      value={brandForm.time}
+                      onChange={(e) => setBrandForm((p) => ({ ...p, time: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                {brandError && (
+                  <p className="sst-error" role="alert">
+                    {brandError}
+                  </p>
+                )}
+                <button type="submit" className="btn btn-primary btn-sm">
+                  <Check size={15} aria-hidden="true" />
+                  <span>Simpan Merek &amp; Mulai Lacak</span>
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
         {tracked.length > 0 && (
           <button
             type="button"
@@ -174,7 +309,7 @@ function SupplementStockTracker({
                 >
                   <div className="sst-card__head">
                     <div className="sst-card__title-wrap">
-                      <strong>{item.name}</strong>
+                      <strong>{item.displayName || item.name}</strong>
                       <span className={`sst-badge sst-badge--${st.level}`}>
                         {statusLabel}
                       </span>
@@ -274,6 +409,18 @@ function SupplementStockTracker({
                   {/* Expanded Threshold & Settings Panel */}
                   {isEditing && (
                     <div className="sst-editor">
+                      {onSetBrand && (
+                        <div className="sst-field">
+                          <label htmlFor={`sst-brand-${item.id}`}>Varian Merek yang Dikonsumsi (opsional)</label>
+                          <input
+                            id={`sst-brand-${item.id}`}
+                            type="text"
+                            placeholder="Contoh: Folamil Genio / Cal-95 / Prove D3"
+                            value={item.brand || ''}
+                            onChange={(e) => onSetBrand(item.id, e.target.value)}
+                          />
+                        </div>
+                      )}
                       <div className="sst-editor__presets">
                         <span className="sst-editor__label">
                           Pilih cepat batas pengingat (sisa berapa {st.unit}):
@@ -387,7 +534,7 @@ function SupplementStockTracker({
                 <div key={item.id} className="sst-untracked card">
                   <div className="sst-untracked__row">
                     <div className="sst-untracked__info">
-                      <strong>{item.name}</strong>
+                      <strong>{item.displayName || item.name}</strong>
                       <span>{item.dose || 'Jadwal aktif'}</span>
                     </div>
                     <button
@@ -406,6 +553,20 @@ function SupplementStockTracker({
                       className="sst-setup-form"
                       onSubmit={(e) => handleSaveSetup(e, item.id)}
                     >
+                      {onSetBrand && (
+                        <div className="sst-field">
+                          <label htmlFor={`setup-brand-${item.id}`}>Varian merek yang dikonsumsi (opsional)</label>
+                          <input
+                            id={`setup-brand-${item.id}`}
+                            type="text"
+                            placeholder="Contoh: Folamil Genio / Cal-95 / Prove D3"
+                            value={setupForm.brand}
+                            onChange={(e) =>
+                              setSetupForm((p) => ({ ...p, brand: e.target.value }))
+                            }
+                          />
+                        </div>
+                      )}
                       <div className="sst-editor__grid">
                         <div className="sst-field">
                           <label htmlFor={`setup-count-${item.id}`}>Jumlah stok sekarang</label>

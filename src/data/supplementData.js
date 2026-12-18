@@ -327,15 +327,19 @@ export function buildReminderList(settings, trimesterNumber = 1) {
   const enabledMap = settings?.enabled || {};
   const timeMap = settings?.times || {};
   const stockMap = settings?.stock || {};
+  const brandMap = settings?.brands || {};
   const customList = Array.isArray(settings?.custom) ? settings.custom : [];
   const tm = [1, 2, 3].includes(trimesterNumber) ? trimesterNumber : 1;
 
   const builtIn = SUPPLEMENTS.map((def) => {
     const defaultForTrimester = Boolean(def.defaultEnabledByTrimester?.[tm]);
     const stock = getStockStatus(stockMap[def.id]);
+    const brand = String(brandMap[def.id] || '').trim();
     return {
       id: def.id,
       name: def.name,
+      brand,
+      displayName: brand ? `${def.name} (${brand})` : def.name,
       dose: def.dose,
       time: timeMap[def.id] || def.defaultTime,
       enabled: enabledMap[def.id] ?? defaultForTrimester,
@@ -348,19 +352,27 @@ export function buildReminderList(settings, trimesterNumber = 1) {
     };
   });
 
-  const custom = customList.map((c) => ({
-    id: c.id,
-    name: c.name,
-    dose: c.dose || '',
-    time: timeMap[c.id] || c.time || '09:00',
-    enabled: enabledMap[c.id] ?? true,
-    isCustom: true,
-    relevantNow: true,
-    recommendedNow: true,
-    trimesterNote: '',
-    stock: getStockStatus(stockMap[c.id]),
-    def: null,
-  }));
+  const custom = customList.map((c) => {
+    const brand = String(brandMap[c.id] ?? c.brand ?? '').trim();
+    return {
+      id: c.id,
+      name: c.name,
+      brand,
+      displayName: brand && brand.toLowerCase() !== String(c.name || '').toLowerCase()
+        ? `${c.name} (${brand})`
+        : c.name,
+      dose: c.dose || '',
+      time: timeMap[c.id] || c.time || '09:00',
+      enabled: enabledMap[c.id] ?? true,
+      isCustom: true,
+      source: c.source || 'manual',
+      relevantNow: true,
+      recommendedNow: true,
+      trimesterNote: c.source === 'scan' ? 'Ditambahkan dari Scan Komposisi' : '',
+      stock: getStockStatus(stockMap[c.id]),
+      def: null,
+    };
+  });
 
   return [...builtIn, ...custom].sort(
     (a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0),

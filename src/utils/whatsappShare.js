@@ -147,7 +147,7 @@ export function buildSupplementRestockMessage({ profile, items = [] }) {
       st.remaining <= 0
         ? 'HABIS'
         : `sisa ${st.remaining} ${st.unit} (~${st.daysLeft} hari)`;
-    lines.push(`${idx + 1}. ${item.name} (${statusStr})`);
+    lines.push(`${idx + 1}. ${item.displayName || item.name} (${statusStr})`);
   });
   lines.push('\nBantu belikan sebelum habis ya Pa, terima kasih banyak!');
   return lines.join('\n');

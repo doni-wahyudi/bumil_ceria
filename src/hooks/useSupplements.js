@@ -14,7 +14,7 @@ import {
   normalizeStockEntry,
 } from '../data/supplementData';
 
-const EMPTY_SETTINGS = { enabled: {}, times: {}, custom: [], stock: {} };
+const EMPTY_SETTINGS = { enabled: {}, times: {}, custom: [], stock: {}, brands: {} };
 
 /**
  * Shared supplement reminder & stock state. Every instance listens to the same change event,
@@ -85,6 +85,7 @@ export function useSupplements(trimesterNumber = 1) {
         times: { ...settings.times },
         custom: [...settings.custom],
         stock: { ...(settings.stock || {}) },
+        brands: { ...(settings.brands || {}) },
       });
       setSettings(next);
       await saveSupplementSettings(next);
@@ -99,6 +100,18 @@ export function useSupplements(trimesterNumber = 1) {
 
   const setTime = useCallback(
     (id, time) => updateSettings((s) => ({ ...s, times: { ...s.times, [id]: time } })),
+    [updateSettings],
+  );
+
+  const setBrand = useCallback(
+    (id, brandName) =>
+      updateSettings((s) => {
+        const clean = String(brandName || '').trim();
+        const nextBrands = { ...(s.brands || {}) };
+        if (clean) nextBrands[id] = clean;
+        else delete nextBrands[id];
+        return { ...s, brands: nextBrands };
+      }),
     [updateSettings],
   );
 
@@ -160,29 +173,36 @@ export function useSupplements(trimesterNumber = 1) {
   );
 
   const addCustom = useCallback(
-    ({ name, dose, time, initialStock, remindAt, unit }) => {
+    ({ name, brand = '', dose = '', time = '08:00', initialStock, remindAt, unit, perDose = 1, source = 'manual' }) => {
+      const cleanName = String(name || '').trim();
+      const cleanBrand = String(brand || '').trim();
+      if (!cleanName) return Promise.resolve(null);
       const id = `custom_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
       return updateSettings((s) => {
         const nextStock = { ...(s.stock || {}) };
+        const nextBrands = { ...(s.brands || {}) };
+        if (cleanBrand) nextBrands[id] = cleanBrand;
         const parsedCount = Number(initialStock);
-        if (initialStock !== '' && initialStock !== undefined && Number.isFinite(parsedCount) && parsedCount >= 0) {
+        const parsedPerDose = Number(perDose);
+        if (initialStock !== '' && initialStock !== undefined && initialStock !== null && Number.isFinite(parsedCount) && parsedCount >= 0) {
           const normalized = normalizeStockEntry({
             count: parsedCount,
             unit: unit || 'tablet',
-            perDose: 1,
-            remindAt: remindAt !== '' && remindAt !== undefined ? Number(remindAt) : 5,
+            perDose: Number.isFinite(parsedPerDose) && parsedPerDose >= 0.5 ? parsedPerDose : 1,
+            remindAt: remindAt !== '' && remindAt !== undefined && remindAt !== null ? Number(remindAt) : 5,
             updatedAt: new Date().toISOString(),
           });
           if (normalized) nextStock[id] = normalized;
         }
         return {
           ...s,
-          custom: [...s.custom, { id, name, dose, time }],
+          custom: [...s.custom, { id, name: cleanName, brand: cleanBrand, dose: String(dose || '').trim(), time, source }],
           enabled: { ...s.enabled, [id]: true },
           times: { ...s.times, [id]: time },
           stock: nextStock,
+          brands: nextBrands,
         };
-      });
+      }).then(() => id);
     },
     [updateSettings],
   );
@@ -193,10 +213,12 @@ export function useSupplements(trimesterNumber = 1) {
         const enabled = { ...s.enabled };
         const times = { ...s.times };
         const stock = { ...(s.stock || {}) };
+        const brands = { ...(s.brands || {}) };
         delete enabled[id];
         delete times[id];
         delete stock[id];
-        return { ...s, custom: s.custom.filter((c) => c.id !== id), enabled, times, stock };
+        delete brands[id];
+        return { ...s, custom: s.custom.filter((c) => c.id !== id), enabled, times, stock, brands };
       }),
     [updateSettings],
   );
@@ -216,6 +238,7 @@ export function useSupplements(trimesterNumber = 1) {
     toggleTaken,
     setEnabled,
     setTime,
+    setBrand,
     setStock,
     adjustStock,
     removeStock,

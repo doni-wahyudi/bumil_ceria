@@ -16,6 +16,7 @@ import { useSupplements } from '../hooks/useSupplements';
 import { usePwaInstall } from '../utils/pwaInstall';
 import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
 import { openTutorial } from '../utils/tutorialState';
+import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import './MobileStickyHeader.css';
 
 const ROUTE_TITLES = {
@@ -381,7 +382,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
                 onClick={() => setActiveHub(hub.id)}
               >
                 <img
-                  src={`${baseUrl}${hub.avatar}`}
+                  src={getRoleAvatarSrc(profile, hub.id, baseUrl)}
                   alt=""
                   width={22}
                   height={22}

@@ -32,6 +32,7 @@ import {
   SUPPLEMENT_SAFETY_NOTES,
   SUPPLEMENT_SOURCES,
   TIME_SLOTS,
+  STOCK_UNITS,
   getSlotForTime,
   getTimingConflicts,
   getDuplicateWarnings,
@@ -65,6 +66,7 @@ function Supplements() {
     toggleTaken,
     setEnabled,
     setTime,
+    setBrand,
     setStock,
     adjustStock,
     removeStock,
@@ -84,11 +86,14 @@ function Supplements() {
   const [permission, setPermission] = useState(() => getNotificationPermission());
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
   const [draftTimes, setDraftTimes] = useState({});
+  const [editingBrandId, setEditingBrandId] = useState(null);
+  const [brandDraft, setBrandDraft] = useState('');
   const [form, setForm] = useState({
     name: '',
     dose: '',
     time: '09:00',
     initialStock: '',
+    unit: 'tablet',
     remindAt: '5',
   });
   const [formError, setFormError] = useState('');
@@ -143,9 +148,11 @@ function Supplements() {
       dose: form.dose.trim(),
       time: form.time || '09:00',
       initialStock: form.initialStock,
+      unit: form.unit || 'tablet',
       remindAt: form.remindAt,
+      source: 'manual',
     });
-    setForm({ name: '', dose: '', time: '09:00', initialStock: '', remindAt: '5' });
+    setForm({ name: '', dose: '', time: '09:00', initialStock: '', unit: 'tablet', remindAt: '5' });
   };
 
   const commitTime = (id, fallbackTime) => {
@@ -178,21 +185,67 @@ function Supplements() {
         </button>
 
         <div className="sp-row__info">
-          <strong className="sp-row__name">{item.name}</strong>
+          <div className="sp-row__title-line">
+            <strong className="sp-row__name">{item.name}</strong>
+            {item.brand && (
+              <span className="sp-brand-tag">{item.brand}</span>
+            )}
+          </div>
           <span className="sp-row__dose">{item.dose || 'Dosis sesuai anjuran'}</span>
-          {item.stock?.isTracked && (
+          <div className="sp-row__meta-pills">
+            {item.stock?.isTracked && (
+              <button
+                type="button"
+                className={`sp-stock-pill sp-stock-pill--${item.stock.level} tabular-nums`}
+                onClick={() => setTab('stok')}
+              >
+                <Package size={12} aria-hidden="true" />
+                <span>
+                  {item.stock.remaining <= 0
+                    ? 'Stok habis'
+                    : `Sisa ${item.stock.remaining} ${item.stock.unit} (~${item.stock.daysLeft} hr)`}
+                </span>
+              </button>
+            )}
             <button
               type="button"
-              className={`sp-stock-pill sp-stock-pill--${item.stock.level} tabular-nums`}
-              onClick={() => setTab('stok')}
+              className="sp-brand-edit-pill"
+              onClick={() => {
+                if (editingBrandId === item.id) {
+                  setEditingBrandId(null);
+                } else {
+                  setEditingBrandId(item.id);
+                  setBrandDraft(item.brand || '');
+                }
+              }}
             >
-              <Package size={12} aria-hidden="true" />
-              <span>
-                {item.stock.remaining <= 0
-                  ? 'Stok habis'
-                  : `Sisa ${item.stock.remaining} ${item.stock.unit} (~${item.stock.daysLeft} hr)`}
-              </span>
+              {item.brand ? 'Ubah merek' : '+ Varian merek'}
             </button>
+          </div>
+          {editingBrandId === item.id && (
+            <form
+              className="sp-brand-inline-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setBrand(item.id, brandDraft);
+                setEditingBrandId(null);
+              }}
+            >
+              <label htmlFor={`sp-brand-input-${item.id}`} className="sr-only">
+                Varian merek {item.name}
+              </label>
+              <input
+                id={`sp-brand-input-${item.id}`}
+                type="text"
+                className="sp-brand-input"
+                value={brandDraft}
+                onChange={(e) => setBrandDraft(e.target.value)}
+                placeholder="Contoh: Folamil Genio / Cal-95 / Prove D3"
+              />
+              <button type="submit" className="btn btn-primary btn-sm sp-brand-save-btn">
+                Simpan
+              </button>
+            </form>
           )}
           {item.trimesterNote && (
             <span className="sp-row__hint">{item.trimesterNote}</span>
@@ -519,12 +572,12 @@ function Supplements() {
           )}
 
           <form className="sp-custom card" onSubmit={handleAddCustom}>
-            <h2 className="sp-group__title">Tambah pengingat suplemen atau obat resep</h2>
+            <h2 className="sp-group__title">Tambah merek suplemen atau obat resep</h2>
             <p className="sp-custom__hint">
-              Punya vitamin atau obat khusus dari dokter (seperti penguat kandungan, aspirin dosis rendah, atau vitamin lain)? Catat di sini agar Mama lebih tenang dan tidak mudah lupa.
+              Catat varian merek vitamin (seperti Folamil Genio, Blackmores, Cal-95, Prove D3) atau obat resep dokter lengkap dengan jumlah stok dan batas pengingat belinya.
             </p>
             <div className="sp-field">
-              <label htmlFor="sp-custom-name">Nama obat atau suplemen</label>
+              <label htmlFor="sp-custom-name">Nama merek suplemen / obat</label>
               <input
                 id="sp-custom-name"
                 type="text"
@@ -533,7 +586,7 @@ function Supplements() {
                   setForm((prev) => ({ ...prev, name: e.target.value }));
                   if (formError) setFormError('');
                 }}
-                placeholder="Contoh: Aspirin 80 mg"
+                placeholder="Contoh: Folamil Genio / Cal-95 / Aspirin 80 mg"
                 autoComplete="off"
               />
             </div>
@@ -545,7 +598,7 @@ function Supplements() {
                   type="text"
                   value={form.dose}
                   onChange={(e) => setForm((prev) => ({ ...prev, dose: e.target.value }))}
-                  placeholder="1 tablet setelah makan"
+                  placeholder="1 kapsul setelah makan"
                   autoComplete="off"
                 />
               </div>
@@ -573,7 +626,21 @@ function Supplements() {
                 />
               </div>
               <div className="sp-field">
-                <label htmlFor="sp-custom-remind">Ingatkan saat sisa &le;</label>
+                <label htmlFor="sp-custom-unit">Satuan</label>
+                <select
+                  id="sp-custom-unit"
+                  value={form.unit}
+                  onChange={(e) => setForm((prev) => ({ ...prev, unit: e.target.value }))}
+                >
+                  {STOCK_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sp-field">
+                <label htmlFor="sp-custom-remind">Ingat saat sisa &le;</label>
                 <input
                   id="sp-custom-remind"
                   type="number"
@@ -592,7 +659,7 @@ function Supplements() {
             )}
             <button type="submit" className="btn btn-primary sp-custom__submit">
               <Plus size={16} aria-hidden="true" />
-              <span>Tambah Pengingat</span>
+              <span>Tambah ke Jadwal &amp; Stok</span>
             </button>
           </form>
         </div>
@@ -607,13 +674,21 @@ function Supplements() {
             onSetStock={setStock}
             onAdjustStock={adjustStock}
             onRemoveStock={removeStock}
+            onSetBrand={setBrand}
+            onAddBrand={addCustom}
           />
         </div>
       )}
 
       {tab === 'komposisi' && (
         <div id="sp-panel-komposisi" role="tabpanel" aria-labelledby="sp-tab-komposisi" className="sp-section">
-          <SupplementGapAnalyzer trimester={trimester} pregnancyId={activePregnancyId} />
+          <SupplementGapAnalyzer
+            trimester={trimester}
+            pregnancyId={activePregnancyId}
+            reminders={reminders}
+            onAddBrandReminder={addCustom}
+            onGoToStock={() => setTab('stok')}
+          />
         </div>
       )}
 

@@ -279,6 +279,11 @@ export const CORE_TUTORIALS = {
         body: 'Lihat usia kehamilan, HPHT, dan HPL aktif di kartu ini. Semua hitungan aplikasi mengacu pada data di sini.',
       },
       {
+        target: '.profile-avatars-card',
+        title: 'Ubah foto profil keluarga',
+        body: 'Pasang foto Mama, Papa, atau foto/USG Si Kecil di sini. Kapan saja bisa dikembalikan ke ilustrasi bawaan.',
+      },
+      {
         target: '.profile-preg-card',
         title: 'Kelola profil kehamilan / anak',
         body: 'Ketuk "Tambah Anak" bila ingin mencatat kehamilan berikutnya secara terpisah tanpa menimpa data sebelumnya.',

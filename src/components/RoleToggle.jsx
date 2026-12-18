@@ -1,8 +1,9 @@
 import { useApp } from '../context/AppContext';
+import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import './RoleToggle.css';
 
 function RoleToggle() {
-  const { role, setRole } = useApp();
+  const { profile, role, setRole } = useApp();
   const baseUrl = import.meta.env.BASE_URL;
 
   return (
@@ -14,7 +15,7 @@ function RoleToggle() {
         aria-pressed={role === 'mama'}
       >
         <img
-          src={`${baseUrl}illustrations/role-mama.jpg`}
+          src={getRoleAvatarSrc(profile, 'mama', baseUrl)}
           alt=""
           width={22}
           height={22}
@@ -29,7 +30,7 @@ function RoleToggle() {
         aria-pressed={role === 'papa'}
       >
         <img
-          src={`${baseUrl}illustrations/role-papa.jpg`}
+          src={getRoleAvatarSrc(profile, 'papa', baseUrl)}
           alt=""
           width={22}
           height={22}

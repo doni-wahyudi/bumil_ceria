@@ -724,9 +724,10 @@ export async function getSupplementSettings() {
       times: parsed.times && typeof parsed.times === 'object' ? parsed.times : {},
       custom: Array.isArray(parsed.custom) ? parsed.custom : [],
       stock: parsed.stock && typeof parsed.stock === 'object' ? parsed.stock : {},
+      brands: parsed.brands && typeof parsed.brands === 'object' ? parsed.brands : {},
     };
   } catch {
-    return { ...DEFAULT_SUPPLEMENT_SETTINGS, stock: {} };
+    return { ...DEFAULT_SUPPLEMENT_SETTINGS, stock: {}, brands: {} };
   }
 }
 
@@ -736,6 +737,7 @@ export async function saveSupplementSettings(settings) {
     times: settings?.times || {},
     custom: Array.isArray(settings?.custom) ? settings.custom : [],
     stock: settings?.stock && typeof settings.stock === 'object' ? settings.stock : {},
+    brands: settings?.brands && typeof settings.brands === 'object' ? settings.brands : {},
   };
   localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS), JSON.stringify(clean));
   notifySupplementChange();
@@ -1693,12 +1695,14 @@ export async function fetchSupabaseToLocal() {
     for (const profData of profRows) {
       const pid = profData.pregnancy_id || DEFAULT_PREGNANCY_ID;
       restoredPregnancyIds.add(pid);
+      const existingLocal = await getProfile(pid);
       await saveProfile(
         {
           mamaName: profData.mama_name,
           papaName: profData.papa_name,
           childNumber: profData.child_number || 1,
           babyNickname: profData.baby_nickname || '',
+          avatars: existingLocal?.avatars || {},
           hpht: profData.hpht,
           insuranceType: profData.insurance_type,
           hospitalName: profData.hospital_name,

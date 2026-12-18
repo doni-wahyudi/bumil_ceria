@@ -26,6 +26,11 @@ import {
 import { calculateBMI } from '../utils/bmiTracker';
 import DueDateMethodInput from '../components/DueDateMethodInput';
 import {
+  getRoleAvatarSrc,
+  hasCustomRoleAvatar,
+  compressAvatarFile,
+} from '../utils/profileAvatars';
+import {
   AI_PROVIDER_PRESETS,
   getAIConfig,
   saveAIConfig,
@@ -67,6 +72,7 @@ import {
   Plus,
   Smartphone,
   RefreshCw,
+  Camera,
 } from 'lucide-react';
 import './Profile.css';
 
@@ -155,6 +161,8 @@ function Profile() {
   const [theme, setTheme] = useState(() => getStoredTheme());
   const pwa = usePwaInstall();
   const [pwaNotice, setPwaNotice] = useState('');
+  const [avatarError, setAvatarError] = useState('');
+  const [avatarBusyId, setAvatarBusyId] = useState(null);
 
   useEffect(() => {
     const onThemeChange = (e) => {
@@ -391,6 +399,40 @@ function Profile() {
     setTimeout(() => setSaved(false), 2000);
   };
 
+  const handleAvatarChange = async (roleId, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAvatarError('');
+    setAvatarBusyId(roleId);
+    try {
+      const dataUrl = await compressAvatarFile(file, 256);
+      await updateProfile({
+        avatars: {
+          ...(profile.avatars || {}),
+          [roleId]: dataUrl,
+        },
+      });
+      await refreshProfile();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setAvatarError(err?.message || 'Gagal mengganti foto profil.');
+    } finally {
+      setAvatarBusyId(null);
+    }
+  };
+
+  const handleAvatarReset = async (roleId) => {
+    setAvatarError('');
+    const nextAvatars = { ...(profile.avatars || {}) };
+    delete nextAvatars[roleId];
+    await updateProfile({ avatars: nextAvatars });
+    await refreshProfile();
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
   const handleReset = async () => {
     await resetAllData();
     await handleLogout();
@@ -487,6 +529,78 @@ function Profile() {
           <Clock size={18} color="var(--color-papa)" aria-hidden="true" />
           <span>Sisa Hari</span>
           <strong className="tabular-nums">{pregnancyData?.daysRemaining ?? '-'} hari</strong>
+        </div>
+      </section>
+
+      {/* Family Role Avatars Card */}
+      <section
+        className="profile-avatars-card card animate-fade-in-up"
+        style={{ animationDelay: '55ms' }}
+        aria-label="Foto profil Mama, Papa, dan Si Kecil"
+      >
+        <div className="profile-avatars-head">
+          <div>
+            <span className="eyebrow">Foto Profil Keluarga</span>
+            <p className="text-xs text-secondary" style={{ marginTop: 2 }}>
+              Ganti foto Mama, Papa, atau Si Kecil (USG/foto). Dikompres otomatis &amp; tersimpan privat di perangkat ini.
+            </p>
+          </div>
+        </div>
+        {avatarError && (
+          <p className="profile-avatars-error" role="alert">
+            {avatarError}
+          </p>
+        )}
+        <div className="profile-avatars-grid">
+          {[
+            { id: 'mama', label: profile.mamaName || 'Mama', roleText: 'Mama' },
+            { id: 'papa', label: profile.papaName || 'Papa', roleText: 'Papa' },
+            { id: 'baby', label: profile.babyNickname || 'Si Kecil', roleText: 'Si Kecil' },
+          ].map((member) => {
+            const custom = hasCustomRoleAvatar(profile, member.id);
+            const isBusy = avatarBusyId === member.id;
+            return (
+              <div key={member.id} className={`profile-avatar-tile profile-avatar-tile--${member.id}`}>
+                <div className="profile-avatar-ring">
+                  <img
+                    src={getRoleAvatarSrc(profile, member.id)}
+                    alt={`Foto profil ${member.label}`}
+                    width={68}
+                    height={68}
+                    className="profile-avatar-img"
+                  />
+                </div>
+                <strong className="profile-avatar-name">{member.label}</strong>
+                <span className="profile-avatar-role">{member.roleText}</span>
+                <label
+                  htmlFor={`profile-avatar-input-${member.id}`}
+                  className="btn btn-secondary btn-sm profile-avatar-btn"
+                >
+                  <Camera size={13} aria-hidden="true" />
+                  <span>{isBusy ? 'Memproses...' : 'Ubah'}</span>
+                </label>
+                <input
+                  id={`profile-avatar-input-${member.id}`}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={isBusy}
+                  onChange={(e) => handleAvatarChange(member.id, e)}
+                />
+                {custom && (
+                  <button
+                    type="button"
+                    className="profile-avatar-reset"
+                    onClick={() => handleAvatarReset(member.id)}
+                    aria-label={`Kembalikan ilustrasi bawaan untuk ${member.roleText}`}
+                  >
+                    <RotateCcw size={12} aria-hidden="true" />
+                    <span>Bawaan</span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 

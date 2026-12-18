@@ -472,3 +472,21 @@
   align-items: center;
   gap: 5px;
 }
+
+/* Quick Add Brand & Stock Form */
+.sst-add-brand-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.sst-brand-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+}

@@ -36,6 +36,7 @@ import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { getNextUSG } from '../data/usgSchedule';
 import { PAPA_DAILY_MISSIONS } from '../data/papaMissionsData';
 import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
+import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import ChecklistItem from '../components/ChecklistItem';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
 import HomePapaMissions from '../components/HomePapaMissions';
@@ -353,7 +354,7 @@ function Home() {
               >
                 <div className="home-hub-tab__avatar-wrap">
                   <img
-                    src={`${baseUrl}${item.avatar}`}
+                    src={getRoleAvatarSrc(profile, item.id, baseUrl)}
                     alt={item.avatarAlt}
                     width={56}
                     height={56}

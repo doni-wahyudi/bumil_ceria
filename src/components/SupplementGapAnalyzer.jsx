@@ -12,6 +12,7 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Package,
 } from 'lucide-react';
 import {
   NUTRIENT_SPECS,
@@ -19,6 +20,7 @@ import {
   evaluateSupplementInventory,
   formatNutrientValue,
 } from '../data/nutrientGapData';
+import { STOCK_UNITS } from '../data/supplementData';
 import {
   compressSupplementPhoto,
   analyzeSupplementLabelImage,
@@ -44,6 +46,11 @@ const EMPTY_DRAFT = {
   zinc: '',
   vitA: '',
   notes: '',
+  addToTracker: true,
+  scheduleTime: '08:00',
+  initialStock: '',
+  stockUnit: 'kapsul',
+  remindAt: '5',
 };
 
 function getStorageKey(pregnancyId) {
@@ -68,7 +75,13 @@ function saveInventory(pregnancyId, items) {
   }
 }
 
-function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
+function SupplementGapAnalyzer({
+  trimester = 1,
+  pregnancyId = 'default',
+  reminders = [],
+  onAddBrandReminder,
+  onGoToStock,
+}) {
   const fileInputRef = useRef(null);
   const idCounterRef = useRef(1);
   const [inventory, setInventory] = useState(() => loadInventory(pregnancyId));
@@ -125,6 +138,7 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
 
       const extracted = await analyzeSupplementLabelImage(dataUrl, aiCfg);
       setDraft({
+        ...EMPTY_DRAFT,
         productName: extracted.productName,
         servingDescription: extracted.servingDescription,
         dailyQty: extracted.dailyQty || 1,
@@ -140,7 +154,7 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
       });
       setShowManualForm(true);
       setScanSuccess(
-        'Label komposisi terbaca! Periksa angka di bawah lalu tekan "Simpan ke Suplemen Saya".',
+        'Label komposisi terbaca! Mama bisa koreksi nama merek, angka nutrisi, atau isi stok awalnya di bawah lalu simpan.',
       );
     } catch (err) {
       setScanError(
@@ -166,11 +180,11 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
     setInventory((prev) => [...prev, newItem]);
   };
 
-  const handleSaveDraft = (e) => {
+  const handleSaveDraft = async (e) => {
     e.preventDefault();
     const name = draft.productName.trim();
     if (!name) {
-      setDraftError('Tuliskan nama suplemen atau susu terlebih dahulu.');
+      setDraftError('Tuliskan nama suplemen atau merek terlebih dahulu.');
       return;
     }
     const nutrients = {
@@ -190,22 +204,71 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
     }
     setDraftError('');
     const seq = idCounterRef.current++;
+    const dailyQty = Math.max(0.5, parseFloat(draft.dailyQty) || 1);
+    const servingDesc = draft.servingDescription.trim() || '1 takaran saji';
+    const src = previewUrl ? 'scan' : 'manual';
     setInventory((prev) => [
       ...prev,
       {
         id: `supp-${prev.length + 1}-${seq}`,
         productName: name,
-        servingDescription: draft.servingDescription.trim() || '1 takaran saji',
-        dailyQty: Math.max(0.5, parseFloat(draft.dailyQty) || 1),
+        servingDescription: servingDesc,
+        dailyQty,
         nutrients,
         notes: draft.notes,
-        source: previewUrl ? 'scan' : 'manual',
+        source: src,
       },
     ]);
+    if (draft.addToTracker && onAddBrandReminder) {
+      await onAddBrandReminder({
+        name,
+        dose: `${servingDesc} (${dailyQty}x/hari)`,
+        time: draft.scheduleTime || '08:00',
+        initialStock: draft.initialStock,
+        unit: draft.stockUnit || 'kapsul',
+        remindAt: draft.remindAt,
+        perDose: dailyQty,
+        source: src,
+      });
+    }
     setDraft(EMPTY_DRAFT);
     setPreviewUrl('');
-    setScanSuccess('');
+    setScanSuccess(
+      draft.addToTracker && onAddBrandReminder
+        ? `"${name}" disimpan ke analisis nutrisi sekaligus masuk ke Jadwal & Pelacak Stok.`
+        : `"${name}" disimpan ke analisis nutrisi.`,
+    );
     setShowManualForm(false);
+  };
+
+  const isInReminders = (productName) => {
+    const target = String(productName || '').trim().toLowerCase();
+    if (!target) return false;
+    return reminders.some(
+      (r) =>
+        String(r.name || '').trim().toLowerCase() === target ||
+        String(r.brand || '').trim().toLowerCase() === target,
+    );
+  };
+
+  const handleSyncInventoryItemToTracker = async (item) => {
+    if (!onAddBrandReminder) return;
+    const guessUnit = /sachet|gelas|sendok/i.test(item.servingDescription || '')
+      ? 'sachet'
+      : /kapsul/i.test(item.servingDescription || '')
+        ? 'kapsul'
+        : 'tablet';
+    await onAddBrandReminder({
+      name: item.productName,
+      dose: `${item.servingDescription} (${item.dailyQty}x/hari)`,
+      time: '08:00',
+      initialStock: 30,
+      unit: guessUnit,
+      remindAt: 5,
+      perDose: item.dailyQty || 1,
+      source: item.source || 'scan',
+    });
+    setScanSuccess(`"${item.productName}" ditambahkan ke Jadwal & Stok (awal 30 ${guessUnit}). Mama bisa ubah jumlahnya di tab Stok.`);
   };
 
   const handleUpdateQty = (id, nextQty) => {
@@ -377,13 +440,13 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
             )}
             <div className="sga-draft-grid">
               <div className="sga-field sga-field--full">
-                <label htmlFor="sga-name">Nama Suplemen / Susu</label>
+                <label htmlFor="sga-name">Nama Suplemen / Varian Merek</label>
                 <input
                   id="sga-name"
                   type="text"
                   value={draft.productName}
                   onChange={(e) => setDraft((p) => ({ ...p, productName: e.target.value }))}
-                  placeholder="Contoh: Folamil Genio / Cal-95"
+                  placeholder="Contoh: Folamil Genio / Blackmores Pregnancy / Cal-95"
                 />
               </div>
 
@@ -516,6 +579,70 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
               </div>
             </div>
 
+            {onAddBrandReminder && (
+              <div className="sga-tracker-box">
+                <label className="sga-tracker-toggle">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.addToTracker)}
+                    onChange={(e) => setDraft((p) => ({ ...p, addToTracker: e.target.checked }))}
+                  />
+                  <span>Tambahkan juga ke Jadwal Minum &amp; Pelacak Stok</span>
+                </label>
+                {draft.addToTracker && (
+                  <div className="sga-draft-grid sga-tracker-grid">
+                    <div className="sga-field">
+                      <label htmlFor="sga-time">Jam Minum</label>
+                      <input
+                        id="sga-time"
+                        type="time"
+                        value={draft.scheduleTime}
+                        onChange={(e) => setDraft((p) => ({ ...p, scheduleTime: e.target.value }))}
+                      />
+                    </div>
+                    <div className="sga-field">
+                      <label htmlFor="sga-stock">Stok Awal (opsional)</label>
+                      <input
+                        id="sga-stock"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="Contoh: 30"
+                        value={draft.initialStock}
+                        onChange={(e) => setDraft((p) => ({ ...p, initialStock: e.target.value }))}
+                      />
+                    </div>
+                    <div className="sga-field">
+                      <label htmlFor="sga-unit">Satuan</label>
+                      <select
+                        id="sga-unit"
+                        value={draft.stockUnit}
+                        onChange={(e) => setDraft((p) => ({ ...p, stockUnit: e.target.value }))}
+                      >
+                        {STOCK_UNITS.map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sga-field">
+                      <label htmlFor="sga-remind">Ingat jika sisa &le;</label>
+                      <input
+                        id="sga-remind"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="5"
+                        value={draft.remindAt}
+                        onChange={(e) => setDraft((p) => ({ ...p, remindAt: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {draftError && (
               <p className="sga-feedback sga-feedback--err" role="alert">
                 {draftError}
@@ -583,6 +710,29 @@ function SupplementGapAnalyzer({ trimester = 1, pregnancyId = 'default' }) {
                     <span className="sga-inv-sub">
                       {item.servingDescription} · {summaryParts.join(' · ')}
                     </span>
+                    {onAddBrandReminder && (
+                      <div className="sga-inv-tracker-row">
+                        {isInReminders(item.productName) ? (
+                          <button
+                            type="button"
+                            className="sga-track-badge sga-track-badge--done"
+                            onClick={() => onGoToStock?.()}
+                          >
+                            <Package size={12} aria-hidden="true" />
+                            <span>Sudah di Jadwal &amp; Stok</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="sga-track-badge"
+                            onClick={() => handleSyncInventoryItemToTracker(item)}
+                          >
+                            <Plus size={12} aria-hidden="true" />
+                            <span>Lacak di Jadwal &amp; Stok</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="sga-inv-controls">
                     <label className="sr-only" htmlFor={`qty-${item.id}`}>
