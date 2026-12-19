@@ -348,7 +348,7 @@ export async function printMedicalSummary() {
       </div>
 
       <div class="footer">
-        Dokumen ini dihasilkan secara otomatis oleh Sahabat Bumil • Aplikasi Pendamping Kehamilan Mama &amp; Papa
+        Dokumen ini dihasilkan secara otomatis oleh Sahabat Bumil • Bersama dalam ikhtiar dan doa
       </div>
 
       <script>

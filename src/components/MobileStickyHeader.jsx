@@ -351,7 +351,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
               <span className="tabular-nums">
                 {pregnancyData
                   ? `Anak ke-${profile?.childNumber || 1} · Mg ${pregnancyData.currentWeek}, Hr ${pregnancyData.currentDay}`
-                  : 'Pendamping Kehamilan'}
+                  : 'Bersama dalam ikhtiar dan doa'}
               </span>
             </div>
           </div>

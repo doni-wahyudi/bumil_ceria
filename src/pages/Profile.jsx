@@ -1860,7 +1860,7 @@ function Profile() {
       {/* App info */}
       <div className="profile-info animate-fade-in-up" style={{ animationDelay: '220ms' }}>
         <p className="text-xs text-tertiary" style={{ textAlign: 'center' }}>
-          Sahabat Bumil v1.1 · Pendamping Kehamilan Mama &amp; Papa
+          Sahabat Bumil v1.1 · Bersama dalam ikhtiar dan doa
         </p>
       </div>
     </div>

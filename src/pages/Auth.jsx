@@ -55,7 +55,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
         </div>
 
         <h1 id="auth-brand-title" className="login-title">Sahabat Bumil</h1>
-        <p className="login-subtitle">Pendamping kehamilan Mama &amp; Papa</p>
+        <p className="login-subtitle">Bersama dalam ikhtiar dan doa</p>
 
         {/* Segmented Tab Switcher */}
         <div className="auth-tabs" role="tablist" aria-label="Pilihan akses">

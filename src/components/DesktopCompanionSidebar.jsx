@@ -108,7 +108,7 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
           </div>
           <div>
             <p className="desk-brand-title">Sahabat Bumil</p>
-            <p className="text-xs text-secondary">Perjalanan Indah Bersama</p>
+            <p className="text-xs text-secondary">Bersama dalam ikhtiar dan doa</p>
           </div>
         </div>
 

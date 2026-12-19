@@ -139,7 +139,7 @@ function Onboarding() {
             </div>
             <h1 className="onboarding__title">Sahabat Bumil</h1>
             <p className="onboarding__subtitle">
-              Perjalanan Indah Bersama: Panduan kehamilan minggu demi minggu untuk Mama dan Papa.
+              Bersama dalam ikhtiar dan doa: Panduan kehamilan minggu demi minggu untuk Mama dan Papa.
             </p>
           </div>
 
