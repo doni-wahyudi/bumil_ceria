@@ -1,10 +1,13 @@
 // Sahabat Bumil PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v17';
+const CACHE_NAME = 'bumilceria-cache-v18';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,
   `${BASE}/index.html`,
   `${BASE}/manifest.json`,
+  `${BASE}/sahabat-bumil-favicon.ico`,
+  `${BASE}/sahabat-bumil-favicon-16.png`,
+  `${BASE}/sahabat-bumil-favicon-32.png`,
   `${BASE}/favicon.ico`,
   `${BASE}/favicon-16x16.png`,
   `${BASE}/favicon-32x32.png`,
@@ -91,8 +94,15 @@ self.addEventListener('fetch', (event) => {
 
   if (!url.pathname.startsWith(BASE)) return;
 
-  // Network-first for HTML navigations and bundled assets so updated builds propagate immediately
-  if (event.request.mode === 'navigate' || url.pathname.startsWith(`${BASE}/assets/`)) {
+  // Network-first for HTML navigations, bundled assets, manifests, and app icons/logos so updates show immediately
+  const isFreshIconOrManifest =
+    url.pathname.endsWith('.json') ||
+    /(favicon|icon-|apple-touch-icon|logo)/i.test(url.pathname);
+  if (
+    event.request.mode === 'navigate' ||
+    url.pathname.startsWith(`${BASE}/assets/`) ||
+    isFreshIconOrManifest
+  ) {
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {
