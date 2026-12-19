@@ -267,7 +267,7 @@ export default function UsgAiScanner({
           <div className="uas-privacy-note">
             <ShieldCheck size={15} aria-hidden="true" />
             <span>
-              API Key disimpan lokal di perangkat Mama saja dan tidak pernah dikirim ke server cloud Bumil Ceria.
+              API Key disimpan lokal di perangkat Mama saja dan tidak pernah dikirim ke server cloud Sahabat Bumil.
             </span>
           </div>
 

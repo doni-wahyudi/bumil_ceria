@@ -128,7 +128,7 @@ export async function printMedicalSummary() {
     <html lang="id">
     <head>
       <meta charset="UTF-8">
-      <title>Ringkasan Medis Kehamilan | Bumil Ceria</title>
+      <title>Ringkasan Medis Kehamilan | Sahabat Bumil</title>
       <style>
         body {
           font-family: 'Segoe UI', Arial, sans-serif;
@@ -214,7 +214,7 @@ export async function printMedicalSummary() {
     <body>
       <div class="header">
         <div>
-          <h1>Bumil Ceria: Ringkasan Medis Kehamilan</h1>
+          <h1>Sahabat Bumil: Ringkasan Medis Kehamilan</h1>
           <p>Dokumen Portabel Pemantauan Kehamilan Calon Orang Tua</p>
         </div>
         <div style="text-align: right;">
@@ -348,7 +348,7 @@ export async function printMedicalSummary() {
       </div>
 
       <div class="footer">
-        Dokumen ini dihasilkan secara otomatis oleh Bumil Ceria • Aplikasi Pendamping Kehamilan Mama &amp; Papa
+        Dokumen ini dihasilkan secara otomatis oleh Sahabat Bumil • Aplikasi Pendamping Kehamilan Mama &amp; Papa
       </div>
 
       <script>
@@ -416,7 +416,7 @@ export function printIslamicJournalRecap({
     <html lang="id">
     <head>
       <meta charset="UTF-8">
-      <title>Rekap Catatan Bumil | Bumil Ceria</title>
+      <title>Rekap Catatan Bumil | Sahabat Bumil</title>
       <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; color: #2D2926; padding: 24px; margin: 0; font-size: 13px; line-height: 1.5; }
         h1 { margin: 0; color: #943B5E; font-size: 21px; }
@@ -451,12 +451,12 @@ export function printIslamicJournalRecap({
 }
 
 /**
- * Export all Bumil Ceria localStorage data to a downloadable JSON file.
+ * Export all Sahabat Bumil localStorage data to a downloadable JSON file.
  */
 export async function exportDataToJSON() {
   const exportData = {
     exportedAt: new Date().toISOString(),
-    appVersion: 'Bumil Ceria v1.1',
+    appVersion: 'Sahabat Bumil v1.1',
     data: {},
   };
 

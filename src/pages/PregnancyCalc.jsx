@@ -144,7 +144,7 @@ function PregnancyCalc() {
       {appliedSuccess && (
         <div className="calc-alert-success animate-scale-in" role="status">
           <Check size={16} aria-hidden="true" />
-          <span>Berhasil disimpan ke profil Bumil Ceria Anda.</span>
+          <span>Berhasil disimpan ke profil Sahabat Bumil Anda.</span>
         </div>
       )}
 
@@ -271,7 +271,7 @@ function PregnancyCalc() {
               </div>
             </div>
             <p className="text-xs text-secondary" style={{ marginTop: '10px' }}>
-              Masukkan usia kandungan hari ini (misal 20 minggu 3 hari) untuk menghitung HPL dan menyinkronkan kalender Bumil Ceria.
+              Masukkan usia kandungan hari ini (misal 20 minggu 3 hari) untuk menghitung HPL dan menyinkronkan kalender Sahabat Bumil.
             </p>
           </div>
         ) : (

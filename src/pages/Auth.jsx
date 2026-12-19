@@ -46,7 +46,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
         <div className="login-logo">
           <img
             src={`${import.meta.env.BASE_URL}logo.jpg`}
-            alt="Logo Bumil Ceria"
+            alt="Logo Sahabat Bumil"
             width={80}
             height={80}
             fetchPriority="high"
@@ -54,7 +54,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
           />
         </div>
 
-        <h1 id="auth-brand-title" className="login-title">Bumil Ceria</h1>
+        <h1 id="auth-brand-title" className="login-title">Sahabat Bumil</h1>
         <p className="login-subtitle">Pendamping kehamilan Mama &amp; Papa</p>
 
         {/* Segmented Tab Switcher */}
@@ -173,7 +173,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
                 ) : (
                   <>
                     <LogIn size={16} aria-hidden="true" />
-                    <span>Masuk ke Bumil Ceria</span>
+                    <span>Masuk ke Sahabat Bumil</span>
                   </>
                 )}
               </button>
@@ -253,7 +253,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
 
         <p className="login-footer">
           <Heart size={12} fill="currentColor" aria-hidden="true" />
-          <span>Bumil Ceria v1.0 · Bandar Lampung</span>
+          <span>Sahabat Bumil v1.0 · Bandar Lampung</span>
         </p>
       </section>
     </main>

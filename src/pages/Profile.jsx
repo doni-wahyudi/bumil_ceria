@@ -218,7 +218,7 @@ function Profile() {
     if (pwa.canPromptNative) {
       const { outcome } = await pwa.triggerInstall();
       if (outcome === 'accepted') {
-        setPwaNotice('Alhamdulillah, Bumil Ceria sedang dipasang di perangkat Mama!');
+        setPwaNotice('Alhamdulillah, Sahabat Bumil sedang dipasang di perangkat Mama!');
       }
       return;
     }
@@ -898,12 +898,12 @@ function Profile() {
         </div>
         {pwa.isInstalled ? (
           <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.5 }}>
-            Bumil Ceria sudah terpasang di perangkat Mama. Selamat menikmati akses cepat kapan saja!
+            Sahabat Bumil sudah terpasang di perangkat Mama. Selamat menikmati akses cepat kapan saja!
           </p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.5 }}>
-              Pasang Bumil Ceria di layar utama HP agar terbuka layar penuh seperti aplikasi dan tetap nyaman saat sinyal kurang stabil.
+              Pasang Sahabat Bumil di layar utama HP agar terbuka layar penuh seperti aplikasi dan tetap nyaman saat sinyal kurang stabil.
             </p>
             <button
               type="button"
@@ -912,7 +912,7 @@ function Profile() {
               onClick={handleInstallPwa}
             >
               <Smartphone size={16} aria-hidden="true" />
-              <span>{pwa.canPromptNative ? 'Pasang Aplikasi Bumil Ceria' : 'Lihat Cara Pasang di HP'}</span>
+              <span>{pwa.canPromptNative ? 'Pasang Aplikasi Sahabat Bumil' : 'Lihat Cara Pasang di HP'}</span>
             </button>
             {pwaNotice && (
               <p className="text-xs" role="status" aria-live="polite" style={{ margin: 0, color: 'var(--color-secondary-dark)', lineHeight: 1.5 }}>
@@ -1860,7 +1860,7 @@ function Profile() {
       {/* App info */}
       <div className="profile-info animate-fade-in-up" style={{ animationDelay: '220ms' }}>
         <p className="text-xs text-tertiary" style={{ textAlign: 'center' }}>
-          Bumil Ceria v1.1 · Pendamping Kehamilan Mama &amp; Papa
+          Sahabat Bumil v1.1 · Pendamping Kehamilan Mama &amp; Papa
         </p>
       </div>
     </div>

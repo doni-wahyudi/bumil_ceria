@@ -73,7 +73,7 @@ export function downloadIcsFile(filename, events) {
   const content = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Bumil Ceria//Pendamping Kehamilan//ID',
+    'PRODID:-//Sahabat Bumil//Pendamping Kehamilan//ID',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     ...safeEvents,
@@ -105,7 +105,7 @@ export function exportSupplementsToCalendar(activeReminders = [], daysCount = 90
 
     return buildVEvent({
       uid: `bumilceria-supp-${item.id}@bumilceria.local`,
-      summary: `Minum ${item.name} (Bumil Ceria)`,
+      summary: `Minum ${item.name} (Sahabat Bumil)`,
       description: [
         item.dose ? `Dosis: ${item.dose}` : '',
         item.trimesterNote || '',
@@ -141,7 +141,7 @@ export function exportAppointmentToCalendar({
 
   const event = buildVEvent({
     uid: `bumilceria-appt-${Date.now()}@bumilceria.local`,
-    summary: `${title} (Bumil Ceria)`,
+    summary: `${title} (Sahabat Bumil)`,
     location,
     description:
       description || 'Jangan lupa bawa Buku KIA, hasil lab/USG sebelumnya, dan daftar pertanyaan untuk dokter ya Ma.',
@@ -165,7 +165,7 @@ export function exportUsgMilestoneToCalendar({ usg, hpht }) {
 
   const event = buildVEvent({
     uid: `bumilceria-usg-${usg.id}@bumilceria.local`,
-    summary: `Jadwal ${usg.title} (${usg.weekLabel}) - Bumil Ceria`,
+    summary: `Jadwal ${usg.title} (${usg.weekLabel}) - Sahabat Bumil`,
     description: `${usg.description}\n\nYang diperiksa: ${usg.whatToExpect}`,
     startDate: targetDate,
     durationMinutes: 60,

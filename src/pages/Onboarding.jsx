@@ -130,14 +130,14 @@ function Onboarding() {
             <div className="onboarding__hero-icon">
               <img
                 src={`${import.meta.env.BASE_URL}logo.jpg`}
-                alt="Logo Bumil Ceria"
+                alt="Logo Sahabat Bumil"
                 width={80}
                 height={80}
                 fetchPriority="high"
                 className="onboarding__hero-img"
               />
             </div>
-            <h1 className="onboarding__title">Bumil Ceria</h1>
+            <h1 className="onboarding__title">Sahabat Bumil</h1>
             <p className="onboarding__subtitle">
               Perjalanan Indah Bersama: Panduan kehamilan minggu demi minggu untuk Mama dan Papa.
             </p>

@@ -36,7 +36,7 @@ function FirstVisitThemeModal({ onComplete }) {
           <div className="fv-theme-logo-wrap">
             <img
               src={`${import.meta.env.BASE_URL}icon-192.png`}
-              alt="Logo Bumil Ceria"
+              alt="Logo Sahabat Bumil"
               width={48}
               height={48}
               className="fv-theme-logo"
@@ -44,7 +44,7 @@ function FirstVisitThemeModal({ onComplete }) {
           </div>
           <span className="fv-theme-badge">
             <Sparkles size={13} aria-hidden="true" />
-            <span>Selamat Datang di Bumil Ceria</span>
+            <span>Selamat Datang di Sahabat Bumil</span>
           </span>
           <h2 id="fv-theme-title" className="fv-theme-title">
             Pilih Tampilan yang Paling Nyaman di Mata Mama

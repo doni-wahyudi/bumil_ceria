@@ -246,7 +246,7 @@ async function callProvider({ prompt, dataUrl = null, mimeType = 'image/webp', c
   };
   if (config.provider === 'openrouter' && typeof window !== 'undefined') {
     headers['HTTP-Referer'] = window.location.origin;
-    headers['X-Title'] = 'Bumil Ceria';
+    headers['X-Title'] = 'Sahabat Bumil';
   }
 
   const buildBody = (withResponseFormat) => ({

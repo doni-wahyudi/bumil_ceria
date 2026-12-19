@@ -20,7 +20,7 @@ import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import './MobileStickyHeader.css';
 
 const ROUTE_TITLES = {
-  '/': 'Bumil Ceria',
+  '/': 'Sahabat Bumil',
   '/timeline': 'Timeline & USG',
   '/checklist': 'Checklist Kehamilan',
   '/profile': 'Profil & Pengaturan',
@@ -180,7 +180,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
     };
   }, [open, location.pathname]);
 
-  const pageTitle = ROUTE_TITLES[location.pathname] || 'Bumil Ceria';
+  const pageTitle = ROUTE_TITLES[location.pathname] || 'Sahabat Bumil';
   const isHome = location.pathname === '/';
   const currentHub = activeHub || 'mama';
   const drawerShortcuts = ROLE_SHORTCUTS[currentHub] || ROLE_SHORTCUTS.mama;
@@ -239,7 +239,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           type="button"
           className="m-header__brand"
           onClick={() => handleNavigate('/')}
-          aria-label={isHome ? 'Bumil Ceria Beranda' : 'Kembali ke Beranda Bumil Ceria'}
+          aria-label={isHome ? 'Sahabat Bumil Beranda' : 'Kembali ke Beranda Sahabat Bumil'}
         >
           <img
             src={`${baseUrl}logo.jpg`}
@@ -335,19 +335,19 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
         role="dialog"
         aria-modal={open ? 'true' : undefined}
         aria-hidden={!open && !isDragging}
-        aria-label="Menu pintasan fitur Bumil Ceria"
+        aria-label="Menu pintasan fitur Sahabat Bumil"
       >
         <div className="m-drawer__top">
           <div className="m-drawer__brand">
             <img
               src={`${baseUrl}logo.jpg`}
-              alt="Bumil Ceria"
+              alt="Sahabat Bumil"
               width={34}
               height={34}
               className="m-drawer__logo"
             />
             <div className="m-drawer__brand-text">
-              <strong>Bumil Ceria</strong>
+              <strong>Sahabat Bumil</strong>
               <span className="tabular-nums">
                 {pregnancyData
                   ? `Anak ke-${profile?.childNumber || 1} · Mg ${pregnancyData.currentWeek}, Hr ${pregnancyData.currentDay}`

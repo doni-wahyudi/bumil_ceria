@@ -184,7 +184,7 @@ function MemoryAlbum() {
       )
       .join('');
 
-    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Buku Kenangan Kehamilan - Bumil Ceria</title>
+    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Buku Kenangan Kehamilan - Sahabat Bumil</title>
       <style>
         body { font-family: Georgia, 'Times New Roman', serif; color: #2D2926; background: #FDF8F4; margin: 0; padding: 28px; }
         .cover { text-align: center; padding: 24px 16px 28px; border-bottom: 2px solid #E2DAD2; margin-bottom: 24px; }

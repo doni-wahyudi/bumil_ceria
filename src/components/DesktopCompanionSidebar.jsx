@@ -100,14 +100,14 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
           <div className="desk-logo" style={{ padding: 0, overflow: 'hidden' }}>
             <img
               src={`${import.meta.env.BASE_URL}logo.jpg`}
-              alt="Bumil Ceria"
+              alt="Sahabat Bumil"
               width={44}
               height={44}
               style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
             />
           </div>
           <div>
-            <p className="desk-brand-title">Bumil Ceria</p>
+            <p className="desk-brand-title">Sahabat Bumil</p>
             <p className="text-xs text-secondary">Perjalanan Indah Bersama</p>
           </div>
         </div>

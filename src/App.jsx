@@ -485,14 +485,14 @@ function App() {
           <div className="login-logo" style={{ width: 64, height: 64, margin: '0 auto 12px' }}>
             <img
               src={`${import.meta.env.BASE_URL}logo.jpg`}
-              alt="Logo Bumil Ceria"
+              alt="Logo Sahabat Bumil"
               width={64}
               height={64}
               fetchPriority="high"
               className="login-logo__img"
             />
           </div>
-          <h1 className="login-title" style={{ fontSize: '1.25rem', marginBottom: 4 }}>Bumil Ceria</h1>
+          <h1 className="login-title" style={{ fontSize: '1.25rem', marginBottom: 4 }}>Sahabat Bumil</h1>
           <p className="login-subtitle" style={{ marginBottom: 16 }}>
             {syncingCloudProfile
               ? 'Memuat data kehamilan dari cloud...'

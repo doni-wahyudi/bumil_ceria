@@ -264,7 +264,7 @@ function GlobalSearchModal({ isOpen, onClose }) {
         className="gs-dialog card animate-scale-in"
         role="dialog"
         aria-modal="true"
-        aria-label="Pencarian cepat Bumil Ceria"
+        aria-label="Pencarian cepat Sahabat Bumil"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="gs-input-bar">

@@ -221,7 +221,7 @@ function CheckupPrep() {
       alert('Harap izinkan pop-up browser untuk mencetak ringkasan kontrol.');
       return;
     }
-    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Ringkasan Kontrol - Bumil Ceria</title>
+    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Ringkasan Kontrol - Sahabat Bumil</title>
       <style>
         body { font-family: Arial, sans-serif; color: #2D2926; max-width: 720px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
         h1 { font-size: 20px; color: #943B5E; margin-bottom: 4px; }

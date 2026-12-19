@@ -1,5 +1,5 @@
 const USG_FAQ = [
-  { q: 'Apakah API Key saya aman?', a: 'API Key disimpan di perangkat Mama saja dan tidak dikirim ke server Bumil Ceria. Foto USG dikirim ke penyedia AI yang Mama pilih untuk dibaca.' },
+  { q: 'Apakah API Key saya aman?', a: 'API Key disimpan di perangkat Mama saja dan tidak dikirim ke server Sahabat Bumil. Foto USG dikirim ke penyedia AI yang Mama pilih untuk dibaca.' },
   { q: 'Tidak punya API Key, bagaimana?', a: 'Pakai "Catat Manual" dan isi angka dari printout USG. Semua isian biometri bersifat opsional kecuali tanggal dan usia janin.' },
   { q: 'Angka dari AI kurang tepat, apa yang harus dilakukan?', a: 'Ubah langsung di formulir verifikasi sebelum menyimpan. Bila TBJ kosong tapi AC dan FL ada, tombol "Hitung TBJ Otomatis (Rumus Hadlock)" bisa membantu.' },
   { q: 'Apakah kurva dan proyeksi berat lahir itu diagnosis?', a: 'Bukan. Itu perkiraan dari data yang Mama isi dan punya margin selisih. Bahas hasilnya dengan dokter kandungan.' },

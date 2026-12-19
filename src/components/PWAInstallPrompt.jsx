@@ -52,13 +52,13 @@ export default function PWAInstallPrompt({ hasMiniPlayer = false, hasBottomNav =
     <aside
       className={`pwa-prompt-banner card ${hasMiniPlayer ? 'pwa-prompt-banner--lifted' : ''} ${!hasBottomNav ? 'pwa-prompt-banner--subpage' : ''}`}
       role="region"
-      aria-label="Pasang aplikasi Bumil Ceria"
+      aria-label="Pasang aplikasi Sahabat Bumil"
     >
       <div className="pwa-prompt-icon" aria-hidden="true">
         <Smartphone size={20} />
       </div>
       <div className="pwa-prompt-content">
-        <strong>Pasang Bumil Ceria di Layar Utama</strong>
+        <strong>Pasang Sahabat Bumil di Layar Utama</strong>
         <p className="text-xs text-secondary">
           {showIOSGuide
             ? 'Ketuk ikon Bagikan (Share) di bawah Safari, lalu pilih "Tambahkan ke Layar Utama" ya Ma.'

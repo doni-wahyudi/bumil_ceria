@@ -15,7 +15,7 @@ export const FEATURE_TUTORIALS = {
 export const GENERAL_FAQ = [
   {
     q: 'Apakah informasi dan label di aplikasi ini menggantikan dokter?',
-    a: 'Tidak. Semua materi, skor, grafik, dan label di Bumil Ceria adalah pendamping informasi pribadi berdasarkan Buku KIA dan rujukan kehamilan, bukan diagnosis medis. Selalu konfirmasi dengan dokter Sp.OG atau bidan.',
+    a: 'Tidak. Semua materi, skor, grafik, dan label di Sahabat Bumil adalah pendamping informasi pribadi berdasarkan Buku KIA dan rujukan kehamilan, bukan diagnosis medis. Selalu konfirmasi dengan dokter Sp.OG atau bidan.',
   },
   {
     q: 'Di mana data kehamilan saya disimpan?',

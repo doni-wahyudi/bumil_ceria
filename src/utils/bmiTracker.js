@@ -1,5 +1,5 @@
 /**
- * Bumil Ceria - BMI & Gestational Weight Gain Tracker Utilities
+ * Sahabat Bumil - BMI & Gestational Weight Gain Tracker Utilities
  *
  * Implements Institute of Medicine (IOM 2009) & Kemenkes RI (Buku KIA)
  * clinical guidelines for maternal pre-pregnancy BMI classification and

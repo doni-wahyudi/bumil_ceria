@@ -133,7 +133,7 @@ function SymptomTracker() {
       'Keluhan yang paling sering tercatat:',
       topText,
       '',
-      'Dicatat lewat aplikasi Bumil Ceria sebagai bahan diskusi saat kontrol.',
+      'Dicatat lewat aplikasi Sahabat Bumil sebagai bahan diskusi saat kontrol.',
     ].join('\n');
     openWhatsAppMessage(profile?.papaWhatsapp || '', msg);
   };

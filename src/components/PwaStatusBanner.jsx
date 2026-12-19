@@ -73,7 +73,7 @@ function PwaStatusBanner() {
       {updateWaiting && (
         <div className="pwa-status-bar pwa-status-bar--update">
           <RefreshCw size={15} aria-hidden="true" />
-          <span>Versi terbaru Bumil Ceria sudah siap dipakai.</span>
+          <span>Versi terbaru Sahabat Bumil sudah siap dipakai.</span>
           <button
             type="button"
             className="pwa-status-reload-btn"

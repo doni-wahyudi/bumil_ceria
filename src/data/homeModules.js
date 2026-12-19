@@ -35,7 +35,7 @@ export const HUB_ROLES = [
     shortTag: 'Kesehatan Ibu',
     avatar: 'illustrations/role-mama.jpg',
     heroImg: 'illustrations/hero-mama.jpg',
-    avatarAlt: 'Ilustrasi karakter Mama Bumil Ceria',
+    avatarAlt: 'Ilustrasi karakter Mama Sahabat Bumil',
     heroAlt: 'Ilustrasi Mama menikmati waktu sehat dengan segelas air',
   },
   {
@@ -44,7 +44,7 @@ export const HUB_ROLES = [
     shortTag: 'Siaga & Logistik',
     avatar: 'illustrations/role-papa.jpg',
     heroImg: 'illustrations/hero-papa.jpg',
-    avatarAlt: 'Ilustrasi karakter Papa Bumil Ceria',
+    avatarAlt: 'Ilustrasi karakter Papa Sahabat Bumil',
     heroAlt: 'Ilustrasi Papa menyiapkan tas persalinan dan catatan',
   },
   {
@@ -53,7 +53,7 @@ export const HUB_ROLES = [
     shortTag: 'Tumbuh & USG',
     avatar: 'illustrations/role-baby.jpg',
     heroImg: 'illustrations/hero-baby.jpg',
-    avatarAlt: 'Ilustrasi karakter Si Kecil Bumil Ceria',
+    avatarAlt: 'Ilustrasi karakter Si Kecil Sahabat Bumil',
     heroAlt: 'Ilustrasi Si Kecil tenang di dalam balutan bedong lembut',
   },
 ];
