@@ -26,6 +26,7 @@ import {
   calculateDueDate,
 } from './utils/pregnancyCalc';
 import Auth from './pages/Auth';
+import ResetPassword from './pages/ResetPassword';
 import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
 import BottomNav from './components/BottomNav';
@@ -255,6 +256,12 @@ function App() {
   const [ready, setReady] = useState(false);
   const [syncingCloudProfile, setSyncingCloudProfile] = useState(false);
   const [session, setSession] = useState(null);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const h = window.location.hash || '';
+    const s = window.location.search || '';
+    return h.includes('type=recovery') || s.includes('type=recovery');
+  });
   const [onboarded, setOnboarded] = useState(false);
   const [profile, setProfile] = useState(null);
   const [pregnancies, setPregnancies] = useState([]);
@@ -397,6 +404,14 @@ function App() {
 
     // Subscribe to auth state changes
     const unsubscribe = onAuthStateChange(async (event, newSession) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        if (newSession) {
+          localStorage.removeItem('bumpbuddy_guest_session');
+          setSession(newSession);
+        }
+        return;
+      }
       if (newSession) {
         localStorage.removeItem('bumpbuddy_guest_session');
         setSession(newSession);
@@ -404,6 +419,7 @@ function App() {
       } else {
         const isGuest = localStorage.getItem('bumpbuddy_guest_session') === 'true';
         if (!isGuest) {
+          setIsPasswordRecovery(false);
           setSession(null);
           setOnboarded(false);
           setProfile(null);
@@ -532,10 +548,31 @@ function App() {
     stopAudio: handleStopAudio,
   };
 
+  const handlePasswordResetDone = () => {
+    setIsPasswordRecovery(false);
+    if (typeof window !== 'undefined' && (window.location.hash || window.location.search)) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  };
+
+  const handlePasswordResetCancel = async () => {
+    setIsPasswordRecovery(false);
+    if (typeof window !== 'undefined' && (window.location.hash || window.location.search)) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    await handleLogout();
+  };
+
   return (
     <BrowserRouter basename="/bumil_ceria">
       <AppContext.Provider value={contextValue}>
-        {!session ? (
+        {isPasswordRecovery && session ? (
+          <ResetPassword
+            email={session?.user?.email || ''}
+            onDone={handlePasswordResetDone}
+            onCancel={handlePasswordResetCancel}
+          />
+        ) : !session ? (
           <Routes>
             <Route path="/signup" element={<Auth initialTab="register" onGuestLogin={handleGuestLogin} />} />
             <Route path="/login" element={<Auth initialTab="login" onGuestLogin={handleGuestLogin} />} />

@@ -64,6 +64,22 @@ export async function resendSignupEmail(email) {
   });
 }
 
+/** Send a password reset email link via Supabase Auth */
+export async function resetPasswordForEmail(email) {
+  const supabase = getSupabase();
+  if (!supabase) return { error: { message: 'Supabase belum dikonfigurasi.' } };
+  return supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: getEmailRedirectUrl(),
+  });
+}
+
+/** Update password for the currently signed-in (or recovery) session */
+export async function updatePassword(newPassword) {
+  const supabase = getSupabase();
+  if (!supabase) return { error: { message: 'Supabase belum dikonfigurasi.' } };
+  return supabase.auth.updateUser({ password: newPassword });
+}
+
 /** Sign out current user */
 export async function signOut() {
   const supabase = getSupabase();

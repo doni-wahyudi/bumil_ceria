@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { signIn, signUp, resendSignupEmail, isSupabaseConfigured } from '../utils/supabaseClient';
+import {
+  signIn,
+  signUp,
+  resendSignupEmail,
+  resetPasswordForEmail,
+  isSupabaseConfigured,
+} from '../utils/supabaseClient';
 import {
   Heart,
   LogIn,
@@ -13,6 +19,8 @@ import {
   Smartphone,
   MailCheck,
   RefreshCw,
+  KeyRound,
+  ArrowLeft,
 } from 'lucide-react';
 import './Login.css';
 
@@ -73,6 +81,10 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resending, setResending] = useState(false);
 
+  // Forgot-password state
+  const [showForgot, setShowForgot] = useState(false);
+  const [resetSentEmail, setResetSentEmail] = useState('');
+
   const strength = getPasswordStrength(password);
 
   useEffect(() => {
@@ -86,10 +98,54 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
     setError('');
     setInfoMessage('');
     setShowPassword(false);
+    setShowForgot(false);
+    setResetSentEmail('');
     if (tab !== 'register') {
       setRegisteredEmail('');
       setConfirmPassword('');
     }
+  };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError('Tuliskan alamat email akun Anda dulu ya.');
+      return;
+    }
+    if (!EMAIL_PATTERN.test(cleanEmail)) {
+      setError('Format email belum benar. Contoh: nama@email.com');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setInfoMessage('');
+    const { error: resetError } = await resetPasswordForEmail(cleanEmail);
+    setLoading(false);
+
+    if (resetError) {
+      setError(mapSignUpError(resetError.message));
+      return;
+    }
+
+    setResetSentEmail(cleanEmail);
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+  };
+
+  const handleResendReset = async () => {
+    if (!resetSentEmail || resendCooldown > 0 || resending) return;
+    setResending(true);
+    setError('');
+    setInfoMessage('');
+    const { error: resetError } = await resetPasswordForEmail(resetSentEmail);
+    setResending(false);
+    if (resetError) {
+      setError(mapSignUpError(resetError.message));
+      return;
+    }
+    setInfoMessage('Tautan reset dikirim ulang. Periksa kotak masuk dan folder spam.');
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
   };
 
   // Handle Login submission
@@ -252,7 +308,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
           </button>
         </div>
 
-        {/* TAB 1: LOGIN */}
+        {/* TAB 1: LOGIN / FORGOT PASSWORD */}
         <div id="panel-login" role="tabpanel" aria-labelledby="tab-login" hidden={activeTab !== 'login'}>
           {!isSupabaseConfigured && (
             <div className="login-unconfigured" role="status">
@@ -274,85 +330,217 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
             </div>
           )}
 
-          <form className="login-form" onSubmit={handleLoginSubmit} noValidate>
-            <div className="input-group">
-              <label htmlFor="login-email">
-                <Mail size={14} aria-hidden="true" />
-                <span>Alamat Email</span>
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                className="input-field"
-                placeholder="nama@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                disabled={loading}
-              />
-            </div>
+          {showForgot ? (
+            resetSentEmail ? (
+              <div className="auth-confirm-box" role="status" aria-live="polite">
+                <div className="auth-confirm-box__icon" aria-hidden="true">
+                  <MailCheck size={26} />
+                </div>
+                <h2 className="auth-confirm-box__title">Cek Email Reset</h2>
+                <p className="text-xs auth-confirm-box__desc">
+                  Jika <strong className="auth-confirm-box__email">{resetSentEmail}</strong> terdaftar, tautan untuk mengatur ulang kata sandi telah dikirim. Cek kotak masuk atau folder spam.
+                </p>
 
-            <div className="input-group auth-password-group">
-              <label htmlFor="login-password">
-                <Lock size={14} aria-hidden="true" />
-                <span>Kata Sandi</span>
-              </label>
-              <div className="input-password-wrapper">
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  className="input-field"
-                  placeholder="Masukkan kata sandi"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  disabled={loading}
-                />
-                {renderPasswordToggle()}
+                {infoMessage && (
+                  <div className="auth-confirm-box__notice" role="status">
+                    <ShieldCheck size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+                    <span>{infoMessage}</span>
+                  </div>
+                )}
+                {activeTab === 'login' && renderError()}
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-full login-btn"
+                  onClick={handleResendReset}
+                  disabled={resendCooldown > 0 || resending}
+                >
+                  {resending ? (
+                    <>
+                      <span className="login-spinner" aria-hidden="true" />
+                      <span>Mengirim ulang...</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size={15} aria-hidden="true" />
+                      <span>
+                        {resendCooldown > 0
+                          ? `Kirim ulang tautan (${resendCooldown} dtk)`
+                          : 'Kirim ulang tautan reset'}
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-primary btn-full auth-confirm-box__login"
+                  onClick={() => {
+                    setShowForgot(false);
+                    setResetSentEmail('');
+                    setError('');
+                    setInfoMessage('');
+                  }}
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  <span>Kembali ke Masuk</span>
+                </button>
               </div>
-            </div>
+            ) : (
+              <form className="login-form" onSubmit={handleForgotSubmit} noValidate>
+                <p className="text-xs text-secondary auth-forgot-desc">
+                  Masukkan email akun Anda. Kami akan mengirimkan tautan aman untuk membuat kata sandi baru.
+                </p>
+                <div className="input-group">
+                  <label htmlFor="forgot-email">
+                    <Mail size={14} aria-hidden="true" />
+                    <span>Alamat Email</span>
+                  </label>
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    className="input-field"
+                    placeholder="nama@email.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    disabled={loading}
+                  />
+                </div>
 
-            {activeTab === 'login' && renderError()}
+                {activeTab === 'login' && renderError()}
 
-            <button
-              type="submit"
-              className="btn btn-primary btn-full login-btn"
-              disabled={loading}
-            >
-              {loading && activeTab === 'login' ? (
-                <>
-                  <span className="login-spinner" aria-hidden="true" />
-                  <span>Memverifikasi...</span>
-                </>
-              ) : (
-                <>
-                  <LogIn size={16} aria-hidden="true" />
-                  <span>Masuk ke Sahabat Bumil</span>
-                </>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-full login-btn"
+                  disabled={loading || !isSupabaseConfigured}
+                >
+                  {loading && activeTab === 'login' ? (
+                    <>
+                      <span className="login-spinner" aria-hidden="true" />
+                      <span>Mengirim tautan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound size={16} aria-hidden="true" />
+                      <span>Kirim Tautan Reset</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="auth-switch-prompt">
+                  <button
+                    type="button"
+                    className="auth-link-btn"
+                    onClick={() => {
+                      setShowForgot(false);
+                      setError('');
+                      setInfoMessage('');
+                    }}
+                  >
+                    Kembali ke halaman Masuk
+                  </button>
+                </div>
+              </form>
+            )
+          ) : (
+            <>
+              <form className="login-form" onSubmit={handleLoginSubmit} noValidate>
+                <div className="input-group">
+                  <label htmlFor="login-email">
+                    <Mail size={14} aria-hidden="true" />
+                    <span>Alamat Email</span>
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    className="input-field"
+                    placeholder="nama@email.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    disabled={loading}
+                  />
+                </div>
+
+                <div className="input-group auth-password-group">
+                  <div className="auth-label-row">
+                    <label htmlFor="login-password">
+                      <Lock size={14} aria-hidden="true" />
+                      <span>Kata Sandi</span>
+                    </label>
+                    {isSupabaseConfigured && (
+                      <button
+                        type="button"
+                        className="auth-forgot-link"
+                        onClick={() => {
+                          setShowForgot(true);
+                          setError('');
+                          setInfoMessage('');
+                        }}
+                      >
+                        Lupa kata sandi?
+                      </button>
+                    )}
+                  </div>
+                  <div className="input-password-wrapper">
+                    <input
+                      id="login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      className="input-field"
+                      placeholder="Masukkan kata sandi"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="current-password"
+                      disabled={loading}
+                    />
+                    {renderPasswordToggle()}
+                  </div>
+                </div>
+
+                {activeTab === 'login' && renderError()}
+
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-full login-btn"
+                  disabled={loading}
+                >
+                  {loading && activeTab === 'login' ? (
+                    <>
+                      <span className="login-spinner" aria-hidden="true" />
+                      <span>Memverifikasi...</span>
+                    </>
+                  ) : (
+                    <>
+                      <LogIn size={16} aria-hidden="true" />
+                      <span>Masuk ke Sahabat Bumil</span>
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {isSupabaseConfigured && onGuestLogin && (
+                <div className="auth-guest-row">
+                  <button
+                    type="button"
+                    className="btn btn-ghost text-xs auth-guest-btn"
+                    onClick={onGuestLogin}
+                  >
+                    <Smartphone size={14} aria-hidden="true" />
+                    <span>Coba Tanpa Akun (Mode Tamu)</span>
+                  </button>
+                </div>
               )}
-            </button>
-          </form>
 
-          {isSupabaseConfigured && onGuestLogin && (
-            <div className="auth-guest-row">
-              <button
-                type="button"
-                className="btn btn-ghost text-xs auth-guest-btn"
-                onClick={onGuestLogin}
-              >
-                <Smartphone size={14} aria-hidden="true" />
-                <span>Coba Tanpa Akun (Mode Tamu)</span>
-              </button>
-            </div>
-          )}
-
-          {isSupabaseConfigured && (
-            <div className="auth-switch-prompt">
-              <span>Belum memiliki akun? </span>
-              <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
-                Daftar dengan email
-              </button>
-            </div>
+              {isSupabaseConfigured && (
+                <div className="auth-switch-prompt">
+                  <span>Belum memiliki akun? </span>
+                  <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
+                    Daftar dengan email
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 

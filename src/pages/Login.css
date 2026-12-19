@@ -433,6 +433,38 @@
   margin-top: var(--space-2);
 }
 
+/* Forgot password row & helper copy */
+.auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auth-forgot-link {
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
+  min-height: 44px;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.auth-forgot-link:hover {
+  opacity: 0.85;
+}
+
+.auth-forgot-desc {
+  margin: 0 0 var(--space-3);
+  line-height: 1.5;
+  text-align: left;
+}
+
 
 /* Footer */
 .login-footer {
