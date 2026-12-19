@@ -1,12 +1,15 @@
-// Bumil Ceria PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v15';
+// Sahabat Bumil PWA Service Worker
+const CACHE_NAME = 'bumilceria-cache-v17';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,
   `${BASE}/index.html`,
   `${BASE}/manifest.json`,
-  `${BASE}/favicon.svg`,
+  `${BASE}/favicon.ico`,
+  `${BASE}/favicon-16x16.png`,
+  `${BASE}/favicon-32x32.png`,
   `${BASE}/logo.jpg`,
+  `${BASE}/logo-full.png`,
   `${BASE}/icon-192.png`,
   `${BASE}/icon-512.png`,
   `${BASE}/icon-maskable-512.png`,
