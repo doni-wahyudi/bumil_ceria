@@ -314,8 +314,8 @@
   color: var(--color-primary);
   font-weight: 700;
   cursor: pointer;
-  padding: 6px 4px;
-  min-height: 36px;
+  padding: 10px 6px;
+  min-height: 44px;
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: opacity var(--transition-fast);
@@ -324,6 +324,115 @@
 .auth-link-btn:hover {
   opacity: 0.85;
 }
+
+/* Password strength meter (Register) */
+.auth-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.auth-strength__bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.auth-strength__seg {
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  transition: background-color var(--transition-fast);
+}
+
+.auth-strength__seg--on-1 {
+  background: var(--color-danger);
+}
+
+.auth-strength__seg--on-2 {
+  background: var(--color-accent);
+}
+
+.auth-strength__seg--on-3,
+.auth-strength__seg--on-4 {
+  background: var(--color-secondary);
+}
+
+.auth-strength__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.auth-register-note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Email confirmation state (after successful sign-up) */
+.auth-confirm-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  padding: var(--space-2) 0;
+}
+
+.auth-confirm-box__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-confirm-box__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-text-primary);
+}
+
+.auth-confirm-box__desc {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.auth-confirm-box__email {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.auth-confirm-box__notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-secondary-subtle);
+  color: var(--color-secondary-dark);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: left;
+}
+
+.auth-confirm-box .login-btn {
+  margin-top: var(--space-3);
+}
+
+.auth-confirm-box__login {
+  margin-top: var(--space-2);
+}
+
 
 /* Footer */
 .login-footer {

@@ -537,7 +537,7 @@ function App() {
       <AppContext.Provider value={contextValue}>
         {!session ? (
           <Routes>
-            <Route path="/signup" element={<Auth initialTab="info" onGuestLogin={handleGuestLogin} />} />
+            <Route path="/signup" element={<Auth initialTab="register" onGuestLogin={handleGuestLogin} />} />
             <Route path="/login" element={<Auth initialTab="login" onGuestLogin={handleGuestLogin} />} />
             <Route path="*" element={<Auth initialTab="login" onGuestLogin={handleGuestLogin} />} />
           </Routes>

@@ -23,6 +23,47 @@ export async function signIn(email, password) {
   return supabase.auth.signInWithPassword({ email, password });
 }
 
+function getEmailRedirectUrl() {
+  if (typeof window === 'undefined') return undefined;
+  return `${window.location.origin}${import.meta.env.BASE_URL || '/'}`;
+}
+
+/**
+ * Register a new account with email + password via Supabase Auth.
+ * - If "Confirm email" is ON in Supabase: no session yet, user must open the confirmation email.
+ * - If "Confirm email" is OFF: a session is returned and the app logs the user in automatically.
+ * - Supabase hides existing emails (empty identities) when confirmation is ON, so we detect that too.
+ */
+export async function signUp(email, password) {
+  const supabase = getSupabase();
+  if (!supabase) return { error: { message: 'Supabase belum dikonfigurasi.' } };
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: getEmailRedirectUrl() },
+  });
+  if (error) return { error };
+  const alreadyRegistered =
+    Array.isArray(data?.user?.identities) && data.user.identities.length === 0;
+  return {
+    error: null,
+    session: data?.session || null,
+    needsConfirmation: !data?.session && !alreadyRegistered,
+    alreadyRegistered,
+  };
+}
+
+/** Re-send the signup confirmation email */
+export async function resendSignupEmail(email) {
+  const supabase = getSupabase();
+  if (!supabase) return { error: { message: 'Supabase belum dikonfigurasi.' } };
+  return supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: getEmailRedirectUrl() },
+  });
+}
+
 /** Sign out current user */
 export async function signOut() {
   const supabase = getSupabase();
