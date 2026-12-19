@@ -37,6 +37,7 @@ import AudioMiniPlayer from './components/AudioMiniPlayer';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import FirstVisitThemeModal from './components/FirstVisitThemeModal';
 import PwaStatusBanner from './components/PwaStatusBanner';
+import SplashScreen from './components/SplashScreen';
 const FeatureTutorialHost = lazy(() => import('./components/FeatureTutorial'));
 import { audioSynth } from './utils/audioSynth';
 import { getStoredTheme, hasExplicitThemePreference, previewTheme } from './utils/theme';
@@ -97,6 +98,7 @@ function AuthenticatedAppLayout({
   handleStopAudio,
   handleToggleMiniPlay,
   needsThemeChoice,
+  splashVisible,
 }) {
   const location = useLocation();
   const isMainRoute = MAIN_ROUTES.includes(location.pathname);
@@ -245,7 +247,7 @@ function AuthenticatedAppLayout({
       <Suspense fallback={null}>
         <FeatureTutorialHost
           pathname={location.pathname}
-          suppressAutoOpen={needsThemeChoice || showAudioModal || showSearch}
+          suppressAutoOpen={needsThemeChoice || showAudioModal || showSearch || splashVisible}
         />
       </Suspense>
     </div>
@@ -305,7 +307,59 @@ function App() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [hasAudioSession, setHasAudioSession] = useState(false);
   const [needsThemeChoice, setNeedsThemeChoice] = useState(() => !hasExplicitThemePreference());
+  const [splashPhase, setSplashPhase] = useState(() => {
+    try {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (reduced || sessionStorage.getItem('sahabat_bumil_splash_shown') === '1') {
+        return 'done';
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+    return 'intro';
+  });
+  const mountTimeRef = useRef(0);
   const cloudFetchInFlightRef = useRef(null);
+
+  useEffect(() => {
+    mountTimeRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    if (splashPhase !== 'intro' || !ready || syncingCloudProfile) return undefined;
+    const elapsed = mountTimeRef.current ? Date.now() - mountTimeRef.current : 0;
+    const remaining = Math.max(450, 2000 - elapsed);
+    let fadeTimer = null;
+    const exitTimer = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem('sahabat_bumil_splash_shown', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setSplashPhase('exiting');
+      fadeTimer = window.setTimeout(() => {
+        setSplashPhase('done');
+      }, 360);
+    }, remaining);
+
+    return () => {
+      window.clearTimeout(exitTimer);
+      if (fadeTimer) window.clearTimeout(fadeTimer);
+    };
+  }, [splashPhase, ready, syncingCloudProfile]);
+
+  const handleSkipSplash = () => {
+    if (!ready || syncingCloudProfile) return;
+    try {
+      sessionStorage.setItem('sahabat_bumil_splash_shown', '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+    setSplashPhase('exiting');
+    window.setTimeout(() => {
+      setSplashPhase('done');
+    }, 280);
+  };
 
   const handleSetModalPlaying = (val) => {
     setIsPlayingAudio(val);
@@ -474,49 +528,40 @@ function App() {
   // Derived pregnancy data
   const pregnancyData = profile?.hpht
     ? (() => {
-        const currentWeek = getCurrentWeek(profile.hpht);
-        const currentDay = getCurrentDay(profile.hpht);
-        const totalDaysElapsed = getTotalDaysElapsed(profile.hpht);
-        const exactProgress = getExactProgressPercentage(profile.hpht);
-        return {
-          currentWeek,
-          currentDay,
-          totalDaysElapsed,
-          exactProgress,
-          weekDayLabel: formatWeekDay(currentWeek, currentDay),
-          trimester: getTrimester(currentWeek),
-          daysRemaining: getDaysRemaining(profile.hpht),
-          progress: getProgressPercentage(currentWeek, currentDay),
-          dueDate: calculateDueDate(profile.hpht),
-        };
-      })()
+      const currentWeek = getCurrentWeek(profile.hpht);
+      const currentDay = getCurrentDay(profile.hpht);
+      const totalDaysElapsed = getTotalDaysElapsed(profile.hpht);
+      const exactProgress = getExactProgressPercentage(profile.hpht);
+      return {
+        currentWeek,
+        currentDay,
+        totalDaysElapsed,
+        exactProgress,
+        weekDayLabel: formatWeekDay(currentWeek, currentDay),
+        trimester: getTrimester(currentWeek),
+        daysRemaining: getDaysRemaining(profile.hpht),
+        progress: getProgressPercentage(currentWeek, currentDay),
+        dueDate: calculateDueDate(profile.hpht),
+      };
+    })()
     : null;
 
-  // Loading splash
-  if (!ready || syncingCloudProfile) {
+  const isBooting = !ready || syncingCloudProfile;
+  const splashVisible = isBooting || splashPhase !== 'done';
+  const splashStatusText = syncingCloudProfile
+    ? 'Memuat data kehamilan dari cloud...'
+    : !ready
+      ? 'Menyiapkan ruang kehamilan...'
+      : 'Siap menemani hari ini';
+
+  // Loading splash while initial session/profile hydrates
+  if (isBooting) {
     return (
-      <main className="login-page" aria-busy="true">
-        <div className="login-bg" aria-hidden="true" />
-        <div className="login-card animate-fade-in-up" style={{ maxWidth: 300, padding: '28px 20px' }}>
-          <div className="login-logo" style={{ width: 64, height: 64, margin: '0 auto 12px' }}>
-            <img
-              src={`${import.meta.env.BASE_URL}logo.jpg`}
-              alt="Logo Sahabat Bumil"
-              width={64}
-              height={64}
-              fetchPriority="high"
-              className="login-logo__img"
-            />
-          </div>
-          <h1 className="login-title" style={{ fontSize: '1.25rem', marginBottom: 4 }}>Sahabat Bumil</h1>
-          <p className="login-subtitle" style={{ marginBottom: 16 }}>
-            {syncingCloudProfile
-              ? 'Memuat data kehamilan dari cloud...'
-              : 'Memuat aplikasi dan data kehamilan...'}
-          </p>
-          <div className="login-spinner" style={{ borderColor: 'rgba(var(--color-primary-rgb), 0.25)', borderTopColor: 'var(--color-primary)' }} />
-        </div>
-      </main>
+      <SplashScreen
+        statusText={splashStatusText}
+        exiting={false}
+        canSkip={false}
+      />
     );
   }
 
@@ -599,10 +644,19 @@ function App() {
             handleStopAudio={handleStopAudio}
             handleToggleMiniPlay={handleToggleMiniPlay}
             needsThemeChoice={needsThemeChoice}
+            splashVisible={splashVisible}
           />
         )}
-        {needsThemeChoice && (
+        {needsThemeChoice && !splashVisible && (
           <FirstVisitThemeModal onComplete={() => setNeedsThemeChoice(false)} />
+        )}
+        {splashVisible && (
+          <SplashScreen
+            statusText={splashStatusText}
+            exiting={splashPhase === 'exiting'}
+            canSkip={!isBooting}
+            onSkip={handleSkipSplash}
+          />
         )}
       </AppContext.Provider>
     </BrowserRouter>
