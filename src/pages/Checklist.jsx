@@ -38,7 +38,7 @@ function Checklist() {
   const [filter, setFilter] = useState('all'); // 'all' | 'pending' | 'done'
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('all'); // 'all' | categoryId
   const [scopeFilter, setScopeFilter] = useState('all'); // 'all' | 'currentWeek'
-  const [collapsedCats, setCollapsedCats] = useState(new Set());
+  const [expandedCats, setExpandedCats] = useState(() => new Set());
   const [fullyExpandedCats, setFullyExpandedCats] = useState(new Set());
 
   const currentWeek = pregnancyData?.currentWeek || 1;
@@ -127,7 +127,7 @@ function Checklist() {
   const progressPct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
 
   const toggleCategory = (catId) => {
-    setCollapsedCats((prev) => {
+    setExpandedCats((prev) => {
       const next = new Set(prev);
       if (next.has(catId)) {
         next.delete(catId);
@@ -150,15 +150,15 @@ function Checklist() {
     });
   };
 
+  const allCollapsed = categories.every((c) => !expandedCats.has(c.id));
+
   const handleToggleAll = () => {
-    if (collapsedCats.size === categories.length) {
-      setCollapsedCats(new Set());
+    if (allCollapsed) {
+      setExpandedCats(new Set(categories.map((c) => c.id)));
     } else {
-      setCollapsedCats(new Set(categories.map((c) => c.id)));
+      setExpandedCats(new Set());
     }
   };
-
-  const allCollapsed = collapsedCats.size === categories.length;
 
   const visibleCategories = useMemo(() => {
     if (activeCategoryFilter === 'all') return categories;
@@ -340,7 +340,7 @@ function Checklist() {
               }
 
               const catDone = items.filter((item) => completedItems.includes(item.id)).length;
-              const isCollapsed = collapsedCats.has(cat.id);
+              const isCollapsed = !expandedCats.has(cat.id);
               const isFullyExpanded = fullyExpandedCats.has(cat.id);
 
               return (
