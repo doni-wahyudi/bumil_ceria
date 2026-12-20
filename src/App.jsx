@@ -38,9 +38,11 @@ import PWAInstallPrompt from './components/PWAInstallPrompt';
 import FirstVisitThemeModal from './components/FirstVisitThemeModal';
 import PwaStatusBanner from './components/PwaStatusBanner';
 import SplashScreen from './components/SplashScreen';
+import RouteSkeleton from './components/RouteSkeleton';
 const FeatureTutorialHost = lazy(() => import('./components/FeatureTutorial'));
 import { audioSynth } from './utils/audioSynth';
 import { getStoredTheme, hasExplicitThemePreference, previewTheme } from './utils/theme';
+import { initFontScale } from './utils/fontScale';
 
 import { AppContext } from './context/AppContext';
 
@@ -145,23 +147,7 @@ function AuthenticatedAppLayout({
         <PwaStatusBanner />
 
         <main id="main-content" className="app-main">
-          <Suspense
-            fallback={
-              <div
-                className="app-route-loading"
-                role="status"
-                aria-live="polite"
-                style={{
-                  padding: '24px',
-                  textAlign: 'center',
-                  color: 'var(--color-text-secondary)',
-                  fontSize: 'var(--text-sm)',
-                }}
-              >
-                Memuat halaman...
-              </div>
-            }
-          >
+          <Suspense fallback={<RouteSkeleton />}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/timeline" element={<Timeline />} />
@@ -408,8 +394,9 @@ function App() {
   };
 
   useEffect(() => {
-    // Initialize theme (and update browser status bar color)
+    // Initialize theme (and update browser status bar color) + reading font scale
     previewTheme(getStoredTheme());
+    initFontScale();
 
     async function hydrateSessionState(activeSession) {
       let done = await isOnboardingDone();

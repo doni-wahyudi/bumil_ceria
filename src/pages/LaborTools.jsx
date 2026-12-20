@@ -32,6 +32,7 @@ import {
   buildContractionAlertMessage,
   buildKickSummaryMessage,
 } from '../utils/whatsappShare';
+import { hapticTap, hapticSuccess } from '../utils/haptics';
 import './LaborTools.css';
 
 function LaborTools() {
@@ -109,8 +110,11 @@ function LaborTools() {
     setKicks(nextCount);
 
     if (nextCount >= 10 && !isKickFinished) {
+      hapticSuccess();
       setIsKickFinished(true);
       setIsKickActive(false);
+    } else {
+      hapticTap();
     }
   };
 

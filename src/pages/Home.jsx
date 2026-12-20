@@ -16,8 +16,17 @@ import {
   Package,
   LayoutGrid,
   ChevronUp,
+  Cloud,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isSupabaseConfigured } from '../utils/supabaseClient';
+import {
+  CLOUD_SYNC_STATE_EVENT,
+  getAutoSyncState,
+  runAutoSyncNow,
+} from '../utils/cloudAutoSync';
+import { hapticTap, hapticSuccess } from '../utils/haptics';
 import {
   getCompletedItems,
   toggleChecklistItem,
@@ -45,11 +54,69 @@ import VisualGuideMedia from '../components/VisualGuideMedia';
 import { useSupplements } from '../hooks/useSupplements';
 import './Home.css';
 
+function getTimeContext() {
+  const hour = new Date().getHours();
+  if (hour >= 4 && hour < 11) {
+    return { greeting: 'Selamat pagi', nudge: 'Waktunya sarapan hangat, berjemur ringan & vitamin pagi' };
+  }
+  if (hour >= 11 && hour < 15) {
+    return { greeting: 'Selamat siang', nudge: 'Jaga hidrasi air putih & asupan gizi seimbang ya' };
+  }
+  if (hour >= 15 && hour < 18) {
+    return { greeting: 'Selamat sore', nudge: 'Cocok untuk jalan santai, peregangan, atau kalsium sore' };
+  }
+  return { greeting: 'Selamat malam', nudge: 'Waktunya relaksasi, TTD malam & tidur miring kiri nyaman' };
+}
+
+function getNextMilestoneLabel(currentWeek, currentDay, babyLabel) {
+  if (currentWeek < 13) {
+    return `${13 - currentWeek} minggu lagi menuju Trimester 2`;
+  }
+  if (currentWeek < 28) {
+    return `${28 - currentWeek} minggu lagi menuju Trimester 3`;
+  }
+  if (currentWeek < 37) {
+    const daysToTerm = Math.max(1, (37 - currentWeek) * 7 - (currentDay || 0));
+    return `${daysToTerm} hari lagi masuk cukup bulan (37 mg)`;
+  }
+  return `Sudah cukup bulan · Siap menyambut ${babyLabel}`;
+}
+
+function readUpcomingCheckup(pregnancyId) {
+  try {
+    const raw = localStorage.getItem(`bumilceria_next_checkup_${pregnancyId || 'default'}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.date) return null;
+    const [y, m, d] = String(parsed.date).split('-').map(Number);
+    if (!y || !m || !d) return null;
+    const target = new Date(y, m - 1, d);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
+    if (diffDays < 0 || diffDays > 3) return null;
+    return { ...parsed, diffDays };
+  } catch {
+    return null;
+  }
+}
+
 function Home() {
-  const { profile, pregnancies, activeHub, setActiveHub, setRole, pregnancyData, openAudioModal } = useApp();
+  const {
+    profile,
+    pregnancies,
+    activePregnancyId,
+    activeHub,
+    setActiveHub,
+    setRole,
+    pregnancyData,
+    openAudioModal,
+    session,
+  } = useApp();
   const navigate = useNavigate();
   const baseUrl = import.meta.env.BASE_URL;
   const tabRefs = useRef({});
+  const celebrationTimerRef = useRef(null);
 
   const todayStr = formatLocalYMD(new Date());
   const [loading, setLoading] = useState(true);
@@ -63,10 +130,35 @@ function Home() {
   const [postpartumData, setPostpartumData] = useState(null);
   const [showTips, setShowTips] = useState(false);
   const [expandedHub, setExpandedHub] = useState(null);
+  const [celebrationMsg, setCelebrationMsg] = useState('');
+  const [syncState, setSyncState] = useState(() => getAutoSyncState());
   const [complaintSelection, setComplaintSelection] = useState({
     week: pregnancyData?.currentWeek,
     idx: 0,
   });
+
+  const canCloudSync = isSupabaseConfigured && Boolean(session) && !session?.isGuest;
+  const upcomingCheckup = readUpcomingCheckup(activePregnancyId);
+
+  useEffect(() => {
+    const onSyncChange = (e) => {
+      setSyncState(e?.detail || getAutoSyncState());
+    };
+    window.addEventListener(CLOUD_SYNC_STATE_EVENT, onSyncChange);
+    return () => {
+      window.removeEventListener(CLOUD_SYNC_STATE_EVENT, onSyncChange);
+      if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+    };
+  }, []);
+
+  const showCelebration = (msg) => {
+    hapticSuccess();
+    setCelebrationMsg(msg);
+    if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+    celebrationTimerRef.current = window.setTimeout(() => {
+      setCelebrationMsg('');
+    }, 3400);
+  };
 
   const currentWeek = pregnancyData?.currentWeek || 1;
   const currentTrimesterNumber = pregnancyData?.trimester?.number || 1;
@@ -149,6 +241,7 @@ function Home() {
   }, [tookVitamin]);
 
   const handleToggleChecklist = async (id) => {
+    hapticTap();
     await toggleChecklistItem(id);
     const updated = await getCompletedItems();
     setCompletedItems(Array.isArray(updated) ? updated : []);
@@ -157,14 +250,33 @@ function Home() {
   const handleWaterClick = async () => {
     const next = Math.min(12, dailyWater + 1);
     setDailyWater(next);
+    if (dailyWater < 8 && next === 8) {
+      showCelebration('Alhamdulillah, target 8 gelas air hari ini tercapai!');
+    } else {
+      hapticTap();
+    }
     await updateDailyLog(todayStr, { waterGlasses: next });
   };
 
-  const handleVitaminClick = () => supplements.toggleTaken('ttd');
+  const handleVitaminClick = () => {
+    const willBeDone = !tookVitamin;
+    supplements.toggleTaken('ttd');
+    if (willBeDone) {
+      showCelebration('MasyaAllah, TTD hari ini tercatat! Jaga energi Mama & Si Kecil.');
+    } else {
+      hapticTap();
+    }
+  };
 
   const handleTogglePapaMission = async (missionId) => {
     const updated = await togglePapaMission(todayStr, missionId);
     setPapaMissions(updated || {});
+    const nextIds = Array.isArray(updated?.[todayStr]) ? updated[todayStr] : [];
+    if (papaTotalCount > 0 && papaDoneCount < papaTotalCount && nextIds.length >= papaTotalCount) {
+      showCelebration('Keren Pa! Semua misi hangat hari ini tuntas.');
+    } else {
+      hapticTap();
+    }
   };
 
   const handleShortcutClick = (item) => {
@@ -235,11 +347,18 @@ function Home() {
     return acc;
   }, []);
 
+  const timeContext = getTimeContext();
+  const nextMilestoneText = getNextMilestoneLabel(
+    currentWeek,
+    pregnancyData.currentDay,
+    babyLabel,
+  );
+
   const hubGreeting =
     activeHub === 'mama'
-      ? `Hai, ${mamaName}`
+      ? `${timeContext.greeting}, ${mamaName}`
       : activeHub === 'papa'
-        ? `Hai, ${papaName}`
+        ? `${timeContext.greeting}, ${papaName}`
         : `Halo, ${babyLabel}`;
 
   const getRoleTabStat = (roleId) => {
@@ -317,7 +436,42 @@ function Home() {
             style={{ width: `${Math.max(2, pregnancyData.exactProgress)}%` }}
           />
         </div>
+
+        <div className="home-pulse__footer">
+          <span className="home-pulse__milestone tabular-nums">
+            <Sparkles size={12} aria-hidden="true" />
+            <span>{nextMilestoneText}</span>
+          </span>
+          {activeHub === 'mama' && (
+            <span className="home-pulse__nudge">{timeContext.nudge}</span>
+          )}
+        </div>
       </header>
+
+      {celebrationMsg && (
+        <div className="home-celebration-toast animate-scale-in" role="status" aria-live="polite">
+          <Sparkles size={16} aria-hidden="true" />
+          <span>{celebrationMsg}</span>
+        </div>
+      )}
+
+      {canCloudSync && (syncState.syncing || syncState.pending) && (
+        <button
+          type="button"
+          className={`home-sync-pill ${syncState.syncing ? 'home-sync-pill--busy' : ''}`}
+          onClick={() => {
+            if (!syncState.syncing) runAutoSyncNow();
+          }}
+          disabled={syncState.syncing}
+        >
+          <Cloud size={14} aria-hidden="true" />
+          <span>
+            {syncState.syncing
+              ? 'Menyinkronkan catatan ke cloud...'
+              : 'Ada perubahan belum terunggah · Ketuk untuk sinkronkan'}
+          </span>
+        </button>
+      )}
 
       {loadError && (
         <div className="home-error-banner" role="alert">
@@ -505,6 +659,33 @@ function Home() {
             )}
           </div>
         </section>
+
+        {/* Smart Upcoming Checkup Strip (only shown H-3 to H-0) */}
+        {upcomingCheckup && (
+          <button
+            type="button"
+            className="home-checkup-strip card"
+            onClick={() => navigate('/checkup-prep')}
+          >
+            <span className="home-checkup-strip__icon" aria-hidden="true">
+              <CalendarClock size={18} />
+            </span>
+            <span className="home-checkup-strip__text">
+              <strong>
+                {upcomingCheckup.diffDays === 0
+                  ? `Jadwal Kontrol Hari Ini${upcomingCheckup.time ? ` · ${upcomingCheckup.time}` : ''}`
+                  : upcomingCheckup.diffDays === 1
+                    ? `Jadwal Kontrol Besok${upcomingCheckup.time ? ` · ${upcomingCheckup.time}` : ''}`
+                    : `Kontrol Dokter ${upcomingCheckup.diffDays} Hari Lagi`}
+              </strong>
+              <span>
+                {[upcomingCheckup.doctor, upcomingCheckup.clinic].filter(Boolean).join(' · ') ||
+                  'Ketuk untuk buka Ringkasan Siap Masuk Ruang Dokter'}
+              </span>
+            </span>
+            <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+        )}
 
         {/* Compact Low-Stock Supplement Strip (only shown when tracked stock <= threshold) */}
         {supplements.loaded &&

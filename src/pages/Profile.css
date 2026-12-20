@@ -797,3 +797,104 @@
   background: var(--color-bg-secondary);
   color: var(--color-text-primary);
 }
+
+/* Reading Font Scale Selector */
+.profile-font-divider {
+  height: 1px;
+  background: var(--color-border-light);
+  margin: 12px 0;
+}
+
+.profile-font-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.profile-font-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 68px;
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.profile-font-btn--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+}
+
+.profile-font-sample {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.profile-font-btn--normal .profile-font-sample {
+  font-size: 0.95rem;
+}
+
+.profile-font-btn--comfort .profile-font-sample {
+  font-size: 1.12rem;
+}
+
+.profile-font-btn--large .profile-font-sample {
+  font-size: 1.3rem;
+}
+
+.profile-font-btn strong {
+  font-size: 0.78rem;
+}
+
+.profile-font-desc {
+  font-size: 0.66rem;
+  color: var(--color-text-secondary);
+}
+
+/* Auto-Sync Toggle Row */
+.profile-autosync-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+  cursor: pointer;
+}
+
+.profile-autosync-row input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.profile-autosync-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-autosync-text strong {
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
+}
+
+.profile-autosync-text span {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}

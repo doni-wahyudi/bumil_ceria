@@ -2,6 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { applyTheme, getStoredTheme, THEME_CHANGE_EVENT, THEME_OPTIONS } from '../utils/theme';
+import { FONT_SCALE_OPTIONS, getStoredFontScale, applyFontScale } from '../utils/fontScale';
+import {
+  CLOUD_SYNC_STATE_EVENT,
+  getAutoSyncState,
+  setAutoSyncEnabled,
+} from '../utils/cloudAutoSync';
 import { usePwaInstall } from '../utils/pwaInstall';
 import {
   updateProfile,
@@ -159,6 +165,8 @@ function Profile() {
   const [aiSavedReady, setAiSavedReady] = useState(() => hasAIConfig());
 
   const [theme, setTheme] = useState(() => getStoredTheme());
+  const [fontScale, setFontScale] = useState(() => getStoredFontScale());
+  const [autoSyncState, setAutoSyncState] = useState(() => getAutoSyncState());
   const pwa = usePwaInstall();
   const [pwaNotice, setPwaNotice] = useState('');
   const [avatarError, setAvatarError] = useState('');
@@ -169,7 +177,14 @@ function Profile() {
       if (e?.detail) setTheme(e.detail);
     };
     window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
-    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    const onAutoSyncChange = (e) => {
+      setAutoSyncState(e?.detail || getAutoSyncState());
+    };
+    window.addEventListener(CLOUD_SYNC_STATE_EVENT, onAutoSyncChange);
+    return () => {
+      window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+      window.removeEventListener(CLOUD_SYNC_STATE_EVENT, onAutoSyncChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -886,6 +901,31 @@ function Profile() {
           <Monitor size={15} aria-hidden="true" />
           <span>Ikuti Pengaturan HP (Otomatis)</span>
         </button>
+
+        <div className="profile-font-divider" />
+
+        <div className="profile-theme-header">
+          <h3 className="eyebrow">Ukuran Huruf Baca</h3>
+          <span className="text-xs text-secondary">Nyaman saat mata lelah</span>
+        </div>
+        <div className="profile-font-options" role="group" aria-label="Pilih ukuran huruf">
+          {FONT_SCALE_OPTIONS.map((opt) => {
+            const active = fontScale === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                className={`profile-font-btn profile-font-btn--${opt.id} ${active ? 'profile-font-btn--active' : ''}`}
+                onClick={() => setFontScale(applyFontScale(opt.id))}
+              >
+                <span className="profile-font-sample" aria-hidden="true">{opt.sample}</span>
+                <strong>{opt.label}</strong>
+                <span className="profile-font-desc">{opt.desc}</span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* PWA Install Card */}
@@ -1778,6 +1818,28 @@ function Profile() {
             {isSyncing ? 'Menyinkronkan...' : 'Unggah ke Cloud'}
           </button>
         </div>
+
+        {canCloudSync && (
+          <label className="profile-autosync-row">
+            <input
+              type="checkbox"
+              checked={autoSyncState.enabled}
+              onChange={(e) => setAutoSyncEnabled(e.target.checked)}
+            />
+            <span className="profile-autosync-text">
+              <strong>Sinkronisasi Otomatis (Auto-Sync)</strong>
+              <span>
+                {autoSyncState.syncing
+                  ? 'Sedang mengunggah perubahan terbaru...'
+                  : autoSyncState.enabled
+                    ? autoSyncState.pending
+                      ? 'Aktif · Ada perubahan yang sedang antre diunggah'
+                      : 'Aktif · Catatan otomatis diunggah beberapa detik setelah disimpan'
+                    : 'Nonaktif · Gunakan tombol Unggah ke Cloud secara manual'}
+              </span>
+            </span>
+          </label>
+        )}
       </section>
 
       {/* Export & Medical Summary Card */}

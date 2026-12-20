@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Menu,
+  ArrowLeft,
   X,
   Home,
   Pill,
@@ -50,9 +51,31 @@ const ROUTE_TITLES = {
   '/memory-album': 'Album Perut & Foto USG',
 };
 
-const EDGE_SWIPE_ZONE_PX = 28;
-const SWIPE_THRESHOLD_PX = 52;
+const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
+// Wider left-side swipe zone (up to 96px) avoids conflict with Android system Back gesture (0-28px)
+const EDGE_SWIPE_ZONE_PX = 96;
+const SWIPE_THRESHOLD_PX = 44;
+const QUICK_FLICK_DX = 26;
+const QUICK_FLICK_MS = 230;
 const DRAWER_WIDTH_PX = 304;
+
+function isInsideInteractiveHorizontalControl(target) {
+  let node = target instanceof Element ? target : null;
+  while (node && node !== document.body) {
+    if (node.tagName === 'INPUT' && node.getAttribute('type') === 'range') return true;
+    const style = window.getComputedStyle(node);
+    const overflowX = style.overflowX;
+    if (
+      (overflowX === 'auto' || overflowX === 'scroll') &&
+      node.scrollWidth > node.clientWidth + 6 &&
+      node.scrollLeft > 4
+    ) {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
 
 function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
   const { profile, pregnancyData, activeHub, setActiveHub, setRole } = useApp();
@@ -69,7 +92,14 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
   const open = drawerPath === location.pathname;
 
   const [dragOffset, setDragOffset] = useState(null);
-  const touchRef = useRef({ active: false, mode: null, startX: 0, startY: 0, locked: false });
+  const touchRef = useRef({
+    active: false,
+    mode: null,
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    locked: false,
+  });
   const closeBtnRef = useRef(null);
 
   const openDrawer = () => setDrawerPath(location.pathname);
@@ -100,12 +130,16 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
     const onTouchStart = (e) => {
       if (e.touches.length !== 1) return;
       const touch = e.touches[0];
+      // Do not hijack swipes while a full-screen dialog/modal (like spotlight tour or theme modal) is open
+      if (!open && document.querySelector('.ft-tour-layer, .ft-backdrop, .fv-theme-backdrop')) return;
       if (!open && touch.clientX <= EDGE_SWIPE_ZONE_PX) {
+        if (isInsideInteractiveHorizontalControl(e.target)) return;
         touchRef.current = {
           active: true,
           mode: 'open',
           startX: touch.clientX,
           startY: touch.clientY,
+          startTime: Date.now(),
           locked: false,
         };
       } else if (open) {
@@ -114,6 +148,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           mode: 'close',
           startX: touch.clientX,
           startY: touch.clientY,
+          startTime: Date.now(),
           locked: false,
         };
       }
@@ -127,13 +162,19 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
       const dy = touch.clientY - state.startY;
 
       if (!state.locked) {
-        if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+        if (Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) {
           state.active = false;
           setDragOffset(null);
           return;
         }
-        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        // Only lock "open" when dragging rightward, and "close" when dragging leftward
+        const rightDirection = state.mode === 'open' ? dx > 10 : dx < -10;
+        if (rightDirection && Math.abs(dx) > Math.abs(dy) * 1.25) {
           state.locked = true;
+        } else if (Math.abs(dx) > 14 && !rightDirection) {
+          state.active = false;
+          setDragOffset(null);
+          return;
         } else {
           return;
         }
@@ -153,11 +194,14 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
       if (!state.active) return;
       const touch = e.changedTouches[0];
       const dx = touch ? touch.clientX - state.startX : 0;
+      const dt = Math.max(1, Date.now() - state.startTime);
 
       if (state.locked) {
-        if (state.mode === 'open' && dx >= SWIPE_THRESHOLD_PX) {
+        const quickRight = dx >= QUICK_FLICK_DX && dt <= QUICK_FLICK_MS;
+        const quickLeft = dx <= -QUICK_FLICK_DX && dt <= QUICK_FLICK_MS;
+        if (state.mode === 'open' && (dx >= SWIPE_THRESHOLD_PX || quickRight)) {
           setDrawerPath(location.pathname);
-        } else if (state.mode === 'close' && dx <= -SWIPE_THRESHOLD_PX) {
+        } else if (state.mode === 'close' && (dx <= -SWIPE_THRESHOLD_PX || quickLeft)) {
           setDrawerPath(null);
         }
       }
@@ -182,8 +226,18 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
 
   const pageTitle = ROUTE_TITLES[location.pathname] || 'Sahabat Bumil';
   const isHome = location.pathname === '/';
+  const isMainRoute = MAIN_ROUTES.includes(location.pathname);
   const currentHub = activeHub || 'mama';
   const drawerShortcuts = ROLE_SHORTCUTS[currentHub] || ROLE_SHORTCUTS.mama;
+
+  const handleBack = () => {
+    setDrawerPath(null);
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
 
   const handleNavigate = (path) => {
     setDrawerPath(null);
@@ -224,6 +278,17 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
   return (
     <>
       <header className="m-header">
+        {!isMainRoute && (
+          <button
+            type="button"
+            className="m-header__menu-btn"
+            onClick={handleBack}
+            aria-label="Kembali ke halaman sebelumnya"
+          >
+            <ArrowLeft size={21} aria-hidden="true" />
+          </button>
+        )}
+
         <button
           type="button"
           className="m-header__menu-btn"
@@ -232,7 +297,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           aria-expanded={open}
           aria-controls="mobile-feature-drawer"
         >
-          <Menu size={22} aria-hidden="true" />
+          <Menu size={21} aria-hidden="true" />
         </button>
 
         <button
@@ -241,13 +306,15 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           onClick={() => handleNavigate('/')}
           aria-label={isHome ? 'Sahabat Bumil Beranda' : 'Kembali ke Beranda Sahabat Bumil'}
         >
-          <img
-            src={`${baseUrl}logo.jpg`}
-            alt=""
-            width={28}
-            height={28}
-            className="m-header__logo"
-          />
+          {isMainRoute && (
+            <img
+              src={`${baseUrl}logo.jpg`}
+              alt=""
+              width={28}
+              height={28}
+              className="m-header__logo"
+            />
+          )}
           <span className="m-header__title-wrap">
             <strong className="m-header__title">{pageTitle}</strong>
             {pregnancyData && (
@@ -264,7 +331,7 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
         </button>
 
         <div className="m-header__actions">
-          {onOpenSearch && (
+          {onOpenSearch && isMainRoute && (
             <button
               type="button"
               className="m-header__icon-btn"
@@ -296,14 +363,16 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
             )}
           </button>
 
-          <button
-            type="button"
-            className="m-header__icon-btn"
-            onClick={handleOpenAudio}
-            aria-label="Buka Audio Relaksasi"
-          >
-            <Headphones size={19} aria-hidden="true" />
-          </button>
+          {isMainRoute && (
+            <button
+              type="button"
+              className="m-header__icon-btn"
+              onClick={handleOpenAudio}
+              aria-label="Buka Audio Relaksasi"
+            >
+              <Headphones size={19} aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -319,6 +388,11 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
           </button>
         </div>
       </header>
+
+      {/* Subtle left-edge swipe hint handle (purely visual cue for right-swipe drawer) */}
+      {!open && !isDragging && (
+        <span className="m-edge-grip" aria-hidden="true" />
+      )}
 
       <div
         className={`m-drawer-backdrop ${open || isDragging ? 'm-drawer-backdrop--visible' : ''}`}

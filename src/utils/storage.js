@@ -7,6 +7,13 @@
  */
 
 import { getSupabase, getSession, getDeviceUserId } from './supabaseClient';
+import {
+  markCloudDataDirty,
+  clearPendingCloudChanges,
+  registerCloudUploader,
+} from './cloudAutoSync';
+
+let isHydratingFromCloud = false;
 
 /**
  * Get authenticated Supabase user ID, or null if guest / logged out.
@@ -115,6 +122,9 @@ function readScopedJSON(baseKey, pregnancyId, fallback) {
 
 function writeScopedJSON(baseKey, pregnancyId, value) {
   localStorage.setItem(scopedKey(baseKey, pregnancyId), JSON.stringify(value));
+  if (!isHydratingFromCloud) {
+    markCloudDataDirty();
+  }
 }
 
 function readPregnanciesRaw() {
@@ -206,6 +216,9 @@ export async function saveProfile(profile, pregnancyId = getActivePregnancyId())
   };
   localStorage.setItem(scopedKey(STORAGE_KEYS.PROFILE, pregnancyId), JSON.stringify(normalized));
   syncProfileToRegistry(normalized, pregnancyId);
+  if (!isHydratingFromCloud) {
+    markCloudDataDirty();
+  }
   return normalized;
 }
 
@@ -741,6 +754,9 @@ export async function saveSupplementSettings(settings) {
   };
   localStorage.setItem(scopedKey(STORAGE_KEYS.SUPPLEMENT_SETTINGS), JSON.stringify(clean));
   notifySupplementChange();
+  if (!isHydratingFromCloud) {
+    markCloudDataDirty();
+  }
   return clean;
 }
 
@@ -1633,6 +1649,7 @@ export async function syncLocalToSupabase() {
       lastUploadedAt: nowIso,
       lastUploadedPregnancies: pregnanciesToSync.length,
     });
+    clearPendingCloudChanges();
 
     return {
       success: true,
@@ -1661,6 +1678,7 @@ export async function fetchSupabaseToLocal() {
     };
   }
 
+  isHydratingFromCloud = true;
   try {
     // 1. Fetch all Profiles (across all pregnancies for this account)
     const profRows = assertNoSupabaseError(
@@ -2059,6 +2077,7 @@ export async function fetchSupabaseToLocal() {
       lastFetchedAt: fetchedAt,
       lastFetchedPregnancies: targetPids.length,
     });
+    clearPendingCloudChanges();
 
     return {
       success: true,
@@ -2071,8 +2090,12 @@ export async function fetchSupabaseToLocal() {
       success: false,
       message: `Gagal memuat data dari cloud: ${err.message}`,
     };
+  } finally {
+    isHydratingFromCloud = false;
   }
 }
+
+registerCloudUploader(() => syncLocalToSupabase());
 
 // ---- Kick Counter (Phase 4) ----
 

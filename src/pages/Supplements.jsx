@@ -42,6 +42,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from '../utils/supplementNotifications';
+import { hapticTap, hapticSuccess } from '../utils/haptics';
 import './Supplements.css';
 
 const KIND_LABEL = {
@@ -175,7 +176,12 @@ function Supplements() {
         <button
           type="button"
           className="sp-check"
-          onClick={() => toggleTaken(item.id)}
+          onClick={() => {
+            const willCompleteAll = !taken && totalCount > 0 && doneCount + 1 >= totalCount;
+            if (willCompleteAll) hapticSuccess();
+            else hapticTap();
+            toggleTaken(item.id);
+          }}
           aria-pressed={taken}
           aria-label={`${taken ? 'Batalkan' : 'Tandai sudah diminum'}: ${item.name}`}
         >

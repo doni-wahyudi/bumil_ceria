@@ -931,3 +931,19 @@ h4 { font-size: var(--text-md); }
     display: none !important;
   }
 }
+
+/* Eliminate duplicate in-page back buttons on mobile/tablet where MobileStickyHeader owns back navigation */
+@media (max-width: 1023px) {
+  .app-container--subpage button[class$="-back-btn"] {
+    display: none;
+  }
+}
+
+/* User-Configurable Reading Font Scale */
+html[data-font-size="comfort"] {
+  font-size: 17px;
+}
+
+html[data-font-size="large"] {
+  font-size: 18.5px;
+}

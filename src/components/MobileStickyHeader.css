@@ -474,3 +474,23 @@
   justify-content: center;
   gap: 6px;
 }
+
+/* Subtle Left-Edge Swipe Handle Visual Cue */
+.m-edge-grip {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 44px;
+  border-radius: 0 4px 4px 0;
+  background: rgba(var(--color-primary-rgb), 0.34);
+  pointer-events: none;
+  z-index: 80;
+}
+
+@media (min-width: 1024px) {
+  .m-edge-grip {
+    display: none;
+  }
+}

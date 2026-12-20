@@ -1,0 +1,85 @@
+/* RouteSkeleton - Calm shimmer skeleton during lazy route transitions */
+
+.rs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rs-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 2px;
+}
+
+.rs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.rs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rs-tile {
+  height: 86px;
+}
+
+.rs-line {
+  height: 12px;
+  border-radius: var(--radius-full);
+}
+
+.rs-line--sm {
+  width: 32%;
+  height: 10px;
+}
+
+.rs-line--md {
+  width: 56%;
+  height: 14px;
+}
+
+.rs-line--lg {
+  width: 72%;
+  height: 20px;
+}
+
+.rs-line--full {
+  width: 100%;
+}
+
+.rs-line--short {
+  width: 64%;
+}
+
+.rs-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-secondary) 25%,
+    var(--color-border-light) 50%,
+    var(--color-bg-secondary) 75%
+  );
+  background-size: 220% 100%;
+  animation: rs-shimmer-glide 1.3s ease-in-out infinite;
+}
+
+@keyframes rs-shimmer-glide {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-shimmer {
+    animation: none;
+  }
+}
