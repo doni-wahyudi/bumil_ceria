@@ -52,6 +52,7 @@ import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
 import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import ChecklistItem from '../components/ChecklistItem';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
+import HomeBabyNamesCard from '../components/HomeBabyNamesCard';
 import HomePapaMissions from '../components/HomePapaMissions';
 import PapaTalkReminderCard from '../components/PapaTalkReminderCard';
 import HomeDuaCard from '../components/HomeDuaCard';
@@ -1126,12 +1127,16 @@ function Home() {
         )}
 
         {activeHub === 'baby' && weekData && (
-          <section className="home-brief-section" aria-label="Visualisasi perkembangan Si Kecil">
+          <section className="home-brief-section" aria-label="Visualisasi perkembangan dan nama Si Kecil">
             <FetalWombVisualizer
               week={currentWeek}
               currentWeek={currentWeek}
               currentDay={pregnancyData.currentDay}
               weekData={weekData}
+            />
+            <HomeBabyNamesCard
+              activePregnancyId={activePregnancyId}
+              onOpenAll={() => navigate('/baby-names')}
             />
           </section>
         )}

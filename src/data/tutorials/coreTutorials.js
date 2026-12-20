@@ -126,6 +126,11 @@ export const CORE_TUTORIALS = {
         title: 'Ganti tampilan & simulasi tendangan',
         body: 'Coba tombol mode Proporsi / Zoom untuk melihat detail organ janin, atau ketuk tombol simulasi gerakan tendangan.',
       },
+      {
+        target: '.home-baby-names-card',
+        title: 'Inspirasi & favorit nama bayi',
+        body: 'Lihat inspirasi rangkaian nama sesuai gender atau daftar nama favorit yang sudah disimpan, lalu ketuk "Semua" untuk membuka kamus dan perangkai nama.',
+      },
     ],
     faq: HOME_FAQ,
   },

@@ -23,29 +23,8 @@ import {
 } from '../data/babyNamesData';
 import { openWhatsAppMessage } from '../utils/whatsappShare';
 import { callVisionProvider, getAIConfig, hasAIConfig } from '../utils/aiUsgAnalyzer';
+import { loadSavedBabyNames, saveBabyNamesList } from '../utils/babyNamesStorage';
 import './BabyNames.css';
-
-function getSavedNamesKey(pregnancyId) {
-  return `bumilceria_baby_names_${pregnancyId || 'default'}`;
-}
-
-function loadSavedNames(pregnancyId) {
-  try {
-    const raw = localStorage.getItem(getSavedNamesKey(pregnancyId));
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveBabyNamesList(pregnancyId, list) {
-  try {
-    localStorage.setItem(getSavedNamesKey(pregnancyId), JSON.stringify(list));
-  } catch {
-    // Ignore storage quota errors cleanly
-  }
-}
 
 function BabyNames() {
   const navigate = useNavigate();
@@ -58,7 +37,7 @@ function BabyNames() {
   const [query, setQuery] = useState('');
   const [letterFilter, setLetterFilter] = useState('all');
 
-  const [favorites, setFavorites] = useState(() => loadSavedNames(activePregnancyId));
+  const [favorites, setFavorites] = useState(() => loadSavedBabyNames(activePregnancyId));
   const [appliedNameMsg, setAppliedNameMsg] = useState('');
 
   // Custom Rangkai Nama state
