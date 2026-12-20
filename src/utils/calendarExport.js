@@ -174,3 +174,83 @@ export function exportUsgMilestoneToCalendar({ usg, hpht }) {
 
   return downloadIcsFile(`bumil-ceria-${usg.id}.ics`, [event]);
 }
+
+/**
+ * Export Papa's daily "Talk to Baby" reminder as a recurring calendar event.
+ */
+export function exportPapaTalkToCalendar({
+  timeStr = '20:00',
+  babyLabel = 'Si Kecil',
+  daysCount = 120,
+}) {
+  const now = new Date();
+  const [hRaw, mRaw] = String(timeStr || '20:00').split(':');
+  const h = Math.max(0, Math.min(23, parseInt(hRaw, 10) || 20));
+  const m = Math.max(0, Math.min(59, parseInt(mRaw, 10) || 0));
+  const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+
+  const event = buildVEvent({
+    uid: `sahabatbumil-papa-talk-${h}${m}@sahabatbumil.local`,
+    summary: `Waktunya Papa Menyapa ${babyLabel} (Sahabat Bumil)`,
+    description:
+      'Luangkan 5-10 menit dekat perut Mama untuk menyapa lembut, bercerita, atau membacakan doa agar Si Kecil makin akrab dengan suara Papa.',
+    startDate,
+    durationMinutes: 15,
+    rrule: `FREQ=DAILY;COUNT=${Math.max(14, Math.min(200, daysCount))}`,
+    alarms: ['-PT5M'],
+  });
+
+  return downloadIcsFile('sahabat-bumil-papa-bicara-bayi.ics', [event]);
+}
+
+/**
+ * Export a single custom weekly task/reminder (USG, kontrol, yoga, dll.) to device calendar.
+ */
+export function exportCustomTaskToCalendar({ task, hpht }) {
+  if (!task?.title) return false;
+
+  let startDate = null;
+  const [hRaw, mRaw] = String(task.time || '09:00').split(':');
+  const h = Math.max(0, Math.min(23, parseInt(hRaw, 10) || 9));
+  const m = Math.max(0, Math.min(59, parseInt(mRaw, 10) || 0));
+
+  if (task.date) {
+    const [y, mo, d] = String(task.date).split('-').map(Number);
+    if (y && mo && d) {
+      startDate = new Date(y, mo - 1, d, h, m, 0);
+    }
+  } else if (hpht) {
+    const [y, mo, d] = String(hpht).split('-').map(Number);
+    if (y && mo && d) {
+      const targetWeek = Math.max(1, Math.min(40, parseInt(task.week, 10) || 1));
+      startDate = new Date(y, mo - 1, d + (targetWeek - 1) * 7, h, m, 0);
+    }
+  }
+
+  if (!startDate) {
+    const now = new Date();
+    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+  }
+
+  const event = buildVEvent({
+    uid: `sahabatbumil-custom-${task.id || Date.now()}@sahabatbumil.local`,
+    summary: `${task.title} (Mg ${task.week || 1} - Sahabat Bumil)`,
+    description: [
+      `Minggu ke-${task.week || 1}`,
+      task.notes ? `Catatan: ${task.notes}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    startDate,
+    durationMinutes: 45,
+    alarms: ['-P1D', '-PT30M'],
+  });
+
+  const safeSlug = String(task.title)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32) || 'jadwal';
+
+  return downloadIcsFile(`sahabat-bumil-mg${task.week || 1}-${safeSlug}.ics`, [event]);
+}

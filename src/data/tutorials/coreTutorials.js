@@ -80,6 +80,11 @@ export const CORE_TUTORIALS = {
         body: 'Geser kartu ini untuk membaca doa khusus ayah dan suami selama mendampingi kehamilan Mama.',
       },
       {
+        target: '.papa-voice-card',
+        title: 'Pengingat bicara dengan Si Kecil',
+        body: 'Saat Si Kecil mulai bisa mendengar di minggu ke-18, Papa bisa atur jam pengingat harian, lihat ide obrolan hangat, dan catat rutinitas menyapa Si Kecil.',
+      },
+      {
         target: '.home-papa-card',
         title: 'Misi hangat Papa hari ini',
         body: 'Centang aksi dukungan harian Papa di sini, lalu ketuk tombol di bawahnya untuk mengirim pesan semangat ke WhatsApp Mama.',
@@ -218,6 +223,11 @@ export const CORE_TUTORIALS = {
         target: '.checklist-controls-bar',
         title: 'Fokus minggu & lipat kategori',
         body: 'Pilih "Fokus Mg ..." agar daftar tetap ringkas, atau pakai tombol "Tutup Semua" / "Buka Semua".',
+      },
+      {
+        target: '.cwt-card',
+        title: 'Tambah jadwal & ceklis kustom',
+        body: 'Mama dan Papa bisa menambahkan sendiri jadwal USG, kontrol dokter, yoga, atau pengingat jam khusus per minggu lengkap dengan ekspor kalender HP.',
       },
       {
         target: '.checklist-category-card',

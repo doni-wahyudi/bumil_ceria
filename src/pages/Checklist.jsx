@@ -1,9 +1,20 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { getCompletedItems, toggleChecklistItem } from '../utils/storage';
+import {
+  CUSTOM_WEEKLY_TASKS_EVENT,
+  deleteCustomWeeklyTask,
+  getCompletedItems,
+  getCustomWeeklyTasks,
+  saveCustomWeeklyTask,
+  toggleChecklistItem,
+  toggleCustomWeeklyTask,
+} from '../utils/storage';
 import { getChecklistByRole, getCategories } from '../data/weeklyData';
+import { matchesRoleScope } from '../data/customWeeklyTaskData';
 import RoleToggle from '../components/RoleToggle';
 import ChecklistItem from '../components/ChecklistItem';
+import CustomWeeklyTasksSection from '../components/CustomWeeklyTasksSection';
 import HospitalBag from './HospitalBag';
 import {
   ChevronUp,
@@ -19,9 +30,11 @@ import {
 import './Checklist.css';
 
 function Checklist() {
-  const { role, pregnancyData } = useApp();
+  const { role, profile, pregnancyData } = useApp();
+  const [searchParams] = useSearchParams();
   const [subTab, setSubTab] = useState('weekly'); // 'weekly' | 'hospitalBag'
   const [completedItems, setCompletedItems] = useState([]);
+  const [customTasks, setCustomTasks] = useState([]);
   const [filter, setFilter] = useState('all'); // 'all' | 'pending' | 'done'
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('all'); // 'all' | categoryId
   const [scopeFilter, setScopeFilter] = useState('all'); // 'all' | 'currentWeek'
@@ -29,15 +42,45 @@ function Checklist() {
   const [fullyExpandedCats, setFullyExpandedCats] = useState(new Set());
 
   const currentWeek = pregnancyData?.currentWeek || 1;
+  const openCustomFormByDefault = searchParams.get('add') === '1';
 
   useEffect(() => {
-    getCompletedItems().then(setCompletedItems);
+    let cancelled = false;
+    const syncCustomTasks = () => {
+      getCustomWeeklyTasks().then((saved) => {
+        if (!cancelled) setCustomTasks(Array.isArray(saved) ? saved : []);
+      });
+    };
+    getCompletedItems().then((items) => {
+      if (!cancelled) setCompletedItems(items);
+    });
+    syncCustomTasks();
+    window.addEventListener(CUSTOM_WEEKLY_TASKS_EVENT, syncCustomTasks);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(CUSTOM_WEEKLY_TASKS_EVENT, syncCustomTasks);
+    };
   }, []);
 
   const handleToggle = async (id) => {
     await toggleChecklistItem(id);
     const updated = await getCompletedItems();
     setCompletedItems(updated);
+  };
+
+  const handleSaveCustomTask = async (payload) => {
+    const next = await saveCustomWeeklyTask(payload);
+    setCustomTasks(next);
+  };
+
+  const handleToggleCustomTask = async (id) => {
+    const next = await toggleCustomWeeklyTask(id);
+    setCustomTasks(next);
+  };
+
+  const handleDeleteCustomTask = async (id) => {
+    const next = await deleteCustomWeeklyTask(id);
+    setCustomTasks(next);
   };
 
   const categories = getCategories(role);
@@ -62,8 +105,25 @@ function Checklist() {
     return groups;
   }, [filteredItems, categories]);
 
-  const totalItems = allItems.length;
-  const totalDone = allItems.filter((item) => completedItems.includes(item.id)).length;
+  const roleCustomTasks = useMemo(
+    () => customTasks.filter((t) => matchesRoleScope(t.role, role)),
+    [customTasks, role],
+  );
+  const matchingCustomTasks = useMemo(
+    () =>
+      roleCustomTasks.filter((t) => {
+        if (filter === 'pending' && t.completed) return false;
+        if (filter === 'done' && !t.completed) return false;
+        if (scopeFilter === 'currentWeek' && Number(t.week) !== Number(currentWeek)) return false;
+        return true;
+      }),
+    [roleCustomTasks, filter, scopeFilter, currentWeek],
+  );
+
+  const totalItems = allItems.length + roleCustomTasks.length;
+  const totalDone =
+    allItems.filter((item) => completedItems.includes(item.id)).length +
+    roleCustomTasks.filter((item) => item.completed).length;
   const progressPct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
 
   const toggleCategory = (catId) => {
@@ -215,6 +275,20 @@ function Checklist() {
             ))}
           </div>
 
+          {/* Customizable Weekly Tasks & Reminders for Mama & Papa */}
+          <CustomWeeklyTasksSection
+            tasks={customTasks}
+            currentWeek={currentWeek}
+            activeRole={role}
+            scopeFilter={scopeFilter}
+            statusFilter={filter}
+            hpht={profile?.hpht || ''}
+            defaultOpenForm={openCustomFormByDefault}
+            onSave={handleSaveCustomTask}
+            onToggle={handleToggleCustomTask}
+            onDelete={handleDeleteCustomTask}
+          />
+
           {/* Category Horizontal Pill Navigation Bar */}
           <div className="checklist-cat-pills animate-fade-in-up" style={{ animationDelay: '120ms' }} role="group" aria-label="Filter kategori tugas">
             <button
@@ -362,7 +436,7 @@ function Checklist() {
             })}
           </div>
 
-          {filteredItems.length === 0 && (
+          {filteredItems.length === 0 && matchingCustomTasks.length === 0 && (
             <div className="checklist-empty card">
               <p>
                 {filter === 'done'

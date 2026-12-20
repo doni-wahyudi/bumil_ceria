@@ -12,6 +12,22 @@ import {
   clearPendingCloudChanges,
   registerCloudUploader,
 } from './cloudAutoSync';
+import { DEFAULT_PAPA_VOICE_BONDING } from '../data/papaVoiceBondingData';
+
+export const PAPA_VOICE_EVENT = 'bumpbuddy:papa-voice-changed';
+export const CUSTOM_WEEKLY_TASKS_EVENT = 'bumpbuddy:custom-weekly-tasks-changed';
+
+function notifyPapaVoiceChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(PAPA_VOICE_EVENT));
+  }
+}
+
+function notifyCustomWeeklyTasksChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CUSTOM_WEEKLY_TASKS_EVENT));
+  }
+}
 
 let isHydratingFromCloud = false;
 
@@ -67,6 +83,8 @@ const STORAGE_KEYS = {
   CUSTOM_PROVIDERS: 'bumpbuddy_custom_providers',
   BIRTH_PLAN: 'bumpbuddy_birth_plan',
   PAPA_MISSIONS: 'bumpbuddy_papa_missions',
+  PAPA_VOICE_BONDING: 'bumpbuddy_papa_voice_bonding',
+  CUSTOM_WEEKLY_TASKS: 'bumpbuddy_custom_weekly_tasks',
   POSTPARTUM_DATA: 'bumpbuddy_postpartum_data',
   CLOUD_SYNC_META: 'bumpbuddy_cloud_sync_meta',
 };
@@ -93,6 +111,8 @@ const PER_PREGNANCY_KEYS = [
   STORAGE_KEYS.SYMPTOM_LOGS,
   STORAGE_KEYS.BIRTH_PLAN,
   STORAGE_KEYS.PAPA_MISSIONS,
+  STORAGE_KEYS.PAPA_VOICE_BONDING,
+  STORAGE_KEYS.CUSTOM_WEEKLY_TASKS,
   STORAGE_KEYS.POSTPARTUM_DATA,
 ];
 
@@ -968,8 +988,126 @@ export async function togglePapaMission(dateStr, missionId) {
   if (idx >= 0) list.splice(idx, 1);
   else list.push(missionId);
   logs[dateStr] = list;
-  localStorage.setItem(scopedKey(STORAGE_KEYS.PAPA_MISSIONS), JSON.stringify(logs));
+  writeScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, getActivePregnancyId(), logs);
   return logs;
+}
+
+// ---- Papa Talk-to-Baby Voice Bonding Reminder ----
+
+export async function getPapaVoiceBonding(pregnancyId = getActivePregnancyId()) {
+  const saved = readScopedJSON(STORAGE_KEYS.PAPA_VOICE_BONDING, pregnancyId, null);
+  if (!saved || typeof saved !== 'object') {
+    return { ...DEFAULT_PAPA_VOICE_BONDING, logs: {} };
+  }
+  return {
+    ...DEFAULT_PAPA_VOICE_BONDING,
+    ...saved,
+    logs: saved.logs && typeof saved.logs === 'object' ? saved.logs : {},
+  };
+}
+
+export async function savePapaVoiceBonding(updates, pregnancyId = getActivePregnancyId()) {
+  const current = await getPapaVoiceBonding(pregnancyId);
+  const next = {
+    ...current,
+    ...updates,
+    logs:
+      updates?.logs && typeof updates.logs === 'object'
+        ? updates.logs
+        : current.logs || {},
+    updatedAt: new Date().toISOString(),
+  };
+  writeScopedJSON(STORAGE_KEYS.PAPA_VOICE_BONDING, pregnancyId, next);
+  notifyPapaVoiceChange();
+  return next;
+}
+
+export async function togglePapaVoiceDoneToday(dateStr, promptId = '', pregnancyId = getActivePregnancyId()) {
+  const current = await getPapaVoiceBonding(pregnancyId);
+  const nextLogs = { ...(current.logs || {}) };
+  const wasDone = Boolean(nextLogs[dateStr]?.done || nextLogs[dateStr] === true);
+  if (wasDone) {
+    delete nextLogs[dateStr];
+  } else {
+    nextLogs[dateStr] = {
+      done: true,
+      promptId: promptId || '',
+      completedAt: new Date().toISOString(),
+    };
+  }
+  return savePapaVoiceBonding({ logs: nextLogs }, pregnancyId);
+}
+
+// ---- Custom Weekly Checklist & Reminders (Mama & Papa) ----
+
+export async function getCustomWeeklyTasks(pregnancyId = getActivePregnancyId()) {
+  const saved = readScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pregnancyId, []);
+  if (!Array.isArray(saved)) return [];
+  return [...saved].sort((a, b) => {
+    const weekDiff = (Number(a.week) || 1) - (Number(b.week) || 1);
+    if (weekDiff !== 0) return weekDiff;
+    const dateDiff = String(a.date || '9999-99-99').localeCompare(String(b.date || '9999-99-99'));
+    if (dateDiff !== 0) return dateDiff;
+    return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
+  });
+}
+
+export async function saveCustomWeeklyTask(task, pregnancyId = getActivePregnancyId()) {
+  const list = await getCustomWeeklyTasks(pregnancyId);
+  const cleanWeek = Math.max(1, Math.min(40, parseInt(task?.week, 10) || 1));
+  const cleanTitle = String(task?.title || '').trim();
+  if (!cleanTitle) return list;
+
+  const existingIdx = task?.id ? list.findIndex((item) => item.id === task.id) : -1;
+  const nowIso = new Date().toISOString();
+  const normalized = {
+    id:
+      existingIdx >= 0
+        ? list[existingIdx].id
+        : `cwt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    title: cleanTitle,
+    category: task?.category || 'lainnya',
+    role: task?.role === 'mama' || task?.role === 'papa' ? task.role : 'both',
+    week: cleanWeek,
+    priority: task?.priority === 'high' ? 'high' : 'medium',
+    date: String(task?.date || '').trim(),
+    time: String(task?.time || '').trim(),
+    reminderEnabled: Boolean(task?.reminderEnabled && String(task?.time || '').trim()),
+    notes: String(task?.notes || '').trim(),
+    completed: existingIdx >= 0 ? Boolean(list[existingIdx].completed) : Boolean(task?.completed),
+    createdAt: existingIdx >= 0 ? list[existingIdx].createdAt || nowIso : nowIso,
+    updatedAt: nowIso,
+  };
+
+  if (existingIdx >= 0) {
+    list[existingIdx] = normalized;
+  } else {
+    list.unshift(normalized);
+  }
+
+  writeScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pregnancyId, list);
+  notifyCustomWeeklyTasksChange();
+  return getCustomWeeklyTasks(pregnancyId);
+}
+
+export async function toggleCustomWeeklyTask(id, pregnancyId = getActivePregnancyId()) {
+  const list = await getCustomWeeklyTasks(pregnancyId);
+  const next = list.map((item) =>
+    item.id === id
+      ? { ...item, completed: !item.completed, updatedAt: new Date().toISOString() }
+      : item,
+  );
+  writeScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pregnancyId, next);
+  notifyCustomWeeklyTasksChange();
+  return next;
+}
+
+export async function deleteCustomWeeklyTask(id, pregnancyId = getActivePregnancyId()) {
+  const list = await getCustomWeeklyTasks(pregnancyId);
+  const next = list.filter((item) => item.id !== id);
+  writeScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pregnancyId, next);
+  notifyCustomWeeklyTasksChange();
+  return next;
 }
 
 // ---- Postpartum & Newborn Mode (Masa Nifas & Bayi Baru Lahir) ----
@@ -1621,18 +1759,25 @@ export async function syncLocalToSupabase() {
         console.warn('[supplement_progress] sync skipped:', supplementErr);
       }
 
-      // 17. Sync Pregnancy Enhancements (Symptoms, Birth Plan, Papa Missions, Postpartum, Custom Providers)
+      // 17. Sync Pregnancy Enhancements (Symptoms, Birth Plan, Papa Missions, Voice Bonding, Custom Weekly Tasks, Postpartum, Custom Providers)
       try {
         const symptomLogs = readScopedJSON(STORAGE_KEYS.SYMPTOM_LOGS, pid, []);
         const birthPlan = readScopedJSON(STORAGE_KEYS.BIRTH_PLAN, pid, null);
         const papaMissions = readScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, {});
+        const papaVoiceBonding = readScopedJSON(STORAGE_KEYS.PAPA_VOICE_BONDING, pid, null);
+        const customWeeklyTasks = readScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pid, []);
         const postpartumData = readScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pid, null);
+        const packedPapaMissions = {
+          ...(papaMissions && typeof papaMissions === 'object' ? papaMissions : {}),
+          ...(papaVoiceBonding ? { _voiceBonding: papaVoiceBonding } : {}),
+          ...(Array.isArray(customWeeklyTasks) ? { _customWeeklyTasks: customWeeklyTasks } : {}),
+        };
         const { error: enhError } = await supabase.from('pregnancy_enhancements').upsert({
           user_id: userId,
           pregnancy_id: pid,
           symptom_logs: symptomLogs,
           birth_plan: birthPlan || {},
-          papa_missions: papaMissions,
+          papa_missions: packedPapaMissions,
           postpartum_data: postpartumData || {},
           custom_providers: customProviders,
           updated_at: nowIso,
@@ -2052,8 +2197,15 @@ export async function fetchSupabaseToLocal() {
             if (enhData.birth_plan && Object.keys(enhData.birth_plan).length > 0) {
               writeScopedJSON(STORAGE_KEYS.BIRTH_PLAN, pid, enhData.birth_plan);
             }
-            if (enhData.papa_missions) {
-              writeScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, enhData.papa_missions);
+            if (enhData.papa_missions && typeof enhData.papa_missions === 'object') {
+              const { _voiceBonding, _customWeeklyTasks, ...purePapaMissions } = enhData.papa_missions;
+              writeScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, purePapaMissions);
+              if (_voiceBonding && typeof _voiceBonding === 'object') {
+                writeScopedJSON(STORAGE_KEYS.PAPA_VOICE_BONDING, pid, _voiceBonding);
+              }
+              if (Array.isArray(_customWeeklyTasks)) {
+                writeScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pid, _customWeeklyTasks);
+              }
             }
             if (enhData.postpartum_data && Object.keys(enhData.postpartum_data).length > 0) {
               writeScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pid, enhData.postpartum_data);
@@ -2067,6 +2219,8 @@ export async function fetchSupabaseToLocal() {
           localStorage.setItem(STORAGE_KEYS.CUSTOM_PROVIDERS, JSON.stringify(latestEnh.custom_providers));
           notifyProvidersChange();
         }
+        notifyPapaVoiceChange();
+        notifyCustomWeeklyTasksChange();
       }
     } catch (enhErr) {
       console.warn('[pregnancy_enhancements] fetch skipped:', enhErr);

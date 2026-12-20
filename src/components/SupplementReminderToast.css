@@ -58,6 +58,32 @@
   color: var(--color-accent-dark);
 }
 
+.supp-toast--custom {
+  border-color: rgba(var(--color-secondary-rgb), 0.45);
+  border-left-color: var(--color-secondary);
+}
+
+.supp-toast__icon--custom {
+  background: var(--color-secondary-light);
+  color: var(--color-secondary-dark);
+}
+
+.supp-toast--papa {
+  border-color: rgba(var(--color-papa-rgb), 0.45);
+  border-left-color: var(--color-papa);
+}
+
+.supp-toast__icon--papa {
+  background: var(--color-papa-light);
+  color: var(--color-papa-dark);
+}
+
+.supp-toast__btn--papa {
+  background: var(--color-papa);
+  border-color: var(--color-papa);
+  color: #ffffff;
+}
+
 .supp-toast__body {
   flex: 1;
   min-width: 0;

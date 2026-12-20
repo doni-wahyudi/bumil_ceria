@@ -44,14 +44,15 @@ export function markNotified(dateStr, id) {
  * Show a system notification. Prefers the service worker so it works while the tab is in the
  * background on mobile. Silent no-op when permission is not granted.
  */
-export async function showSupplementNotification({ id, title, body }) {
+export async function showSupplementNotification({ id, title, body, route = 'supplements' }) {
   if (getNotificationPermission() !== 'granted') return false;
+  const cleanRoute = String(route || '').replace(/^\//, '');
   const options = {
     body,
-    tag: `supplement-${id}`,
+    tag: `sahabatbumil-${id}`,
     icon: `${import.meta.env.BASE_URL}logo.jpg`,
-    badge: `${import.meta.env.BASE_URL}favicon.svg`,
-    data: { url: `${import.meta.env.BASE_URL}supplements` },
+    badge: `${import.meta.env.BASE_URL}sahabat-bumil-favicon-32.png`,
+    data: { url: `${import.meta.env.BASE_URL}${cleanRoute}` },
   };
   try {
     const registration = await navigator.serviceWorker?.getRegistration?.();

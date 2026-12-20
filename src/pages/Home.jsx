@@ -28,8 +28,11 @@ import {
 } from '../utils/cloudAutoSync';
 import { hapticTap, hapticSuccess } from '../utils/haptics';
 import {
+  CUSTOM_WEEKLY_TASKS_EVENT,
   getCompletedItems,
+  getCustomWeeklyTasks,
   toggleChecklistItem,
+  toggleCustomWeeklyTask,
   getDailyLog,
   updateDailyLog,
   getTTDStats,
@@ -41,6 +44,7 @@ import {
 } from '../utils/storage';
 import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
+import { matchesRoleScope } from '../data/customWeeklyTaskData';
 import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { getNextUSG } from '../data/usgSchedule';
 import { PAPA_DAILY_MISSIONS } from '../data/papaMissionsData';
@@ -49,6 +53,7 @@ import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import ChecklistItem from '../components/ChecklistItem';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
 import HomePapaMissions from '../components/HomePapaMissions';
+import PapaTalkReminderCard from '../components/PapaTalkReminderCard';
 import HomeDuaCard from '../components/HomeDuaCard';
 import VisualGuideMedia from '../components/VisualGuideMedia';
 import { useSupplements } from '../hooks/useSupplements';
@@ -122,6 +127,7 @@ function Home() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [completedItems, setCompletedItems] = useState([]);
+  const [customWeeklyTasks, setCustomWeeklyTasks] = useState([]);
   const [dailyWater, setDailyWater] = useState(0);
   const [ttdStats, setTtdStats] = useState({ count: 0, target: 90, pct: 0 });
   const [islamicDailyLogs, setIslamicDailyLogs] = useState({});
@@ -172,19 +178,21 @@ function Home() {
   const tookVitamin = supplements.takenIds.includes('ttd');
 
   const fetchHomeSnapshot = useCallback(async () => {
-    const [items, log, iLogs, iLib, pMissions, ppData] = await Promise.all([
+    const [items, customTasks, log, iLogs, iLib, pMissions, ppData] = await Promise.all([
       getCompletedItems(),
+      getCustomWeeklyTasks(),
       getDailyLog(todayStr),
       getIslamicDailyLogs(),
       getIslamicLibraryDone(),
       getPapaMissions(),
       getPostpartumData(),
     ]);
-    return { items, log, iLogs, iLib, pMissions, ppData };
+    return { items, customTasks, log, iLogs, iLib, pMissions, ppData };
   }, [todayStr]);
 
   const applyHomeSnapshot = useCallback((snapshot) => {
     setCompletedItems(Array.isArray(snapshot.items) ? snapshot.items : []);
+    setCustomWeeklyTasks(Array.isArray(snapshot.customTasks) ? snapshot.customTasks : []);
     setDailyWater(snapshot.log?.waterGlasses || 0);
     setIslamicDailyLogs(snapshot.iLogs || {});
     setIslamicLibraryDone(Array.isArray(snapshot.iLib) ? snapshot.iLib : []);
@@ -240,8 +248,23 @@ function Home() {
     };
   }, [tookVitamin]);
 
+  useEffect(() => {
+    const refreshCustom = () => {
+      getCustomWeeklyTasks().then((list) => {
+        setCustomWeeklyTasks(Array.isArray(list) ? list : []);
+      });
+    };
+    window.addEventListener(CUSTOM_WEEKLY_TASKS_EVENT, refreshCustom);
+    return () => window.removeEventListener(CUSTOM_WEEKLY_TASKS_EVENT, refreshCustom);
+  }, []);
+
   const handleToggleChecklist = async (id) => {
     hapticTap();
+    if (String(id).startsWith('cwt_')) {
+      const updatedCustom = await toggleCustomWeeklyTask(id);
+      setCustomWeeklyTasks(Array.isArray(updatedCustom) ? updatedCustom : []);
+      return;
+    }
     await toggleChecklistItem(id);
     const updated = await getCompletedItems();
     setCompletedItems(Array.isArray(updated) ? updated : []);
@@ -321,8 +344,33 @@ function Home() {
   const papaName = profile?.papaName || profile?.partnerName || 'Papa';
   const babyLabel = profile?.babyNickname || 'Si Kecil';
 
-  const weekChecklist = getWeekChecklist(currentWeek);
-  const incompleteThisWeek = weekChecklist.filter((c) => !completedItems.includes(c.id));
+  const builtInMamaWeekChecklist = getWeekChecklist(currentWeek, 'mama');
+  const customMamaWeekItems = customWeeklyTasks
+    .filter((t) => Number(t.week) === Number(currentWeek) && matchesRoleScope(t.role, 'mama'))
+    .map((t) => ({
+      id: t.id,
+      text: `${t.title}${t.time ? ` (${t.time})` : ''}`,
+      week: t.week,
+      priority: t.priority,
+      isCustom: true,
+      completed: Boolean(t.completed),
+    }));
+  const weekChecklist = [...customMamaWeekItems, ...builtInMamaWeekChecklist];
+  const incompleteThisWeek = weekChecklist.filter((c) =>
+    c.isCustom ? !c.completed : !completedItems.includes(c.id),
+  );
+
+  const customPapaWeekItems = customWeeklyTasks
+    .filter((t) => Number(t.week) === Number(currentWeek) && matchesRoleScope(t.role, 'papa'))
+    .map((t) => ({
+      id: t.id,
+      text: `${t.title}${t.time ? ` (${t.time})` : ''}`,
+      week: t.week,
+      priority: t.priority,
+      isCustom: true,
+      completed: Boolean(t.completed),
+    }));
+  const incompletePapaCustomThisWeek = customPapaWeekItems.filter((c) => !c.completed);
 
   const todayPapaIds = Array.isArray(papaMissions[todayStr]) ? papaMissions[todayStr] : [];
   const papaTrimesterMissions = PAPA_DAILY_MISSIONS[currentTrimesterNumber] || PAPA_DAILY_MISSIONS[1];
@@ -865,14 +913,30 @@ function Home() {
                 <ListChecks size={17} aria-hidden="true" />
                 <span>Checklist Minggu {currentWeek}</span>
               </h2>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => navigate('/checklist')}
-              >
-                <span>Semua</span>
-                <ChevronRight size={15} aria-hidden="true" />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setRole('mama');
+                    navigate('/checklist?add=1');
+                  }}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Atur</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setRole('mama');
+                    navigate('/checklist');
+                  }}
+                >
+                  <span>Semua</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             {incompleteThisWeek.length === 0 ? (
@@ -881,7 +945,7 @@ function Home() {
                 <span>
                   {weekChecklist.length > 0
                     ? `Semua checklist minggu ${currentWeek} sudah selesai.`
-                    : `Minggu ${currentWeek} tidak ada tugas khusus. Santai sejenak ya Ma.`}
+                    : `Minggu ${currentWeek} tidak ada tugas khusus. Ketuk "Atur" untuk tambah jadwal.`}
                 </span>
               </div>
             ) : (
@@ -890,7 +954,7 @@ function Home() {
                   <ChecklistItem
                     key={item.id}
                     item={item}
-                    isCompleted={completedItems.includes(item.id)}
+                    isCompleted={item.isCustom ? item.completed : completedItems.includes(item.id)}
                     onToggle={handleToggleChecklist}
                   />
                 ))}
@@ -898,7 +962,10 @@ function Home() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-full btn-sm"
-                    onClick={() => navigate('/checklist')}
+                    onClick={() => {
+                      setRole('mama');
+                      navigate('/checklist');
+                    }}
                   >
                     Lihat +{incompleteThisWeek.length - 2} tugas lainnya
                   </button>
@@ -984,12 +1051,19 @@ function Home() {
         )}
 
         {activeHub === 'papa' && (
-          <section className="home-brief-section" aria-label="Ayat pilihan dan misi dukungan Papa">
+          <section className="home-brief-section" aria-label="Ayat pilihan, pengingat bicara, dan misi dukungan Papa">
             <HomeDuaCard
               currentWeek={currentWeek}
               trimesterNumber={currentTrimesterNumber}
               role="papa"
               onOpenAll={(path) => navigate(path)}
+            />
+
+            <PapaTalkReminderCard
+              currentWeek={currentWeek}
+              todayStr={todayStr}
+              babyLabel={babyLabel}
+              onCelebration={showCelebration}
             />
 
             <HomePapaMissions
@@ -998,6 +1072,56 @@ function Home() {
               onToggleMission={handleTogglePapaMission}
               mamaName={mamaName}
             />
+
+            <div className="home-launcher__head">
+              <h2 className="home-launcher__title">
+                <ListChecks size={17} aria-hidden="true" />
+                <span>Jadwal Kustom Papa · Mg {currentWeek}</span>
+              </h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setRole('papa');
+                  navigate('/checklist?add=1');
+                }}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>Atur</span>
+              </button>
+            </div>
+
+            {incompletePapaCustomThisWeek.length > 0 ? (
+              <div className="home-checklist">
+                {incompletePapaCustomThisWeek.slice(0, 2).map((item) => (
+                  <ChecklistItem
+                    key={item.id}
+                    item={item}
+                    isCompleted={item.completed}
+                    onToggle={handleToggleChecklist}
+                  />
+                ))}
+                {incompletePapaCustomThisWeek.length > 2 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-full btn-sm"
+                    onClick={() => {
+                      setRole('papa');
+                      navigate('/checklist');
+                    }}
+                  >
+                    Lihat +{incompletePapaCustomThisWeek.length - 2} jadwal lainnya
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="home-compact-done card">
+                <CalendarClock size={16} aria-hidden="true" />
+                <span>
+                  Belum ada jadwal kustom minggu ini. Atur jadwal USG, kontrol, atau jalan pagi bersama.
+                </span>
+              </div>
+            )}
           </section>
         )}
 
