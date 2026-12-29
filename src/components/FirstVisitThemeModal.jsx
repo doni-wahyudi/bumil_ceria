@@ -1,17 +1,46 @@
 import { useState } from 'react';
-import { Sun, Moon, Leaf, CloudMoon, Monitor, Check, Sparkles } from 'lucide-react';
+import {
+  Sun,
+  Moon,
+  Leaf,
+  CloudMoon,
+  Monitor,
+  Check,
+  Sparkles,
+  BookOpen,
+  Cloud,
+  Gem,
+  Stars,
+} from 'lucide-react';
 import { THEME_OPTIONS, applyTheme, previewTheme, resolveEffectiveTheme } from '../utils/theme';
 import './FirstVisitThemeModal.css';
 
 const THEME_ICONS = {
   light: Sun,
+  'glass-bloom': Sparkles,
+  'paper-journal': BookOpen,
+  'soft-clay': Cloud,
+  nusantara: Gem,
   sage: Leaf,
+  celestial: Stars,
   dark: Moon,
   midnight: CloudMoon,
 };
 
+const FEATURED_FIRST_VISIT_IDS = [
+  'light',
+  'glass-bloom',
+  'paper-journal',
+  'soft-clay',
+  'nusantara',
+  'celestial',
+];
+
 function FirstVisitThemeModal({ onComplete }) {
   const [selected, setSelected] = useState(() => resolveEffectiveTheme('system'));
+  const featuredThemes = FEATURED_FIRST_VISIT_IDS.map((id) =>
+    THEME_OPTIONS.find((t) => t.id === id),
+  ).filter(Boolean);
 
   const handleSelect = (mode) => {
     setSelected(mode);
@@ -47,15 +76,15 @@ function FirstVisitThemeModal({ onComplete }) {
             <span>Selamat Datang di Sahabat Bumil</span>
           </span>
           <h2 id="fv-theme-title" className="fv-theme-title">
-            Pilih Tampilan yang Paling Nyaman di Mata Mama
+            Pilih Model Tampilan yang Paling Nyaman di Mata Mama
           </h2>
           <p id="fv-theme-desc" className="fv-theme-desc">
-            Sentuh salah satu tema di bawah untuk langsung melihat tampilannya. Tenang ya Ma, tema bisa diganti kapan saja di menu Profil.
+            Sentuh salah satu model tema di bawah untuk melihat pratinjau langsung. Tema &amp; latar belakang khusus bisa diganti kapan saja.
           </p>
         </div>
 
         <div className="fv-theme-grid" role="group" aria-label="Pilih preferensi tema tampilan">
-          {THEME_OPTIONS.map((opt) => {
+          {featuredThemes.map((opt) => {
             const Icon = THEME_ICONS[opt.id] || Sun;
             const isActive = selected === opt.id;
             return (
@@ -86,7 +115,7 @@ function FirstVisitThemeModal({ onComplete }) {
                 </div>
                 <div className="fv-option-meta">
                   <div className="fv-option-head">
-                    <Icon size={15} aria-hidden="true" />
+                    <Icon size={14} aria-hidden="true" />
                     <strong>{opt.label}</strong>
                     {isActive && (
                       <span className="fv-option-check" aria-hidden="true">
@@ -94,7 +123,7 @@ function FirstVisitThemeModal({ onComplete }) {
                       </span>
                     )}
                   </div>
-                  <span className="fv-option-sub">{opt.shortDesc}</span>
+                  <span className="fv-option-sub">{opt.styleTag} · {opt.shortDesc}</span>
                 </div>
               </button>
             );

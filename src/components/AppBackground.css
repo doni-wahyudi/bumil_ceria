@@ -1,0 +1,244 @@
+/* Bespoke Fixed App Background Canvas (Zero Scroll Jank, Light/Dark Adaptive) */
+
+.app-bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  --bg-art-scale: 1;
+  --bg-mesh-opacity: 0.42;
+  transition: opacity var(--duration-normal) ease;
+}
+
+.app-bg-canvas--soft {
+  opacity: 0.72;
+}
+
+.app-bg-canvas--vivid {
+  opacity: 1;
+}
+
+[data-color-scheme="dark"] .app-bg-canvas--soft {
+  opacity: 0.62;
+}
+
+[data-color-scheme="dark"] .app-bg-canvas--vivid {
+  opacity: 0.92;
+}
+
+.app-bg__svg {
+  position: absolute;
+  pointer-events: none;
+}
+
+.app-bg__svg--full {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.app-bg__svg--tr {
+  top: -12px;
+  right: -18px;
+  width: min(290px, 68vw);
+  height: auto;
+}
+
+.app-bg__svg--bl {
+  bottom: 44px;
+  left: -20px;
+  width: min(270px, 64vw);
+  height: auto;
+}
+
+/* Ambient Light Washes */
+.app-bg__wash {
+  position: absolute;
+  inset: 0;
+}
+
+.app-bg__wash--botanical {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(var(--color-secondary-rgb), 0.14) 0%, transparent 46%),
+    radial-gradient(circle at 12% 88%, rgba(var(--color-primary-rgb), 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 50% 42%, rgba(var(--color-accent-rgb), 0.06) 0%, transparent 56%);
+}
+
+.app-bg__wash--clouds {
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(var(--color-secondary-rgb), 0.18) 0%, transparent 52%),
+    radial-gradient(ellipse at 85% 24%, rgba(var(--color-primary-rgb), 0.14) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(var(--color-secondary-rgb), 0.07) 0%, transparent 45%, rgba(var(--color-primary-rgb), 0.09) 100%);
+}
+
+.app-bg__wash--warm {
+  background:
+    radial-gradient(circle at 16% 12%, rgba(var(--color-accent-rgb), 0.13) 0%, transparent 45%),
+    radial-gradient(circle at 84% 86%, rgba(var(--color-primary-rgb), 0.11) 0%, transparent 48%);
+}
+
+.app-bg__wash--paper {
+  background:
+    radial-gradient(circle at 90% 6%, rgba(var(--color-accent-rgb), 0.12) 0%, transparent 44%),
+    linear-gradient(180deg, rgba(var(--color-primary-rgb), 0.04) 0%, transparent 32%, rgba(var(--color-accent-rgb), 0.05) 100%);
+}
+
+.app-bg__wash--waves {
+  background:
+    radial-gradient(circle at 80% 14%, rgba(var(--color-secondary-rgb), 0.13) 0%, transparent 46%),
+    radial-gradient(circle at 20% 88%, rgba(var(--color-primary-rgb), 0.12) 0%, transparent 48%);
+}
+
+/* Aurora Watercolor Multi-Orbs */
+.app-bg__aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(52px);
+  pointer-events: none;
+}
+
+.app-bg__aurora-orb--1 {
+  width: 320px;
+  height: 320px;
+  top: -90px;
+  left: -80px;
+  background: rgba(var(--color-primary-rgb), 0.28);
+}
+
+.app-bg__aurora-orb--2 {
+  width: 300px;
+  height: 300px;
+  top: 12%;
+  right: -95px;
+  background: rgba(var(--color-secondary-rgb), 0.26);
+}
+
+.app-bg__aurora-orb--3 {
+  width: 320px;
+  height: 320px;
+  bottom: -80px;
+  left: 12%;
+  background: rgba(var(--color-accent-rgb), 0.22);
+}
+
+.app-bg__aurora-orb--4 {
+  width: 240px;
+  height: 240px;
+  bottom: 24%;
+  right: 8%;
+  background: rgba(var(--color-primary-rgb), 0.18);
+}
+
+/* Celestial Dark Aurora Glows */
+.app-bg__aurora-orb--celestial-1 {
+  width: 360px;
+  height: 360px;
+  top: -110px;
+  right: -90px;
+  background: rgba(var(--color-primary-rgb), 0.24);
+}
+
+.app-bg__aurora-orb--celestial-2 {
+  width: 340px;
+  height: 340px;
+  bottom: -90px;
+  left: -90px;
+  background: rgba(var(--color-secondary-rgb), 0.2);
+}
+
+/* Stationery vertical margin rule for Journal Dots */
+.app-bg__journal-margin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: max(18px, calc(50% - 224px));
+  width: 4px;
+  border-left: 1px solid rgba(var(--color-primary-rgb), 0.16);
+  border-right: 1px solid rgba(var(--color-primary-rgb), 0.08);
+}
+
+/* Live Miniature Thumbnail Preview for Wallpaper Picker */
+.app-bg-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.app-bg-thumb .app-bg__svg--tr {
+  width: 48px;
+  top: -4px;
+  right: -4px;
+}
+
+.app-bg-thumb .app-bg__svg--bl {
+  width: 46px;
+  bottom: -4px;
+  left: -4px;
+}
+
+.app-bg-thumb .app-bg__aurora-orb {
+  filter: blur(14px);
+}
+
+.app-bg-thumb .app-bg__aurora-orb--1 {
+  width: 64px;
+  height: 64px;
+  top: -20px;
+  left: -14px;
+  background: rgba(var(--color-primary-rgb), 0.42);
+}
+
+.app-bg-thumb .app-bg__aurora-orb--2 {
+  width: 58px;
+  height: 58px;
+  top: -8px;
+  right: -12px;
+  background: rgba(var(--color-secondary-rgb), 0.4);
+}
+
+.app-bg-thumb .app-bg__aurora-orb--3 {
+  width: 62px;
+  height: 62px;
+  bottom: -24px;
+  left: 24%;
+  background: rgba(var(--color-accent-rgb), 0.36);
+}
+
+.app-bg-thumb .app-bg__aurora-orb--4 {
+  display: none;
+}
+
+.app-bg-thumb .app-bg__aurora-orb--celestial-1 {
+  width: 66px;
+  height: 66px;
+  top: -18px;
+  right: -16px;
+  background: rgba(var(--color-primary-rgb), 0.42);
+}
+
+.app-bg-thumb .app-bg__aurora-orb--celestial-2 {
+  width: 60px;
+  height: 60px;
+  bottom: -18px;
+  left: -16px;
+  background: rgba(var(--color-secondary-rgb), 0.36);
+}
+
+.app-bg-thumb .app-bg__journal-margin {
+  left: 12px;
+}
+
+.app-bg-thumb--none::after {
+  content: '';
+  position: absolute;
+  inset: 14px 20%;
+  border-radius: 6px;
+  border: 1px dashed var(--color-border-hover);
+  opacity: 0.55;
+}

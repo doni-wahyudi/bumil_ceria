@@ -13,9 +13,11 @@ import {
   registerCloudUploader,
 } from './cloudAutoSync';
 import { DEFAULT_PAPA_VOICE_BONDING } from '../data/papaVoiceBondingData';
+import { DEFAULT_YOGA_ACTIVITY } from '../data/yogaActivityData';
 
 export const PAPA_VOICE_EVENT = 'bumpbuddy:papa-voice-changed';
 export const CUSTOM_WEEKLY_TASKS_EVENT = 'bumpbuddy:custom-weekly-tasks-changed';
+export const YOGA_ACTIVITY_EVENT = 'bumpbuddy:yoga-activity-changed';
 
 function notifyPapaVoiceChange() {
   if (typeof window !== 'undefined') {
@@ -26,6 +28,12 @@ function notifyPapaVoiceChange() {
 function notifyCustomWeeklyTasksChange() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CUSTOM_WEEKLY_TASKS_EVENT));
+  }
+}
+
+function notifyYogaActivityChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(YOGA_ACTIVITY_EVENT));
   }
 }
 
@@ -66,6 +74,7 @@ const STORAGE_KEYS = {
   USG_STATUS: 'bumpbuddy_usg_status',
   HOSPITAL_BAG: 'bumpbuddy_hospital_bag',
   CUSTOM_BAG_ITEMS: 'bumpbuddy_custom_bag_items',
+  HOSPITAL_BAG_OVERRIDES: 'bumpbuddy_hospital_bag_overrides',
   DOCTOR_VISITS: 'bumpbuddy_doctor_visits',
   DOCTOR_QUESTIONS: 'bumpbuddy_doctor_questions',
   DAILY_LOGS: 'bumpbuddy_daily_logs',
@@ -85,6 +94,8 @@ const STORAGE_KEYS = {
   PAPA_MISSIONS: 'bumpbuddy_papa_missions',
   PAPA_VOICE_BONDING: 'bumpbuddy_papa_voice_bonding',
   CUSTOM_WEEKLY_TASKS: 'bumpbuddy_custom_weekly_tasks',
+  YOGA_ACTIVITY: 'bumpbuddy_yoga_activity',
+  ARTICLE_PROGRESS: 'bumpbuddy_article_progress',
   POSTPARTUM_DATA: 'bumpbuddy_postpartum_data',
   CLOUD_SYNC_META: 'bumpbuddy_cloud_sync_meta',
 };
@@ -95,6 +106,7 @@ const PER_PREGNANCY_KEYS = [
   STORAGE_KEYS.USG_STATUS,
   STORAGE_KEYS.HOSPITAL_BAG,
   STORAGE_KEYS.CUSTOM_BAG_ITEMS,
+  STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES,
   STORAGE_KEYS.DOCTOR_VISITS,
   STORAGE_KEYS.DOCTOR_QUESTIONS,
   STORAGE_KEYS.DAILY_LOGS,
@@ -113,6 +125,8 @@ const PER_PREGNANCY_KEYS = [
   STORAGE_KEYS.PAPA_MISSIONS,
   STORAGE_KEYS.PAPA_VOICE_BONDING,
   STORAGE_KEYS.CUSTOM_WEEKLY_TASKS,
+  STORAGE_KEYS.YOGA_ACTIVITY,
+  STORAGE_KEYS.ARTICLE_PROGRESS,
   STORAGE_KEYS.POSTPARTUM_DATA,
 ];
 
@@ -507,18 +521,20 @@ export async function getCustomBagItems() {
  * @param {string} category - 'mama' | 'baby' | 'papa'
  * @param {string} text - Item description
  * @param {string} [qty] - Item quantity
+ * @param {string} [notes] - Optional item note
  */
-export async function addCustomBagItem(category, text, qty = '1 buah') {
+export async function addCustomBagItem(category, text, qty = '1 buah', notes = '') {
   const items = await getCustomBagItems();
   const newItem = {
     id: `custom_hb_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     category,
     text,
     qty: qty || '1 buah',
+    notes: notes || '',
     isCustom: true,
   };
   items.push(newItem);
-  localStorage.setItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS), JSON.stringify(items));
+  writeScopedJSON(STORAGE_KEYS.CUSTOM_BAG_ITEMS, getActivePregnancyId(), items);
   return newItem;
 }
 
@@ -529,13 +545,125 @@ export async function addCustomBagItem(category, text, qty = '1 buah') {
 export async function removeCustomBagItem(id) {
   const items = await getCustomBagItems();
   const filtered = items.filter((item) => item.id !== id);
-  localStorage.setItem(scopedKey(STORAGE_KEYS.CUSTOM_BAG_ITEMS), JSON.stringify(filtered));
+  writeScopedJSON(STORAGE_KEYS.CUSTOM_BAG_ITEMS, getActivePregnancyId(), filtered);
 
   // Also remove from packed items if present
   const packed = await getHospitalBagItems();
   const filteredPacked = packed.filter((itemId) => itemId !== id);
-  localStorage.setItem(scopedKey(STORAGE_KEYS.HOSPITAL_BAG), JSON.stringify(filteredPacked));
+  writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG, getActivePregnancyId(), filteredPacked);
   return filtered;
+}
+
+/**
+ * Get overrides (edited fields + deleted/hidden default item IDs) for Hospital Bag.
+ * @returns {Promise<{ edited: Record<string, { title?: string, qty?: string, notes?: string, category?: string }>, hiddenIds: string[] }>}
+ */
+export async function getHospitalBagOverrides(pregnancyId = getActivePregnancyId()) {
+  const saved = readScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pregnancyId, null);
+  if (!saved || typeof saved !== 'object') {
+    return { edited: {}, hiddenIds: [] };
+  }
+  return {
+    edited: saved.edited && typeof saved.edited === 'object' ? saved.edited : {},
+    hiddenIds: Array.isArray(saved.hiddenIds) ? saved.hiddenIds : [],
+  };
+}
+
+/**
+ * Edit any hospital bag item (custom or built-in default).
+ */
+export async function updateHospitalBagItem(id, updates, isCustom = false) {
+  const pid = getActivePregnancyId();
+  if (isCustom) {
+    const items = await getCustomBagItems();
+    const next = items.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            text: updates.title !== undefined ? updates.title : item.text,
+            qty: updates.qty !== undefined ? updates.qty : item.qty,
+            notes: updates.notes !== undefined ? updates.notes : (item.notes || ''),
+            category: updates.category !== undefined ? updates.category : item.category,
+          }
+        : item,
+    );
+    writeScopedJSON(STORAGE_KEYS.CUSTOM_BAG_ITEMS, pid, next);
+    return { customItems: next, overrides: await getHospitalBagOverrides(pid) };
+  }
+
+  const overrides = await getHospitalBagOverrides(pid);
+  const nextOverrides = {
+    ...overrides,
+    edited: {
+      ...overrides.edited,
+      [id]: {
+        ...(overrides.edited[id] || {}),
+        ...(updates.title !== undefined ? { title: updates.title } : {}),
+        ...(updates.qty !== undefined ? { qty: updates.qty } : {}),
+        ...(updates.notes !== undefined ? { notes: updates.notes } : {}),
+        ...(updates.category !== undefined ? { category: updates.category } : {}),
+      },
+    },
+  };
+  writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pid, nextOverrides);
+  return { customItems: await getCustomBagItems(), overrides: nextOverrides };
+}
+
+/**
+ * Delete any hospital bag item (permanently deletes custom; hides default so it can be restored).
+ */
+export async function deleteHospitalBagItem(id, isCustom = false) {
+  const pid = getActivePregnancyId();
+  if (isCustom) {
+    const customItems = await removeCustomBagItem(id);
+    return {
+      customItems,
+      overrides: await getHospitalBagOverrides(pid),
+      packedIds: await getHospitalBagItems(),
+    };
+  }
+
+  const overrides = await getHospitalBagOverrides(pid);
+  const hiddenIds = overrides.hiddenIds.includes(id)
+    ? overrides.hiddenIds
+    : [...overrides.hiddenIds, id];
+  const nextOverrides = { ...overrides, hiddenIds };
+  writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pid, nextOverrides);
+
+  const packed = await getHospitalBagItems();
+  const filteredPacked = packed.filter((itemId) => itemId !== id);
+  writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG, pid, filteredPacked);
+
+  return {
+    customItems: await getCustomBagItems(),
+    overrides: nextOverrides,
+    packedIds: filteredPacked,
+  };
+}
+
+/**
+ * Restore a single hidden default hospital bag item (for Undo).
+ */
+export async function restoreHospitalBagItem(id) {
+  const pid = getActivePregnancyId();
+  const overrides = await getHospitalBagOverrides(pid);
+  const nextOverrides = {
+    ...overrides,
+    hiddenIds: overrides.hiddenIds.filter((hiddenId) => hiddenId !== id),
+  };
+  writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pid, nextOverrides);
+  return nextOverrides;
+}
+
+/**
+ * Restore all deleted/hidden default hospital bag items.
+ */
+export async function restoreHiddenHospitalBagItems() {
+  const pid = getActivePregnancyId();
+  const overrides = await getHospitalBagOverrides(pid);
+  const nextOverrides = { ...overrides, hiddenIds: [] };
+  writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pid, nextOverrides);
+  return nextOverrides;
 }
 
 // ---- Doctor Visits Log (Phase 2) ----
@@ -1036,6 +1164,141 @@ export async function togglePapaVoiceDoneToday(dateStr, promptId = '', pregnancy
     };
   }
   return savePapaVoiceBonding({ logs: nextLogs }, pregnancyId);
+}
+
+// ---- Prenatal Yoga Reminder & Activity Logs ----
+
+export async function getYogaActivity(pregnancyId = getActivePregnancyId()) {
+  const saved = readScopedJSON(STORAGE_KEYS.YOGA_ACTIVITY, pregnancyId, null);
+  if (!saved || typeof saved !== 'object') {
+    return {
+      ...DEFAULT_YOGA_ACTIVITY,
+      reminderDays: [...DEFAULT_YOGA_ACTIVITY.reminderDays],
+      dailyPoses: {},
+      sessions: [],
+    };
+  }
+  return {
+    ...DEFAULT_YOGA_ACTIVITY,
+    ...saved,
+    reminderDays: Array.isArray(saved.reminderDays)
+      ? saved.reminderDays
+      : [...DEFAULT_YOGA_ACTIVITY.reminderDays],
+    dailyPoses:
+      saved.dailyPoses && typeof saved.dailyPoses === 'object' ? saved.dailyPoses : {},
+    sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+  };
+}
+
+export async function saveYogaActivity(updates, pregnancyId = getActivePregnancyId()) {
+  const current = await getYogaActivity(pregnancyId);
+  const next = {
+    ...current,
+    ...updates,
+    reminderDays: Array.isArray(updates?.reminderDays)
+      ? updates.reminderDays
+      : current.reminderDays,
+    dailyPoses:
+      updates?.dailyPoses && typeof updates.dailyPoses === 'object'
+        ? updates.dailyPoses
+        : current.dailyPoses,
+    sessions: Array.isArray(updates?.sessions) ? updates.sessions : current.sessions,
+    updatedAt: new Date().toISOString(),
+  };
+  writeScopedJSON(STORAGE_KEYS.YOGA_ACTIVITY, pregnancyId, next);
+  notifyYogaActivityChange();
+  return next;
+}
+
+export async function toggleYogaPoseToday(
+  dateStr,
+  poseId,
+  forceDone = null,
+  pregnancyId = getActivePregnancyId(),
+) {
+  const current = await getYogaActivity(pregnancyId);
+  const nextDaily = { ...(current.dailyPoses || {}) };
+  const existing = Array.isArray(nextDaily[dateStr]) ? [...nextDaily[dateStr]] : [];
+  const hasPose = existing.includes(poseId);
+
+  if (forceDone === true) {
+    if (!hasPose) existing.push(poseId);
+  } else if (forceDone === false) {
+    const idx = existing.indexOf(poseId);
+    if (idx >= 0) existing.splice(idx, 1);
+  } else if (hasPose) {
+    existing.splice(existing.indexOf(poseId), 1);
+  } else {
+    existing.push(poseId);
+  }
+
+  nextDaily[dateStr] = existing;
+  return saveYogaActivity({ dailyPoses: nextDaily }, pregnancyId);
+}
+
+export async function logYogaSession(sessionInput, pregnancyId = getActivePregnancyId()) {
+  const current = await getYogaActivity(pregnancyId);
+  const newSession = {
+    id: `yoga_sess_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    date: sessionInput.date,
+    completedAt: new Date().toISOString(),
+    durationMin: Math.max(1, Math.min(120, Math.round(Number(sessionInput.durationMin) || 10))),
+    poseIds: Array.isArray(sessionInput.poseIds) ? sessionInput.poseIds : [],
+    poseNames: Array.isArray(sessionInput.poseNames) ? sessionInput.poseNames : [],
+    variation: sessionInput.variation || 'mat',
+    feeling: sessionInput.feeling || 'segar',
+    note: String(sessionInput.note || '').trim(),
+  };
+  const nextSessions = [newSession, ...(current.sessions || [])].slice(0, 120);
+  return saveYogaActivity({ sessions: nextSessions }, pregnancyId);
+}
+
+export async function deleteYogaSession(sessionId, pregnancyId = getActivePregnancyId()) {
+  const current = await getYogaActivity(pregnancyId);
+  const nextSessions = (current.sessions || []).filter((s) => s.id !== sessionId);
+  return saveYogaActivity({ sessions: nextSessions }, pregnancyId);
+}
+
+// ---- Pregnancy Knowledge Articles Progress (Read & Bookmarks) ----
+
+export async function getArticleProgress(pregnancyId = getActivePregnancyId()) {
+  const saved = readScopedJSON(STORAGE_KEYS.ARTICLE_PROGRESS, pregnancyId, null);
+  if (!saved || typeof saved !== 'object') {
+    return { readIds: [], bookmarkedIds: [] };
+  }
+  return {
+    readIds: Array.isArray(saved.readIds) ? saved.readIds : [],
+    bookmarkedIds: Array.isArray(saved.bookmarkedIds) ? saved.bookmarkedIds : [],
+  };
+}
+
+export async function toggleArticleRead(articleId, forceRead = null, pregnancyId = getActivePregnancyId()) {
+  const current = await getArticleProgress(pregnancyId);
+  const exists = current.readIds.includes(articleId);
+  let nextReadIds;
+  if (forceRead === true) {
+    nextReadIds = exists ? current.readIds : [...current.readIds, articleId];
+  } else if (forceRead === false) {
+    nextReadIds = current.readIds.filter((id) => id !== articleId);
+  } else {
+    nextReadIds = exists
+      ? current.readIds.filter((id) => id !== articleId)
+      : [...current.readIds, articleId];
+  }
+  const next = { ...current, readIds: nextReadIds };
+  writeScopedJSON(STORAGE_KEYS.ARTICLE_PROGRESS, pregnancyId, next);
+  return next;
+}
+
+export async function toggleArticleBookmark(articleId, pregnancyId = getActivePregnancyId()) {
+  const current = await getArticleProgress(pregnancyId);
+  const exists = current.bookmarkedIds.includes(articleId);
+  const nextBookmarkedIds = exists
+    ? current.bookmarkedIds.filter((id) => id !== articleId)
+    : [...current.bookmarkedIds, articleId];
+  const next = { ...current, bookmarkedIds: nextBookmarkedIds };
+  writeScopedJSON(STORAGE_KEYS.ARTICLE_PROGRESS, pregnancyId, next);
+  return next;
 }
 
 // ---- Custom Weekly Checklist & Reminders (Mama & Papa) ----
@@ -1766,11 +2029,17 @@ export async function syncLocalToSupabase() {
         const papaMissions = readScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, {});
         const papaVoiceBonding = readScopedJSON(STORAGE_KEYS.PAPA_VOICE_BONDING, pid, null);
         const customWeeklyTasks = readScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pid, []);
+        const hospitalBagOverrides = readScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pid, null);
+        const yogaActivity = readScopedJSON(STORAGE_KEYS.YOGA_ACTIVITY, pid, null);
+        const articleProgress = readScopedJSON(STORAGE_KEYS.ARTICLE_PROGRESS, pid, null);
         const postpartumData = readScopedJSON(STORAGE_KEYS.POSTPARTUM_DATA, pid, null);
         const packedPapaMissions = {
           ...(papaMissions && typeof papaMissions === 'object' ? papaMissions : {}),
           ...(papaVoiceBonding ? { _voiceBonding: papaVoiceBonding } : {}),
           ...(Array.isArray(customWeeklyTasks) ? { _customWeeklyTasks: customWeeklyTasks } : {}),
+          ...(hospitalBagOverrides ? { _hospitalBagOverrides: hospitalBagOverrides } : {}),
+          ...(yogaActivity ? { _yogaActivity: yogaActivity } : {}),
+          ...(articleProgress ? { _articleProgress: articleProgress } : {}),
         };
         const { error: enhError } = await supabase.from('pregnancy_enhancements').upsert({
           user_id: userId,
@@ -2198,13 +2467,29 @@ export async function fetchSupabaseToLocal() {
               writeScopedJSON(STORAGE_KEYS.BIRTH_PLAN, pid, enhData.birth_plan);
             }
             if (enhData.papa_missions && typeof enhData.papa_missions === 'object') {
-              const { _voiceBonding, _customWeeklyTasks, ...purePapaMissions } = enhData.papa_missions;
+              const {
+                _voiceBonding,
+                _customWeeklyTasks,
+                _hospitalBagOverrides,
+                _yogaActivity,
+                _articleProgress,
+                ...purePapaMissions
+              } = enhData.papa_missions;
               writeScopedJSON(STORAGE_KEYS.PAPA_MISSIONS, pid, purePapaMissions);
               if (_voiceBonding && typeof _voiceBonding === 'object') {
                 writeScopedJSON(STORAGE_KEYS.PAPA_VOICE_BONDING, pid, _voiceBonding);
               }
               if (Array.isArray(_customWeeklyTasks)) {
                 writeScopedJSON(STORAGE_KEYS.CUSTOM_WEEKLY_TASKS, pid, _customWeeklyTasks);
+              }
+              if (_hospitalBagOverrides && typeof _hospitalBagOverrides === 'object') {
+                writeScopedJSON(STORAGE_KEYS.HOSPITAL_BAG_OVERRIDES, pid, _hospitalBagOverrides);
+              }
+              if (_yogaActivity && typeof _yogaActivity === 'object') {
+                writeScopedJSON(STORAGE_KEYS.YOGA_ACTIVITY, pid, _yogaActivity);
+              }
+              if (_articleProgress && typeof _articleProgress === 'object') {
+                writeScopedJSON(STORAGE_KEYS.ARTICLE_PROGRESS, pid, _articleProgress);
               }
             }
             if (enhData.postpartum_data && Object.keys(enhData.postpartum_data).length > 0) {
@@ -2221,6 +2506,7 @@ export async function fetchSupabaseToLocal() {
         }
         notifyPapaVoiceChange();
         notifyCustomWeeklyTasksChange();
+        notifyYogaActivityChange();
       }
     } catch (enhErr) {
       console.warn('[pregnancy_enhancements] fetch skipped:', enhErr);

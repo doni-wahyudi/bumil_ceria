@@ -18,6 +18,9 @@ import {
   ChevronUp,
   Cloud,
   Sparkles,
+  BookOpen,
+  Dumbbell,
+  Clock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured } from '../utils/supabaseClient';
@@ -29,6 +32,7 @@ import {
 import { hapticTap, hapticSuccess } from '../utils/haptics';
 import {
   CUSTOM_WEEKLY_TASKS_EVENT,
+  YOGA_ACTIVITY_EVENT,
   getCompletedItems,
   getCustomWeeklyTasks,
   toggleChecklistItem,
@@ -41,6 +45,7 @@ import {
   getPapaMissions,
   togglePapaMission,
   getPostpartumData,
+  getYogaActivity,
 } from '../utils/storage';
 import { formatDateID, formatLocalYMD } from '../utils/pregnancyCalc';
 import { getWeekData, getWeekChecklist } from '../data/weeklyData';
@@ -49,6 +54,8 @@ import { getWeeklyHealthGuide } from '../data/weeklyHealthCareData';
 import { getNextUSG } from '../data/usgSchedule';
 import { PAPA_DAILY_MISSIONS } from '../data/papaMissionsData';
 import { HUB_ROLES, ROLE_SHORTCUTS } from '../data/homeModules';
+import { getYogaStats } from '../data/yogaActivityData';
+import { PREGNANCY_ARTICLES } from '../data/articlesData';
 import { getRoleAvatarSrc } from '../utils/profileAvatars';
 import ChecklistItem from '../components/ChecklistItem';
 import FetalWombVisualizer from '../components/FetalWombVisualizer';
@@ -135,6 +142,7 @@ function Home() {
   const [islamicLibraryDone, setIslamicLibraryDone] = useState([]);
   const [papaMissions, setPapaMissions] = useState({});
   const [postpartumData, setPostpartumData] = useState(null);
+  const [yogaActivity, setYogaActivity] = useState(null);
   const [showTips, setShowTips] = useState(false);
   const [expandedHub, setExpandedHub] = useState(null);
   const [celebrationMsg, setCelebrationMsg] = useState('');
@@ -179,7 +187,7 @@ function Home() {
   const tookVitamin = supplements.takenIds.includes('ttd');
 
   const fetchHomeSnapshot = useCallback(async () => {
-    const [items, customTasks, log, iLogs, iLib, pMissions, ppData] = await Promise.all([
+    const [items, customTasks, log, iLogs, iLib, pMissions, ppData, yAct] = await Promise.all([
       getCompletedItems(),
       getCustomWeeklyTasks(),
       getDailyLog(todayStr),
@@ -187,8 +195,9 @@ function Home() {
       getIslamicLibraryDone(),
       getPapaMissions(),
       getPostpartumData(),
+      getYogaActivity(),
     ]);
-    return { items, customTasks, log, iLogs, iLib, pMissions, ppData };
+    return { items, customTasks, log, iLogs, iLib, pMissions, ppData, yAct };
   }, [todayStr]);
 
   const applyHomeSnapshot = useCallback((snapshot) => {
@@ -199,6 +208,7 @@ function Home() {
     setIslamicLibraryDone(Array.isArray(snapshot.iLib) ? snapshot.iLib : []);
     setPapaMissions(snapshot.pMissions || {});
     setPostpartumData(snapshot.ppData || null);
+    setYogaActivity(snapshot.yAct || null);
   }, []);
 
   const handleRetryLoad = async () => {
@@ -255,8 +265,17 @@ function Home() {
         setCustomWeeklyTasks(Array.isArray(list) ? list : []);
       });
     };
+    const refreshYoga = () => {
+      getYogaActivity().then((data) => {
+        setYogaActivity(data || null);
+      });
+    };
     window.addEventListener(CUSTOM_WEEKLY_TASKS_EVENT, refreshCustom);
-    return () => window.removeEventListener(CUSTOM_WEEKLY_TASKS_EVENT, refreshCustom);
+    window.addEventListener(YOGA_ACTIVITY_EVENT, refreshYoga);
+    return () => {
+      window.removeEventListener(CUSTOM_WEEKLY_TASKS_EVENT, refreshCustom);
+      window.removeEventListener(YOGA_ACTIVITY_EVENT, refreshYoga);
+    };
   }, []);
 
   const handleToggleChecklist = async (id) => {
@@ -417,6 +436,24 @@ function Home() {
     return `Mg ${currentWeek}`;
   };
 
+  const yogaStats = yogaActivity ? getYogaStats(yogaActivity, todayStr) : null;
+
+  const featuredArticles = (() => {
+    const byId = (id) => PREGNANCY_ARTICLES.find((a) => a.id === id);
+    const preferredIds =
+      currentTrimesterNumber === 1
+        ? ['tanda-bahaya-kia', 'membaca-hasil-usg', 'braxton-vs-asli']
+        : currentTrimesterNumber === 2
+          ? ['braxton-vs-asli', 'gerakan-janin-kick-count', 'anemia-ttd-tips']
+          : ['braxton-vs-asli', 'ketuban-vs-keputihan', 'tahap-persalinan-pembukaan'];
+    const picked = preferredIds.map(byId).filter(Boolean);
+    return picked.length > 0 ? picked : PREGNANCY_ARTICLES.slice(0, 3);
+  })();
+
+  const papaArticles = ['braxton-vs-asli', 'ketuban-vs-keputihan']
+    .map((id) => PREGNANCY_ARTICLES.find((a) => a.id === id))
+    .filter(Boolean);
+
   const getShortcutBadge = (badgeKey) => {
     if (!badgeKey) return null;
     if (badgeKey === 'supplements' && supplements.loaded && supplements.totalCount > 0) {
@@ -433,6 +470,9 @@ function Home() {
     }
     if (badgeKey === 'postpartum' && showPostpartumBadge) {
       return postpartumData?.born ? 'Lahir' : 'Siap';
+    }
+    if (badgeKey === 'yoga' && yogaStats) {
+      return `${yogaStats.daysPracticedThisWeek}/${yogaStats.weeklyGoal} hr`;
     }
     return null;
   };
@@ -1048,6 +1088,76 @@ function Home() {
                 )}
               </div>
             )}
+
+            {/* Compact Yoga Activity & Reminder Summary Strip */}
+            <button
+              type="button"
+              className="home-yoga-strip card"
+              onClick={() => navigate('/prenatal-yoga')}
+            >
+              <span className="home-yoga-strip__icon" aria-hidden="true">
+                <Dumbbell size={19} />
+              </span>
+              <span className="home-yoga-strip__body">
+                <strong>Yoga Prenatal &amp; Pengingat</strong>
+                <span className="tabular-nums">
+                  {yogaStats
+                    ? yogaStats.doneToday
+                      ? `Sudah latihan hari ini · ${yogaStats.minutesThisWeek} mnt minggu ini`
+                      : yogaActivity?.reminderEnabled && yogaActivity?.reminderTime
+                        ? `Pengingat aktif pukul ${yogaActivity.reminderTime} · Target ${yogaStats.weeklyGoal} hr/mg`
+                        : 'Atur pengingat rutin & catat aktivitas yoga harian'
+                    : 'Panduan gerakan aman, pengingat & riwayat latihan'}
+                </span>
+              </span>
+              {yogaStats && (
+                <span className="home-yoga-strip__pill tabular-nums">
+                  {yogaStats.daysPracticedThisWeek}/{yogaStats.weeklyGoal} hr
+                </span>
+              )}
+              <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+            </button>
+
+            {/* Kolom Artikel & Pengetahuan Pilihan */}
+            <div className="home-articles-block">
+              <div className="home-launcher__head">
+                <h2 className="home-launcher__title">
+                  <BookOpen size={17} aria-hidden="true" />
+                  <span>Artikel &amp; Pengetahuan</span>
+                </h2>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => navigate('/articles')}
+                >
+                  <span>Semua ({PREGNANCY_ARTICLES.length})</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="home-articles-list">
+                {featuredArticles.map((art) => (
+                  <button
+                    key={art.id}
+                    type="button"
+                    className="home-article-card card"
+                    onClick={() => navigate(`/articles?id=${art.id}`)}
+                  >
+                    <span className="home-article-card__body">
+                      <span className="home-article-card__meta">
+                        <span>{art.badge || 'Panduan KIA'}</span>
+                        <span className="home-article-card__time tabular-nums">
+                          <Clock size={11} aria-hidden="true" />
+                          {art.readMinutes} mnt
+                        </span>
+                      </span>
+                      <strong className="home-article-card__title">{art.title}</strong>
+                      <span className="home-article-card__summary">{art.summary}</span>
+                    </span>
+                    <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
         )}
 
@@ -1073,6 +1183,47 @@ function Home() {
               onToggleMission={handleTogglePapaMission}
               mamaName={mamaName}
             />
+
+            {/* Bacaan Siaga Papa */}
+            <div className="home-articles-block">
+              <div className="home-launcher__head">
+                <h2 className="home-launcher__title">
+                  <BookOpen size={17} aria-hidden="true" />
+                  <span>Bacaan Siaga Papa</span>
+                </h2>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => navigate('/articles')}
+                >
+                  <span>Semua ({PREGNANCY_ARTICLES.length})</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="home-articles-list">
+                {papaArticles.map((art) => (
+                  <button
+                    key={art.id}
+                    type="button"
+                    className="home-article-card card"
+                    onClick={() => navigate(`/articles?id=${art.id}`)}
+                  >
+                    <span className="home-article-card__body">
+                      <span className="home-article-card__meta">
+                        <span>{art.badge || 'Panduan Siaga'}</span>
+                        <span className="home-article-card__time tabular-nums">
+                          <Clock size={11} aria-hidden="true" />
+                          {art.readMinutes} mnt
+                        </span>
+                      </span>
+                      <strong className="home-article-card__title">{art.title}</strong>
+                      <span className="home-article-card__summary">{art.summary}</span>
+                    </span>
+                    <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="home-launcher__head">
               <h2 className="home-launcher__title">

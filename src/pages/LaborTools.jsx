@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Footprints,
@@ -16,6 +16,8 @@ import {
   Clock,
   Activity,
   MessageCircle,
+  BookOpen,
+  ChevronRight,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -37,9 +39,12 @@ import './LaborTools.css';
 
 function LaborTools() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { profile, pregnancyData } = useApp();
   const currentWeek = pregnancyData?.currentWeek || 1;
-  const [activeTab, setActiveTab] = useState('kick'); // 'kick' | 'contraction'
+  const [activeTab, setActiveTab] = useState(() =>
+    searchParams.get('tab') === 'contraction' ? 'contraction' : 'kick',
+  ); // 'kick' | 'contraction'
 
   // Kick Counter State
   const [kicks, setKicks] = useState(0);
@@ -357,6 +362,21 @@ function LaborTools() {
             </div>
           </div>
 
+          <button
+            type="button"
+            className="lt-article-link card"
+            onClick={() => navigate('/articles?id=gerakan-janin-kick-count')}
+          >
+            <span className="lt-article-link__icon" aria-hidden="true">
+              <BookOpen size={17} />
+            </span>
+            <span className="lt-article-link__text">
+              <strong>Pelajari Panduan Gerakan Janin (Cardiff 10)</strong>
+              <span>Kapan waktu terbaik menghitung &amp; sinyal bahaya gerakan berkurang</span>
+            </span>
+            <ChevronRight size={17} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
+
           <section className="lt-history-section">
             <h2 className="lt-history-title">Riwayat Hitung Tendangan</h2>
             <div className="lt-history-list stagger-children">
@@ -447,6 +467,21 @@ function LaborTools() {
               </p>
             </div>
           )}
+
+          <button
+            type="button"
+            className="lt-article-link card"
+            onClick={() => navigate('/articles?id=braxton-vs-asli')}
+          >
+            <span className="lt-article-link__icon" aria-hidden="true">
+              <BookOpen size={17} />
+            </span>
+            <span className="lt-article-link__text">
+              <strong>Bingung Bedakan Kontraksi Braxton Hicks vs Asli?</strong>
+              <span>Baca tabel perbandingan lengkap, tes 3 langkah &amp; aturan 5-1-1</span>
+            </span>
+            <ChevronRight size={17} color="var(--color-text-tertiary)" aria-hidden="true" />
+          </button>
 
           <section className="lt-contraction-card card" aria-label="Timer kontraksi">
             <div className="lt-contraction-timer-display">

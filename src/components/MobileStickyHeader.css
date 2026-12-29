@@ -18,6 +18,7 @@
   box-shadow: 0 1px 4px rgba(45, 41, 38, 0.04);
 }
 
+[data-color-scheme="dark"] .m-header,
 [data-theme="dark"] .m-header,
 [data-theme="midnight"] .m-header {
   border-bottom-color: var(--color-border);

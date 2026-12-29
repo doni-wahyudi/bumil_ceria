@@ -254,3 +254,50 @@ export function exportCustomTaskToCalendar({ task, hpht }) {
 
   return downloadIcsFile(`sahabat-bumil-mg${task.week || 1}-${safeSlug}.ics`, [event]);
 }
+
+const ICS_BYDAY = {
+  0: 'SU',
+  1: 'MO',
+  2: 'TU',
+  3: 'WE',
+  4: 'TH',
+  5: 'FR',
+  6: 'SA',
+};
+
+/**
+ * Export Mama's prenatal yoga weekly reminder schedule as a recurring .ics calendar event.
+ */
+export function exportYogaReminderToCalendar({
+  timeStr = '07:30',
+  days = [1, 3, 5, 0],
+  weeksCount = 16,
+}) {
+  const now = new Date();
+  const [hRaw, mRaw] = String(timeStr || '07:30').split(':');
+  const h = Math.max(0, Math.min(23, parseInt(hRaw, 10) || 7));
+  const m = Math.max(0, Math.min(59, parseInt(mRaw, 10) || 30));
+  const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+
+  const validDays = (Array.isArray(days) ? days : [])
+    .map((d) => ICS_BYDAY[d])
+    .filter(Boolean);
+  const count = Math.max(8, Math.min(120, (validDays.length || 3) * weeksCount));
+  const rrule =
+    validDays.length > 0 && validDays.length < 7
+      ? `FREQ=WEEKLY;BYDAY=${validDays.join(',')};COUNT=${count}`
+      : `FREQ=DAILY;COUNT=${Math.min(120, weeksCount * 7)}`;
+
+  const event = buildVEvent({
+    uid: `sahabatbumil-yoga-${h}${m}@sahabatbumil.local`,
+    summary: 'Waktunya Yoga Prenatal Aman (Sahabat Bumil)',
+    description:
+      'Luangkan 10-20 menit peregangan lembut & latihan napas untuk mengurangi pegal punggung, melenturkan panggul, dan menenangkan Mama & Si Kecil.',
+    startDate,
+    durationMinutes: 20,
+    rrule,
+    alarms: ['-PT10M'],
+  });
+
+  return downloadIcsFile('sahabat-bumil-jadwal-yoga.ics', [event]);
+}

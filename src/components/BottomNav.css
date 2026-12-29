@@ -85,6 +85,7 @@
   z-index: 0;
 }
 
+[data-color-scheme="dark"] .bottom-nav__active-pill,
 [data-theme="dark"] .bottom-nav__active-pill,
 [data-theme="midnight"] .bottom-nav__active-pill {
   background: rgba(var(--color-primary-rgb), 0.16);
@@ -130,6 +131,8 @@
   color: var(--color-primary-dark);
 }
 
+[data-color-scheme="dark"] .bottom-nav__item--active,
+[data-color-scheme="dark"] .bottom-nav__item--active:hover,
 [data-theme="dark"] .bottom-nav__item--active,
 [data-theme="dark"] .bottom-nav__item--active:hover,
 [data-theme="midnight"] .bottom-nav__item--active,

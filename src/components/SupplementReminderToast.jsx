@@ -5,6 +5,7 @@ import {
   BellRing,
   CalendarClock,
   Check,
+  Dumbbell,
   MessageCircle,
   Package,
   Pill,
@@ -19,11 +20,14 @@ import {
   getVoiceBondingStats,
   isVoiceReminderActiveForWeek,
 } from '../data/papaVoiceBondingData';
+import { DEFAULT_YOGA_ACTIVITY, getYogaStats } from '../data/yogaActivityData';
 import {
   CUSTOM_WEEKLY_TASKS_EVENT,
   PAPA_VOICE_EVENT,
+  YOGA_ACTIVITY_EVENT,
   getCustomWeeklyTasks,
   getPapaVoiceBonding,
+  getYogaActivity,
   toggleCustomWeeklyTask,
   togglePapaVoiceDoneToday,
 } from '../utils/storage';
@@ -68,24 +72,30 @@ function SupplementReminderToast() {
   const [dismissedStockDay, setDismissedStockDay] = useState('');
   const [papaVoice, setPapaVoice] = useState(DEFAULT_PAPA_VOICE_BONDING);
   const [customTasks, setCustomTasks] = useState([]);
+  const [yogaActivity, setYogaActivity] = useState(DEFAULT_YOGA_ACTIVITY);
   const notifyingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     const syncExtras = () => {
-      Promise.all([getPapaVoiceBonding(), getCustomWeeklyTasks()]).then(([voice, tasks]) => {
-        if (cancelled) return;
-        setPapaVoice(voice || DEFAULT_PAPA_VOICE_BONDING);
-        setCustomTasks(Array.isArray(tasks) ? tasks : []);
-      });
+      Promise.all([getPapaVoiceBonding(), getCustomWeeklyTasks(), getYogaActivity()]).then(
+        ([voice, tasks, yoga]) => {
+          if (cancelled) return;
+          setPapaVoice(voice || DEFAULT_PAPA_VOICE_BONDING);
+          setCustomTasks(Array.isArray(tasks) ? tasks : []);
+          setYogaActivity(yoga || DEFAULT_YOGA_ACTIVITY);
+        },
+      );
     };
     syncExtras();
     window.addEventListener(PAPA_VOICE_EVENT, syncExtras);
     window.addEventListener(CUSTOM_WEEKLY_TASKS_EVENT, syncExtras);
+    window.addEventListener(YOGA_ACTIVITY_EVENT, syncExtras);
     return () => {
       cancelled = true;
       window.removeEventListener(PAPA_VOICE_EVENT, syncExtras);
       window.removeEventListener(CUSTOM_WEEKLY_TASKS_EVENT, syncExtras);
+      window.removeEventListener(YOGA_ACTIVITY_EVENT, syncExtras);
     };
   }, []);
 
@@ -151,7 +161,7 @@ function SupplementReminderToast() {
     );
   }, [loaded, lowStockReminders, todayStr]);
 
-  // Fire daily browser notifications for custom weekly reminders & Papa Talk-to-Baby
+  // Fire daily browser notifications for custom weekly reminders, Papa Talk-to-Baby & Prenatal Yoga
   useEffect(() => {
     if (!todayStr) return;
     const current = minutesFromMs(nowMs);
@@ -190,7 +200,25 @@ function SupplementReminderToast() {
         });
       }
     }
-  }, [nowMs, customTasks, papaVoice, currentWeek, todayStr, babyLabel]);
+
+    const yogaStats = getYogaStats(yogaActivity, todayStr);
+    if (
+      yogaStats.isScheduledToday &&
+      !yogaStats.doneToday &&
+      !hasBeenNotified(todayStr, 'prenatal_yoga_daily')
+    ) {
+      const yogaTarget = timeToMinutes(yogaActivity.reminderTime);
+      if (yogaTarget !== null && current >= yogaTarget && current - yogaTarget <= NOTIFY_WINDOW_MIN) {
+        markNotified(todayStr, 'prenatal_yoga_daily');
+        showSupplementNotification({
+          id: 'prenatal-yoga-daily',
+          title: 'Waktunya Yoga Prenatal ya Ma',
+          body: 'Luangkan 10-15 menit peregangan lembut agar punggung lega dan tubuh makin segar.',
+          route: 'prenatal-yoga',
+        });
+      }
+    }
+  }, [nowMs, customTasks, papaVoice, yogaActivity, currentWeek, todayStr, babyLabel]);
 
   if (!loaded) return null;
 
@@ -393,6 +421,64 @@ function SupplementReminderToast() {
             setDismissed({ day: todayStr, ids: [...dismissedIds, 'papa_voice_talk'] })
           }
           aria-label="Tutup pengingat bicara dengan Si Kecil untuk hari ini"
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  // 3b. Check Prenatal Yoga scheduled reminder
+  const yogaStats = getYogaStats(yogaActivity, todayStr);
+  const yogaTargetMin = timeToMinutes(yogaActivity.reminderTime);
+  const showYogaToast =
+    location.pathname !== '/prenatal-yoga' &&
+    yogaStats.isScheduledToday &&
+    !yogaStats.doneToday &&
+    !dismissedIds.includes('prenatal_yoga_daily') &&
+    (snoozed.prenatal_yoga_daily || 0) <= nowMs &&
+    yogaTargetMin !== null &&
+    current >= yogaTargetMin &&
+    current - yogaTargetMin <= TOAST_WINDOW_MIN;
+
+  if (showYogaToast) {
+    return (
+      <div className="supp-toast supp-toast--custom" role="status" aria-live="polite">
+        <div className="supp-toast__icon supp-toast__icon--custom" aria-hidden="true">
+          <Dumbbell size={18} />
+        </div>
+        <div className="supp-toast__body">
+          <strong className="supp-toast__title">Waktunya Yoga Prenatal ya Ma</strong>
+          <span className="supp-toast__sub tabular-nums">
+            Jadwal {yogaActivity.reminderTime || '07:30'} · Minggu ini {yogaStats.goalProgressCount}/{yogaStats.weeklyGoal} hari latihan
+          </span>
+          <div className="supp-toast__actions">
+            <button
+              type="button"
+              className="supp-toast__btn supp-toast__btn--primary"
+              onClick={() => navigate('/prenatal-yoga')}
+            >
+              <Dumbbell size={14} aria-hidden="true" />
+              <span>Mulai Yoga</span>
+            </button>
+            <button
+              type="button"
+              className="supp-toast__btn"
+              onClick={() =>
+                setSnoozed((prev) => ({ ...prev, prenatal_yoga_daily: Date.now() + SNOOZE_MS }))
+              }
+            >
+              <span>Nanti 30 menit</span>
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="supp-toast__close"
+          onClick={() =>
+            setDismissed({ day: todayStr, ids: [...dismissedIds, 'prenatal_yoga_daily'] })
+          }
+          aria-label="Tutup pengingat yoga untuk hari ini"
         >
           <X size={16} aria-hidden="true" />
         </button>

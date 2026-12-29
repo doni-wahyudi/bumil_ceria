@@ -25,6 +25,8 @@ import {
   EXERCISE_STOP_SIGNALS,
 } from '../data/activitiesData';
 import { formatLocalYMD } from '../utils/pregnancyCalc';
+import { getYogaActivity, YOGA_ACTIVITY_EVENT } from '../utils/storage';
+import { getYogaStats } from '../data/yogaActivityData';
 import VisualGuideMedia from '../components/VisualGuideMedia';
 import './Activities.css';
 
@@ -71,6 +73,27 @@ function Activities() {
   const [onlyForWeek, setOnlyForWeek] = useState(true);
   const [openDetailId, setOpenDetailId] = useState(null);
   const [logs, setLogs] = useState(() => loadActivityLogs(activePregnancyId));
+  const [yogaActivity, setYogaActivity] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadYoga = () => {
+      getYogaActivity().then((data) => {
+        if (!cancelled) setYogaActivity(data);
+      });
+    };
+    loadYoga();
+    window.addEventListener(YOGA_ACTIVITY_EVENT, loadYoga);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(YOGA_ACTIVITY_EVENT, loadYoga);
+    };
+  }, [activePregnancyId]);
+
+  const yogaStats = useMemo(
+    () => (yogaActivity ? getYogaStats(yogaActivity, todayStr) : null),
+    [yogaActivity, todayStr],
+  );
 
   useEffect(() => {
     saveActivityLogs(activePregnancyId, logs);
@@ -132,9 +155,13 @@ function Activities() {
           className="act-yoga-banner__img"
         />
         <div className="act-yoga-banner__body">
-          <span className="act-yoga-banner__eyebrow">Fitur Khusus</span>
+          <span className="act-yoga-banner__eyebrow tabular-nums">
+            {yogaStats
+              ? `Yoga Minggu Ini: ${yogaStats.daysPracticedThisWeek}/${yogaStats.weeklyGoal} hari${yogaActivity?.reminderEnabled && yogaActivity?.reminderTime ? ` · Pengingat ${yogaActivity.reminderTime}` : ''}`
+              : 'Fitur Khusus'}
+          </span>
           <strong>Yoga Prenatal &amp; Variasi Alat</strong>
-          <span>Matras saja, Gym Ball, Bantal/Kursi, &amp; Beban Ringan aman bumil</span>
+          <span>Matras saja, Gym Ball, Bantal/Kursi, pengingat rutin &amp; catatan sesi</span>
         </div>
         <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
       </button>

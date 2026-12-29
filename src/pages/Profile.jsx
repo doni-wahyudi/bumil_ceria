@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { applyTheme, getStoredTheme, THEME_CHANGE_EVENT, THEME_OPTIONS } from '../utils/theme';
 import { FONT_SCALE_OPTIONS, getStoredFontScale, applyFontScale } from '../utils/fontScale';
+import ThemeStudioPanel from '../components/ThemeStudioPanel';
 import {
   CLOUD_SYNC_STATE_EVENT,
   getAutoSyncState,
@@ -53,11 +53,6 @@ import {
   Shield,
   Scale,
   ChevronRight,
-  Sun,
-  Moon,
-  Leaf,
-  CloudMoon,
-  Monitor,
   Printer,
   Download,
   Upload,
@@ -164,7 +159,6 @@ function Profile() {
   const [isTestingAi, setIsTestingAi] = useState(false);
   const [aiSavedReady, setAiSavedReady] = useState(() => hasAIConfig());
 
-  const [theme, setTheme] = useState(() => getStoredTheme());
   const [fontScale, setFontScale] = useState(() => getStoredFontScale());
   const [autoSyncState, setAutoSyncState] = useState(() => getAutoSyncState());
   const pwa = usePwaInstall();
@@ -173,16 +167,11 @@ function Profile() {
   const [avatarBusyId, setAvatarBusyId] = useState(null);
 
   useEffect(() => {
-    const onThemeChange = (e) => {
-      if (e?.detail) setTheme(e.detail);
-    };
-    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
     const onAutoSyncChange = (e) => {
       setAutoSyncState(e?.detail || getAutoSyncState());
     };
     window.addEventListener(CLOUD_SYNC_STATE_EVENT, onAutoSyncChange);
     return () => {
-      window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
       window.removeEventListener(CLOUD_SYNC_STATE_EVENT, onAutoSyncChange);
     };
   }, []);
@@ -223,11 +212,6 @@ function Profile() {
       cancelled = true;
     };
   }, [canCloudSync, session?.user?.id]);
-
-  const handleThemeChange = (newTheme) => {
-    setTheme(newTheme);
-    applyTheme(newTheme);
-  };
 
   const handleInstallPwa = async () => {
     if (pwa.canPromptNative) {
@@ -860,47 +844,13 @@ function Profile() {
         <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
       </button>
 
-      {/* Theme Switcher */}
-      <section className="profile-theme-card card animate-fade-in-up" style={{ animationDelay: '80ms' }} aria-label="Pengaturan tema">
+      {/* Theme & Custom Background Studio */}
+      <section className="profile-theme-card card animate-fade-in-up" style={{ animationDelay: '80ms' }} aria-label="Pengaturan tema dan latar belakang">
         <div className="profile-theme-header">
-          <h2 className="eyebrow">Tema Tampilan</h2>
-          <span className="text-xs text-secondary">4 Pilihan Warna Nyaman</span>
+          <h2 className="eyebrow">Tema &amp; Latar Belakang</h2>
+          <span className="text-xs text-secondary">9 Model · 10 Motif Latar</span>
         </div>
-        <div className="profile-theme-options" role="group" aria-label="Pilih tema warna">
-          {THEME_OPTIONS.map((t) => {
-            const IconMap = { light: Sun, sage: Leaf, dark: Moon, midnight: CloudMoon };
-            const Icon = IconMap[t.id] || Sun;
-            const isActive = theme === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={isActive}
-                className={`profile-theme-btn ${isActive ? 'profile-theme-btn--active' : ''}`}
-                onClick={() => handleThemeChange(t.id)}
-              >
-                <span
-                  className="profile-theme-swatch"
-                  style={{ background: t.swatches.bg, borderColor: t.swatches.primary }}
-                  aria-hidden="true"
-                >
-                  <span style={{ background: t.swatches.primary }} />
-                </span>
-                <Icon size={15} aria-hidden="true" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          aria-pressed={theme === 'system'}
-          className={`profile-theme-btn profile-theme-btn--system ${theme === 'system' ? 'profile-theme-btn--active' : ''}`}
-          onClick={() => handleThemeChange('system')}
-        >
-          <Monitor size={15} aria-hidden="true" />
-          <span>Ikuti Pengaturan HP (Otomatis)</span>
-        </button>
+        <ThemeStudioPanel />
 
         <div className="profile-font-divider" />
 

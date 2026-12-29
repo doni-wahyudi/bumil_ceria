@@ -24,6 +24,8 @@ import {
   Baby,
   Star,
   HelpCircle,
+  BookOpen,
+  Palette,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LAMPUNG_HOSPITALS } from '../data/lampungHospitals';
@@ -31,7 +33,7 @@ import { getCustomProviders, getCustomProvidersEventName } from '../utils/storag
 import { openTutorial } from '../utils/tutorialState';
 import './DesktopCompanionSidebar.css';
 
-export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
+export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch, onOpenThemeStudio }) {
   const { profile, pregnancyData, role, setRole } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,6 +77,7 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
     { path: '/islamic-companion', label: 'Bumil Islami & Jurnal', icon: Sparkles },
     { path: '/doctor-notes', label: 'Catatan & Tanya Dokter', icon: Stethoscope },
     { path: '/nutrition', label: 'Nutrisi & Mitos', icon: Apple },
+    { path: '/articles', label: 'Artikel & Pengetahuan', icon: BookOpen },
     { path: '/birth-plan', label: 'Rencana Persalinan', icon: FileHeart },
     { path: '/hospital-bag', label: 'Tas Bersalin RS', icon: Luggage },
     { path: '/labor-tools', label: 'Tendangan & Kontraksi', icon: Activity },
@@ -178,6 +181,23 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch }) {
             <span className="desk-audio-desc text-xs text-secondary">Denyut rahim, ombak &amp; napas 4-7-8</span>
           </span>
         </button>
+
+        {/* Theme & Custom Background Quick Card */}
+        {onOpenThemeStudio && (
+          <button
+            type="button"
+            className="desk-audio-card card"
+            onClick={onOpenThemeStudio}
+          >
+            <span className="desk-audio-icon" aria-hidden="true">
+              <Palette size={20} />
+            </span>
+            <span className="desk-audio-info">
+              <strong>Tema &amp; Latar Khusus</strong>
+              <span className="desk-audio-desc text-xs text-secondary">9 model tema &amp; 10 motif latar</span>
+            </span>
+          </button>
+        )}
 
         {/* Navigation Links */}
         <nav className="desk-nav-menu" aria-label="Menu Cepat">

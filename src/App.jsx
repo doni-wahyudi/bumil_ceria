@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './index.css';
+import './styles/themes.css';
 import {
   isOnboardingDone,
   setOnboardingDone,
@@ -39,9 +40,10 @@ import FirstVisitThemeModal from './components/FirstVisitThemeModal';
 import PwaStatusBanner from './components/PwaStatusBanner';
 import SplashScreen from './components/SplashScreen';
 import RouteSkeleton from './components/RouteSkeleton';
+import AppBackground from './components/AppBackground';
 const FeatureTutorialHost = lazy(() => import('./components/FeatureTutorial'));
 import { audioSynth } from './utils/audioSynth';
-import { getStoredTheme, hasExplicitThemePreference, previewTheme } from './utils/theme';
+import { hasExplicitThemePreference, initAppearance } from './utils/theme';
 import { initFontScale } from './utils/fontScale';
 
 import { AppContext } from './context/AppContext';
@@ -71,8 +73,10 @@ const EmergencyReady = lazy(() => import('./pages/EmergencyReady'));
 const NewbornShopping = lazy(() => import('./pages/NewbornShopping'));
 const NewbornDocs = lazy(() => import('./pages/NewbornDocs'));
 const MemoryAlbum = lazy(() => import('./pages/MemoryAlbum'));
+const Articles = lazy(() => import('./pages/Articles'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
+const ThemeStudioModal = lazy(() => import('./components/ThemeStudioModal'));
 
 const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
 
@@ -106,6 +110,7 @@ function AuthenticatedAppLayout({
   const isMainRoute = MAIN_ROUTES.includes(location.pathname);
   const isDesktop = useIsDesktop();
   const [showSearch, setShowSearch] = useState(false);
+  const [showThemeStudio, setShowThemeStudio] = useState(false);
 
   // Global Ctrl+K / Cmd+K shortcut for quick search
   useEffect(() => {
@@ -133,6 +138,7 @@ function AuthenticatedAppLayout({
         <DesktopCompanionSidebar
           onOpenAudio={() => setShowAudioModal(true)}
           onOpenSearch={() => setShowSearch(true)}
+          onOpenThemeStudio={() => setShowThemeStudio(true)}
         />
       )}
 
@@ -141,6 +147,7 @@ function AuthenticatedAppLayout({
           <MobileStickyHeader
             onOpenAudio={() => setShowAudioModal(true)}
             onOpenSearch={() => setShowSearch(true)}
+            onOpenThemeStudio={() => setShowThemeStudio(true)}
           />
         )}
 
@@ -180,6 +187,7 @@ function AuthenticatedAppLayout({
               <Route path="/newborn-shopping" element={<NewbornShopping />} />
               <Route path="/newborn-docs" element={<NewbornDocs />} />
               <Route path="/memory-album" element={<MemoryAlbum />} />
+              <Route path="/articles" element={<Articles />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -230,10 +238,19 @@ function AuthenticatedAppLayout({
         </Suspense>
       )}
 
+      {showThemeStudio && (
+        <Suspense fallback={null}>
+          <ThemeStudioModal
+            isOpen={showThemeStudio}
+            onClose={() => setShowThemeStudio(false)}
+          />
+        </Suspense>
+      )}
+
       <Suspense fallback={null}>
         <FeatureTutorialHost
           pathname={location.pathname}
-          suppressAutoOpen={needsThemeChoice || showAudioModal || showSearch || splashVisible}
+          suppressAutoOpen={needsThemeChoice || showAudioModal || showSearch || showThemeStudio || splashVisible}
         />
       </Suspense>
     </div>
@@ -394,8 +411,8 @@ function App() {
   };
 
   useEffect(() => {
-    // Initialize theme (and update browser status bar color) + reading font scale
-    previewTheme(getStoredTheme());
+    // Initialize theme, custom background & reading font scale
+    initAppearance();
     initFontScale();
 
     async function hydrateSessionState(activeSession) {
@@ -598,6 +615,7 @@ function App() {
   return (
     <BrowserRouter basename="/bumil_ceria">
       <AppContext.Provider value={contextValue}>
+        <AppBackground />
         {isPasswordRecovery && session ? (
           <ResetPassword
             email={session?.user?.email || ''}

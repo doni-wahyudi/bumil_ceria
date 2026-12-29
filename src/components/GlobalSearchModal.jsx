@@ -11,11 +11,13 @@ import { PREGNANCY_ACTIVITIES } from '../data/activitiesData';
 import { YOGA_POSES } from '../data/prenatalYogaData';
 import { SAFETY_ITEMS } from '../data/safetyCheckerData';
 import { MANDATORY_LABS_VACCINES } from '../data/labVaccinesData';
+import { PREGNANCY_ARTICLES } from '../data/articlesData';
 import './GlobalSearchModal.css';
 
-const QUICK_SUGGESTIONS = ['nanas', 'kalsium', 'mual', 'doa', 'nama bayi', 'kafein'];
+const QUICK_SUGGESTIONS = ['braxton', 'kontraksi', 'nanas', 'kalsium', 'mual', 'doa', 'ketuban'];
 
 const FEATURE_PAGES = [
+  { title: 'Artikel & Pengetahuan Kehamilan', snippet: 'Perbedaan kontraksi Braxton Hicks vs asli, pecah ketuban, hasil USG, tanda bahaya & ASI', path: '/articles', cat: 'Fitur' },
   { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal, cek komposisi & panduan dosis', path: '/supplements', cat: 'Fitur' },
   { title: 'Pelacak Stok & Pengingat Beli Suplemen', snippet: 'Pantau sisa tablet/kapsul, atur batas pengingat beli & kirim daftar ke WA Papa', path: '/supplements?tab=stok', cat: 'Fitur' },
   { title: 'Cek Aman Bumil (Skincare, Obat & Makanan)', snippet: 'Cek cepat status Aman, Hati-hati, atau Hindari lengkap dengan alternatif aman', path: '/safety-checker', cat: 'Fitur' },
@@ -39,6 +41,7 @@ const FEATURE_PAGES = [
   { title: 'Alat Persalinan (Tendangan & Kontraksi)', snippet: 'Hitung 10 gerakan janin & timer kontraksi 5-1-1', path: '/labor-tools', cat: 'Fitur' },
   { title: 'Kalkulator HPL & Usia Kehamilan', snippet: 'Hitung HPL dari HPHT, USG, atau usia minggu saat ini', path: '/calculator', cat: 'Fitur' },
   { title: 'Simulasi Biaya Persalinan & BPJS', snippet: 'Perkiraan anggaran persalinan normal, SC & cakupan BPJS', path: '/cost-simulator', cat: 'Fitur' },
+  { title: 'Studio Tema & Latar Belakang Khusus', snippet: '9 model tema (Kaca Embun, Jurnal KIA, Awan Clay, Batik Nusantara, Galaksi) & 10 motif latar', path: '/profile', cat: 'Fitur' },
 ];
 
 function buildSearchIndex() {
@@ -217,6 +220,18 @@ function buildSearchIndex() {
       snippet: `${lab.scheduleLabel} · ${lab.normalRange}`,
       path: '/lab-vaccines',
       haystack: `${lab.name} ${lab.scheduleLabel} ${lab.why} lab vaksin`.toLowerCase(),
+    });
+  });
+
+  (PREGNANCY_ARTICLES || []).forEach((art) => {
+    const sectionText = (art.sections || []).map((s) => s.heading).join(' ');
+    entries.push({
+      id: `art-${art.id}`,
+      cat: 'Artikel',
+      title: art.title,
+      snippet: art.summary,
+      path: `/articles?id=${art.id}`,
+      haystack: `${art.title} ${art.subtitle || ''} ${art.summary} ${art.keywords || ''} ${sectionText} artikel pengetahuan edukasi`.toLowerCase(),
     });
   });
 

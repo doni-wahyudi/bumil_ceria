@@ -11,6 +11,7 @@ import {
   Download,
   Search,
   HelpCircle,
+  Palette,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useSupplements } from '../hooks/useSupplements';
@@ -49,6 +50,7 @@ const ROUTE_TITLES = {
   '/newborn-shopping': 'Belanja Newborn & Budget',
   '/newborn-docs': 'Dokumen Bayi Baru Lahir',
   '/memory-album': 'Album Perut & Foto USG',
+  '/articles': 'Artikel & Pengetahuan',
 };
 
 const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
@@ -77,7 +79,7 @@ function isInsideInteractiveHorizontalControl(target) {
   return false;
 }
 
-function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
+function MobileStickyHeader({ onOpenAudio, onOpenSearch, onOpenThemeStudio }) {
   const { profile, pregnancyData, activeHub, setActiveHub, setRole } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
@@ -558,6 +560,20 @@ function MobileStickyHeader({ onOpenAudio, onOpenSearch }) {
               <span>Profil</span>
             </button>
           </div>
+
+          {onOpenThemeStudio && (
+            <button
+              type="button"
+              className="m-drawer__install-btn"
+              onClick={() => {
+                setDrawerPath(null);
+                onOpenThemeStudio();
+              }}
+            >
+              <Palette size={15} aria-hidden="true" />
+              <span>Tema &amp; Latar Belakang Khusus</span>
+            </button>
+          )}
 
           {!pwa.isInstalled && (
             <button

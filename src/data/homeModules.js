@@ -26,6 +26,7 @@ import {
   ShoppingBag,
   FileCheck2,
   Camera,
+  GraduationCap,
 } from 'lucide-react';
 
 export const HUB_ROLES = [
@@ -152,6 +153,16 @@ export const ROLE_SHORTCUTS = {
       path: '/prenatal-yoga',
       icon: Dumbbell,
       tone: 'sage',
+      badgeKey: 'yoga',
+      tier: 'more',
+      group: 'Kontrol & Aktivitas',
+    },
+    {
+      id: 'articles-mama',
+      label: 'Artikel',
+      path: '/articles',
+      icon: GraduationCap,
+      tone: 'teal',
       tier: 'more',
       group: 'Kontrol & Aktivitas',
     },
@@ -273,6 +284,15 @@ export const ROLE_SHORTCUTS = {
       path: '/labor-tools',
       icon: Activity,
       tone: 'rose',
+      tier: 'more',
+      group: 'Dokumen & Persiapan',
+    },
+    {
+      id: 'articles-papa',
+      label: 'Artikel',
+      path: '/articles',
+      icon: GraduationCap,
+      tone: 'teal',
       tier: 'more',
       group: 'Dokumen & Persiapan',
     },

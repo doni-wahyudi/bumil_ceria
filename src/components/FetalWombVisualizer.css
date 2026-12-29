@@ -19,6 +19,7 @@
   overflow: hidden;
 }
 
+[data-color-scheme="dark"] .fwv-card,
 [data-theme="dark"] .fwv-card,
 [data-theme="midnight"] .fwv-card {
   --fwv-belly-fill: #392B27;

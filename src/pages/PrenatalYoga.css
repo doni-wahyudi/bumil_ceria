@@ -329,3 +329,460 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* Activity Tracker & Reminder Card */
+.py-tracker-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-secondary-subtle) 100%);
+  border: 1px solid rgba(var(--color-secondary-rgb), 0.28);
+}
+
+.py-tracker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.py-tracker-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-secondary-dark);
+}
+
+.py-tracker-metrics {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.py-tracker-metrics strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--color-text-primary);
+}
+
+.py-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-light);
+  color: var(--color-accent-dark);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.py-gear-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.py-gear-btn--open {
+  border-color: var(--color-secondary);
+  color: var(--color-secondary-dark);
+  background: var(--color-secondary-light);
+}
+
+/* 7-day strip */
+.py-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.py-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+}
+
+.py-week-day--today {
+  border-color: var(--color-primary);
+}
+
+.py-week-day__dot {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.py-week-day--scheduled .py-week-day__dot {
+  border: 1.5px dashed var(--color-secondary);
+  color: var(--color-secondary-dark);
+  background: transparent;
+}
+
+.py-week-day--done .py-week-day__dot {
+  background: var(--color-success);
+  color: var(--color-text-inverse);
+  border: none;
+}
+
+.py-week-day__label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.py-tracker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.py-log-trigger-btn {
+  flex: 1;
+  min-width: 150px;
+}
+
+.py-reminder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.py-feedback-banner {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-success-light);
+  color: var(--color-success);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* Collapsible Reminder Settings */
+.py-settings-panel,
+.py-log-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.py-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.py-settings-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-xs);
+}
+
+.py-settings-label span {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.py-settings-label small {
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+.py-settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.py-settings-label-title {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.py-switch {
+  width: 48px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--color-border-hover);
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  transition: background-color var(--duration-fast) ease;
+  flex-shrink: 0;
+}
+
+.py-switch--on {
+  background: var(--color-secondary);
+}
+
+.py-switch__thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: #ffffff;
+  transform: translateX(0);
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+
+.py-switch--on .py-switch__thumb {
+  transform: translateX(20px);
+}
+
+.py-time-input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.py-day-chips {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.py-day-chip {
+  min-height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.py-day-chip--active {
+  background: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: var(--color-text-inverse);
+}
+
+.py-goal-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: var(--text-sm);
+}
+
+.py-step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.py-settings-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.py-util-btn {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* Log Form */
+.py-log-form__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.py-feeling-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.py-feeling-chip {
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.py-feeling-chip--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+}
+
+.py-log-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Activity History */
+.py-history {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.py-history__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.py-history__head h2 {
+  font-size: var(--text-md);
+}
+
+.py-history__empty {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.py-history__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.py-history__item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+}
+
+.py-history__item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.py-history__item-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--text-xs);
+}
+
+.py-history__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary-light);
+  color: var(--color-secondary-dark);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.py-history__pill--feel {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+}
+
+.py-history__poses {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+
+.py-history__note {
+  margin: 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--color-text-primary);
+}
+
+.py-history__del {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.py-history__del:hover {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}

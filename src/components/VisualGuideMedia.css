@@ -36,6 +36,7 @@
   box-shadow: var(--shadow-xs);
 }
 
+[data-color-scheme="dark"] .vgm-toggle,
 [data-theme="dark"] .vgm-toggle,
 [data-theme="midnight"] .vgm-toggle {
   background: rgba(28, 25, 23, 0.9);
