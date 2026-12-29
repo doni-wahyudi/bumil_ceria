@@ -134,12 +134,12 @@ Scene: Side three-quarter full-body demonstration of Mama doing a supported gent
 Scene: Side-view full-body demonstration of Mama kneeling comfortably on a soft yoga mat (#DCECE6) in front of a large matte sage-teal birthing gym ball (#6EA7AA), leaning her upper chest and arms gently forward to hug and rest comfortably over the ball with a relaxed peaceful smile, giving full space for her baby bump. Solid soft sage-cream pastel backdrop (#EEF5F2), clean uncluttered composition.
 ```
 
-### 13. Simpan sebagai `public/illustrations/yoga-props-reclined.jpg`
+### 13. Simpan sebagai `public/illustrations/yoga-props-reclined.jpeg`
 > Kegunaan: Yoga Bantal & Kursi - Supta Baddha Konasana Sandar 45 Derajat
 
 ```text
 [TEMPEL MASTER STYLE LOCK DI SINI]
-Scene: Side-three-quarter full-body demonstration of Mama resting comfortably in an elevated 45-degree reclined butterfly pose on a yoga mat: her upper back and head supported high on a sturdy sloped bolster and two stacked cream pillows (clearly elevated, not flat), soles of feet together with two small cushions tucked softly under each outer thigh for gentle support, serene closed-eye smile. Solid soft warm rose-cream pastel backdrop (#FAF3EE), clean uncluttered composition.
+Scene: Slightly elevated three-quarter front-side full-body demonstration of Mama doing prenatal Supta Baddha Konasana (Reclined Bound Angle / Reclined Butterfly Pose) on a flat sage-green yoga mat (#DCECE6): her upper back and torso recline at a comfortable 45-degree angle against a sturdy sloped cream yoga bolster solidly propped up from underneath by two stacked sage-teal yoga blocks (#6EA7AA) sitting flat on the mat, with a soft cream cushion supporting her head. Her legs are clearly in Butterfly (Baddha Konasana) position: soles of both bare feet pressed together, knees opened wide outward in a relaxed diamond shape, with a soft warm-cream pillow tucked snugly under each outer knee/thigh. Chest open and relaxed, arms resting comfortably open palms-up on the mat, serene closed-eye smile. Solid soft warm rose-cream pastel backdrop (#FAF3EE), clean uncluttered composition.
 ```
 
 ### 14. Simpan sebagai `public/illustrations/yoga-props-chair.jpg`
@@ -164,4 +164,44 @@ Scene: Three-quarter front full-body demonstration of Mama performing a controll
 ```text
 [TEMPEL MASTER STYLE LOCK DI SINI]
 Scene: Side-three-quarter full-body demonstration of Mama sitting upright on a sage yoga mat (#DCECE6) with legs slightly bent in front of her, looping a flat matte sage-teal elastic resistance band (#3A7D82) securely around her feet and pulling both ends gently back with elbows close to her ribs to strengthen her upper back posture, calm relaxed smile. Solid soft warm honey-cream pastel backdrop (#FBF5EA), clean uncluttered composition.
+```
+
+### 17. Simpan sebagai `public/illustrations/yoga-props-malasana.jpeg`
+> Kegunaan: Yoga Bantal & Kursi - Supported Deep Squat (Malasana Penyangga)
+
+```text
+[TEMPEL MASTER STYLE LOCK DI SINI]
+Scene: Front three-quarter full-body demonstration of Mama doing a safe prenatal Supported Deep Squat (Malasana) on a soft sage-green yoga mat (#DCECE6): sitting comfortably supported on two stacked thick warm-cream cushions (#F5E6D3) directly beneath her hips, feet wider than shoulder width angled slightly outward (~45 degrees) planted flat on the mat, knees open wide giving generous space for her baby bump, palms pressed gently together in prayer position at her chest with elbows resting softly against the inside of her knees, serene calm smile. Solid soft warm rose-cream pastel backdrop (#FAF3EE), clean uncluttered composition.
+```
+
+### 18. Simpan sebagai `public/illustrations/yoga-wall-pushup.jpeg`
+> Kegunaan: Yoga Beban Ringan - Wall Push-Up Aman Inti Perut
+
+```text
+[TEMPEL MASTER STYLE LOCK DI SINI]
+Scene: Side three-quarter full-body demonstration of Mama performing a safe prenatal Wall Push-Up facing a smooth warm-cream wall on the left side of the frame: standing barefoot on a soft sage-green yoga mat (#DCECE6) about one arm's length back from the wall, body aligned in a gentle straight diagonal line with core gently engaged, both palms placed flat against the wall at chest height with elbows softly bent as she leans smoothly partway toward the wall, rounded baby bump comfortably clear of the wall, calm encouraging smile. Solid soft warm cream-slate pastel backdrop (#F0F4F8), clean uncluttered composition.
+```
+
+### 19. Simpan sebagai `public/illustrations/yoga-calf-raises.jpeg`
+> Kegunaan: Yoga Beban Ringan - Supported Calf Raises & Pompa Pergelangan Kaki
+
+```text
+[TEMPEL MASTER STYLE LOCK DI SINI]
+Scene: Side three-quarter full-body demonstration of Mama performing prenatal Supported Calf Raises standing upright barefoot on a soft sage-green yoga mat (#DCECE6), facing the wooden backrest of a sturdy wooden dining chair (no wheels) placed in front of her on the left side of the mat: both hands resting lightly on top of the chair backrest for steady balance, both heels lifted smoothly upward off the mat as she balances gently on the balls of her feet to pump her ankles and calves, upright relaxed posture, warm cheerful smile. Solid soft warm honey-cream pastel backdrop (#FBF5EA), clean uncluttered composition.
+```
+
+### 20. Simpan sebagai `public/illustrations/yoga-ball-eight.jpeg`
+> Kegunaan: Yoga Gym Ball - Ayunan Pinggul Angka 8 (Figure-8) dengan Kursi Penyangga
+
+```text
+[TEMPEL MASTER STYLE LOCK DI SINI]
+Scene: Front three-quarter full-body demonstration of Mama sitting stably on a large matte sage-teal birthing gym ball (#6EA7AA) placed on a soft sage-green yoga mat (#DCECE6), feet planted wide and flat on the mat, with a sturdy wooden dining chair positioned just in front-left of her so one hand rests lightly on top of the chair backrest for steady support while her other hand rests gently on her hip/belly as she shifts her hips smoothly in a gentle figure-8 hip sway, relaxed calm smile. Solid soft slate-cream pastel backdrop (#EDF3F7), clean uncluttered composition.
+```
+
+### 21. Simpan sebagai `public/illustrations/yoga-side-savasana.jpeg`
+> Kegunaan: Yoga Matras Saja - Relaksasi Akhir Miring Kiri (Side-Lying Savasana)
+
+```text
+[TEMPEL MASTER STYLE LOCK DI SINI]
+Scene: Side-view full-body demonstration of Mama doing prenatal Side-Lying Savasana restorative yoga pose on a thin flat sage-green yoga mat (#DCECE6) on the floor (not a bed mattress): lying peacefully on her left side (head right, feet left, facing viewer), head resting on a neatly folded warm-cream yoga blanket and pillow, knees softly bent with a plush warm-cream pillow tucked snugly between her knees and calves so hips stay aligned, left arm relaxed forward on the mat and right hand resting gently on her baby bump, eyes closed with a calm serene smile. Solid soft sage-cream pastel backdrop (#EEF5F2), clean uncluttered composition.
 ```

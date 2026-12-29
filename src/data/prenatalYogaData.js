@@ -91,8 +91,8 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 180,
     repsLabel: '3 - 5 menit rileks',
-    visual: 'illustrations/tip-side-sleep.jpg',
-    visualAlt: 'Ilustrasi Mama berbaring rileks miring kiri dengan bantal di antara lutut',
+    visual: 'illustrations/yoga-side-savasana.jpeg',
+    visualAlt: 'Ilustrasi Mama melakukan pose relaksasi Side-Lying Savasana miring kiri di atas matras yoga dengan bantal di antara lutut',
     benefit: 'Mengalirkan darah optimal ke plasenta melalui posisi miring kiri sembari menutup sesi yoga dengan tenang.',
     steps: [
       'Berbaring miring ke sisi kiri di atas matras dengan kepala tertopang nyaman.',
@@ -130,9 +130,8 @@ export const YOGA_POSES = [
     trimesters: [2, 3],
     durationSec: 90,
     repsLabel: '1 - 2 menit lembut',
-    visual: 'illustrations/yoga-ball-circles.jpeg',
-    visualGif: 'illustrations/yoga-ball-circles.gif',
-    visualAlt: 'Ilustrasi Mama mengayun pinggul lembut di atas Gym Ball',
+    visual: 'illustrations/yoga-ball-eight.jpeg',
+    visualAlt: 'Ilustrasi Mama duduk di atas Gym Ball sambil berpegangan kursi dan mengayun pinggul membentuk angka 8',
     benefit: 'Gerakan asimetris lembut ini sangat membantu melemaskan ligamen rahim dan sangat bermanfaat saat menghadapi kontraksi awal persalinan.',
     steps: [
       'Duduk nyaman di atas gym ball dengan kaki terbuka cukup lebar menapak lantai.',
@@ -225,6 +224,8 @@ export const YOGA_POSES = [
     trimesters: [2, 3],
     durationSec: 75,
     repsLabel: '4 - 6 napas perlahan',
+    visual: 'illustrations/yoga-props-malasana.jpeg',
+    visualAlt: 'Ilustrasi Mama melakukan pose Supported Deep Squat Malasana di atas tumpukan bantal penyangga',
     benefit: 'Membantu meregangkan panggul bawah dan melatih pelepasan otot dasar panggul menjelang persalinan.',
     steps: [
       'Letakkan tumpukan 2 bantal padat atau bangku yoga rendah tepat di belakang kaki.',
@@ -281,6 +282,8 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 75,
     repsLabel: '8 - 10 repetisi',
+    visual: 'illustrations/yoga-wall-pushup.jpeg',
+    visualAlt: 'Ilustrasi Mama melakukan gerakan Wall Push-Up aman menghadap dinding di atas matras',
     benefit: 'Melatih kekuatan lengan dan dada secara aman tanpa tekanan ke otot perut tengah (mencegah diastasis recti memburuk).',
     steps: [
       'Berdiri menghadap dinding sekitar satu lengan, telapak tangan menempel setinggi dada agak lebih lebar dari bahu.',
@@ -297,6 +300,8 @@ export const YOGA_POSES = [
     trimesters: [1, 2, 3],
     durationSec: 75,
     repsLabel: '12 - 15 repetisi',
+    visual: 'illustrations/yoga-calf-raises.jpeg',
+    visualAlt: 'Ilustrasi Mama melakukan gerakan Calf Raises mengangkat tumit sambil berpegangan pada sandaran kursi',
     benefit: 'Mengaktifkan pompa otot betis untuk melancarkan aliran balik vena kaki sehingga efektif mengurangi bengkak dan kram malam.',
     steps: [
       'Berdiri menghadap sandaran kursi atau dinding, pegang ringan untuk menjaga keseimbangan.',
