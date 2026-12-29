@@ -305,7 +305,7 @@ export const YOGA_POSES = [
     durationSec: 90,
     repsLabel: '8 - 10 repetisi pelan',
     visual: 'illustrations/yoga-kettleball-squat.jpeg',
-    visualGif: 'illustrations/yoga-kettleball-squat.gif',
+    visualGif: 'illustrations/yoga-kettleball-squat.gif?v=2',
     visualAlt: 'Ilustrasi Mama melakukan goblet squat ringan dengan kettlebell di depan kursi',
     benefit: 'Membangun kekuatan paha, bokong, dan otot inti tanpa membebani punggung bawah untuk menopang berat kehamilan yang bertambah.',
     steps: [
