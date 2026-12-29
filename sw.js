@@ -1,5 +1,5 @@
 // Sahabat Bumil PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v19';
+const CACHE_NAME = 'bumilceria-cache-v20';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,
@@ -36,13 +36,21 @@ const STATIC_ASSETS = [
   `${BASE}/illustrations/act-bonding.jpeg`,
   `${BASE}/illustrations/yoga-butterfly.jpeg`,
   `${BASE}/illustrations/yoga-wide-child.jpeg`,
+  `${BASE}/illustrations/yoga-bird-dog.jpeg`,
+  `${BASE}/illustrations/yoga-side-savasana.jpeg`,
   `${BASE}/illustrations/yoga-ball-circles.jpeg`,
+  `${BASE}/illustrations/yoga-ball-eight.jpeg`,
   `${BASE}/illustrations/yoga-ball-squat.jpeg`,
   `${BASE}/illustrations/yoga-ball-lean.jpeg`,
   `${BASE}/illustrations/yoga-props-reclined.jpeg`,
   `${BASE}/illustrations/yoga-props-chair.jpeg`,
+  `${BASE}/illustrations/yoga-props-malasana.jpeg`,
+  `${BASE}/illustrations/yoga-props-figure4.jpeg`,
+  `${BASE}/illustrations/yoga-props-neck-shoulder.jpeg`,
   `${BASE}/illustrations/yoga-kettleball-squat.jpeg`,
   `${BASE}/illustrations/yoga-band-row.jpeg`,
+  `${BASE}/illustrations/yoga-wall-pushup.jpeg`,
+  `${BASE}/illustrations/yoga-calf-raises.jpeg`,
 ];
 
 self.addEventListener('install', (event) => {
