@@ -72,6 +72,7 @@ export const PREGNANCY_ACTIVITIES = [
     caution:
       'Pilih kolam bersih yang tidak licin di tepinya. Hindari melompat ke air, menyelam dalam (scuba), atau berendam di kolam air panas/jacuzzi.',
     visual: 'illustrations/act-swimming.jpeg',
+    visualGif: 'illustrations/act-swimming.gif',
   },
   {
     id: 'act-yoga',
