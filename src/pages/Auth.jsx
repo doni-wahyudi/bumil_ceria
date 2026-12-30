@@ -22,8 +22,14 @@ import {
   KeyRound,
   ArrowLeft,
   Ticket,
+  CheckCircle2,
 } from 'lucide-react';
-import { savePendingVoucher, normalizeVoucherCode } from '../utils/subscription';
+import {
+  savePendingVoucher,
+  normalizeVoucherCode,
+  checkVoucherAvailable,
+  isSignupVoucherRequired,
+} from '../utils/subscription';
 import './Login.css';
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -81,8 +87,11 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
   const [error, setError] = useState('');
 
   // Register-only state
+  const requireVoucher = isSignupVoucherRequired();
   const [confirmPassword, setConfirmPassword] = useState('');
   const [voucherCode, setVoucherCode] = useState(initialUrlVoucher);
+  const [voucherChecking, setVoucherChecking] = useState(false);
+  const [voucherVerifiedCode, setVoucherVerifiedCode] = useState('');
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -179,11 +188,35 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
     }
   };
 
+  const handleCheckVoucher = async () => {
+    const cleanVoucher = normalizeVoucherCode(voucherCode);
+    setError('');
+    if (!cleanVoucher) {
+      setVoucherVerifiedCode('');
+      setError('Masukkan kode voucher terlebih dahulu.');
+      return;
+    }
+    setVoucherChecking(true);
+    const res = await checkVoucherAvailable(cleanVoucher);
+    setVoucherChecking(false);
+    if (!res.valid) {
+      setVoucherVerifiedCode('');
+      setError(res.error);
+      return;
+    }
+    setVoucherVerifiedCode(cleanVoucher);
+  };
+
   // Handle Register submission
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
+    const cleanVoucher = normalizeVoucherCode(voucherCode);
 
+    if (requireVoucher && !cleanVoucher) {
+      setError('Pendaftaran saat ini khusus menggunakan kode voucher. Masukkan kode voucher Anda dulu ya.');
+      return;
+    }
     if (!cleanEmail || !password || !confirmPassword) {
       setError('Yuk lengkapi email dan kata sandi dulu ya.');
       return;
@@ -205,12 +238,24 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
     setError('');
     setInfoMessage('');
 
-    const cleanVoucher = normalizeVoucherCode(voucherCode);
-    if (cleanVoucher) {
+    // Always verify voucher availability server-side BEFORE creating the Auth user
+    if (requireVoucher || cleanVoucher) {
+      const checkRes = await checkVoucherAvailable(cleanVoucher);
+      if (!checkRes.valid) {
+        setLoading(false);
+        setVoucherVerifiedCode('');
+        setError(checkRes.error);
+        return;
+      }
+      setVoucherVerifiedCode(cleanVoucher);
       savePendingVoucher(cleanVoucher);
     }
 
-    const result = await signUp(cleanEmail, password);
+    const result = await signUp(
+      cleanEmail,
+      password,
+      cleanVoucher ? { invite_voucher: cleanVoucher } : null,
+    );
     setLoading(false);
 
     if (result.error) {
@@ -224,7 +269,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
     if (result.needsConfirmation) {
       setRegisteredEmail(cleanEmail);
       if (cleanVoucher) {
-        setInfoMessage(`Kode voucher ${cleanVoucher} disimpan dan akan aktif otomatis setelah email dikonfirmasi & masuk.`);
+        setInfoMessage(`Kode voucher ${cleanVoucher} terverifikasi dan akan aktif otomatis setelah email dikonfirmasi & masuk.`);
       }
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       setPassword('');
@@ -551,7 +596,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
                 <div className="auth-switch-prompt">
                   <span>Belum memiliki akun? </span>
                   <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
-                    Daftar dengan email
+                    {requireVoucher ? 'Daftar dengan kode voucher' : 'Daftar dengan email'}
                   </button>
                 </div>
               )}
@@ -638,6 +683,63 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
             </div>
           ) : (
             <form className="login-form" onSubmit={handleRegisterSubmit} noValidate>
+              {requireVoucher && (
+                <div className="auth-invite-banner" role="note">
+                  <Ticket size={16} aria-hidden="true" />
+                  <div>
+                    <strong>Pendaftaran Khusus Pemilik Voucher</strong>
+                    <span>
+                      Saat ini pendaftaran dibuka terbatas untuk Early Tester. Masukkan kode voucher unik Anda untuk membuat akun.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="input-group">
+                <label htmlFor="register-voucher">
+                  <Ticket size={14} aria-hidden="true" />
+                  <span>{requireVoucher ? 'Kode Voucher Undangan *' : 'Kode Voucher (Opsional)'}</span>
+                </label>
+                <div className="auth-voucher-row">
+                  <input
+                    id="register-voucher"
+                    type="text"
+                    className="input-field auth-voucher-input"
+                    placeholder="Contoh: SB-TEST01-XXXX"
+                    value={voucherCode}
+                    onChange={(e) => {
+                      const next = e.target.value.toUpperCase();
+                      setVoucherCode(next);
+                      if (voucherVerifiedCode && normalizeVoucherCode(next) !== voucherVerifiedCode) {
+                        setVoucherVerifiedCode('');
+                      }
+                    }}
+                    autoComplete="off"
+                    spellCheck={false}
+                    required={requireVoucher}
+                    disabled={loading}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary auth-voucher-check-btn"
+                    onClick={handleCheckVoucher}
+                    disabled={loading || voucherChecking || !voucherCode.trim()}
+                  >
+                    {voucherChecking ? 'Cek...' : 'Cek Kode'}
+                  </button>
+                </div>
+                {voucherVerifiedCode && normalizeVoucherCode(voucherCode) === voucherVerifiedCode ? (
+                  <span className="auth-voucher-status" role="status">
+                    <CheckCircle2 size={13} aria-hidden="true" />
+                    <span>Kode {voucherVerifiedCode} valid &amp; siap digunakan</span>
+                  </span>
+                ) : (
+                  <span className="auth-voucher-hint">
+                    1 kode voucher hanya berlaku untuk 1 akun.
+                  </span>
+                )}
+              </div>
+
               <div className="input-group">
                 <label htmlFor="register-email">
                   <Mail size={14} aria-hidden="true" />
@@ -710,24 +812,6 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
                 </div>
               </div>
 
-              <div className="input-group">
-                <label htmlFor="register-voucher">
-                  <Ticket size={14} aria-hidden="true" />
-                  <span>Kode Voucher (Opsional)</span>
-                </label>
-                <input
-                  id="register-voucher"
-                  type="text"
-                  className="input-field"
-                  placeholder="Contoh: SB-TEST01-XXXX (jika punya)"
-                  value={voucherCode}
-                  onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                  autoComplete="off"
-                  spellCheck={false}
-                  disabled={loading}
-                />
-              </div>
-
               {activeTab === 'register' && renderError()}
 
               <button
@@ -738,18 +822,20 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
                 {loading ? (
                   <>
                     <span className="login-spinner" aria-hidden="true" />
-                    <span>Mendaftarkan...</span>
+                    <span>{requireVoucher ? 'Memvalidasi & mendaftar...' : 'Mendaftarkan...'}</span>
                   </>
                 ) : (
                   <>
                     <UserPlus size={16} aria-hidden="true" />
-                    <span>Daftar dengan Email</span>
+                    <span>{requireVoucher ? 'Daftar dengan Voucher' : 'Daftar dengan Email'}</span>
                   </>
                 )}
               </button>
 
               <p className="text-xs auth-register-note">
-                Data kehamilan tersimpan di perangkat ini dan bisa disinkronkan ke akun lewat menu Profil.
+                {requireVoucher
+                  ? 'Voucher otomatis aktif di akun Anda setelah email dikonfirmasi & masuk pertama kali.'
+                  : 'Data kehamilan tersimpan di perangkat ini dan bisa disinkronkan ke akun lewat menu Profil.'}
               </p>
             </form>
           )}

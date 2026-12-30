@@ -358,6 +358,63 @@ export function normalizeVoucherCode(code) {
   return String(code || '').trim().toUpperCase();
 }
 
+/**
+ * Invite-only registration gate.
+ * Defaults to TRUE for Early Tester phase; set `VITE_REQUIRE_SIGNUP_VOUCHER=false`
+ * when ready to re-open public registration.
+ */
+export function isSignupVoucherRequired() {
+  return String(import.meta.env.VITE_REQUIRE_SIGNUP_VOUCHER ?? 'true').toLowerCase() !== 'false';
+}
+
+/**
+ * Validate whether a voucher code is available BEFORE creating an auth account.
+ * Fail-closed: if RPC is missing or errors, registration is blocked until fixed.
+ */
+export async function checkVoucherAvailable(rawCode) {
+  const code = normalizeVoucherCode(rawCode);
+  if (!code) {
+    return { valid: false, error: 'Kode voucher wajib diisi untuk mendaftar.' };
+  }
+
+  const supabase = getSupabase();
+  if (!supabase) {
+    return {
+      valid: false,
+      error: 'Koneksi Supabase belum aktif. Pendaftaran dengan voucher membutuhkan koneksi server.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('check_voucher_available', { p_code: code });
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      if (
+        error.code === '42883' ||
+        error.code === 'PGRST202' ||
+        msg.includes('check_voucher_available')
+      ) {
+        return {
+          valid: false,
+          error: 'Validasi voucher belum aktif di database. Jalankan ulang supabase_billing_migration.sql di Supabase.',
+        };
+      }
+      return { valid: false, error: error.message || 'Gagal memvalidasi kode voucher.' };
+    }
+
+    if (!data?.valid) {
+      return {
+        valid: false,
+        error: data?.error || 'Kode voucher tidak valid atau sudah digunakan.',
+      };
+    }
+
+    return { valid: true, code };
+  } catch (err) {
+    return { valid: false, error: err?.message || 'Gagal memeriksa kode voucher. Coba lagi.' };
+  }
+}
+
 export function savePendingVoucher(code) {
   if (typeof window === 'undefined') return;
   const clean = normalizeVoucherCode(code);

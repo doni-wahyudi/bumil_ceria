@@ -471,3 +471,93 @@ values
   ('SB-TEST10-Z8L3', 'Early Tester #10', 'lifetime', true)
 on conflict (code) do nothing;
 
+-- ====================================================================
+-- 11. RPC Validasi Voucher Sebelum Mendaftar (Untuk Mode Invite-Only)
+-- Aman dipanggil oleh pengunjung (anon) maupun user (authenticated):
+-- hanya mengembalikan status valid/tidak tanpa membocorkan daftar kode lain.
+-- ====================================================================
+create or replace function public.check_voucher_available(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_voucher public.voucher_codes%rowtype;
+begin
+  if v_code = '' then
+    return jsonb_build_object('valid', false, 'error', 'Kode voucher wajib diisi untuk mendaftar.');
+  end if;
+
+  select * into v_voucher
+  from public.voucher_codes
+  where code = v_code;
+
+  if not found then
+    return jsonb_build_object(
+      'valid', false,
+      'error', 'Kode voucher tidak ditemukan. Periksa kembali penulisan huruf dan tanda hubungnya.'
+    );
+  end if;
+
+  if not v_voucher.is_active then
+    return jsonb_build_object('valid', false, 'error', 'Kode voucher ini sudah tidak aktif.');
+  end if;
+
+  if v_voucher.expires_at is not null and v_voucher.expires_at < now() then
+    return jsonb_build_object('valid', false, 'error', 'Kode voucher ini sudah melewati batas waktu pendaftaran.');
+  end if;
+
+  if v_voucher.claimed_by is not null then
+    return jsonb_build_object('valid', false, 'error', 'Kode voucher ini sudah dipakai oleh tester lain.');
+  end if;
+
+  return jsonb_build_object('valid', true);
+end;
+$$;
+
+revoke all on function public.check_voucher_available(text) from public;
+grant execute on function public.check_voucher_available(text) to anon, authenticated;
+
+-- ====================================================================
+-- 12. (Opsional Ekstra Ketat) Kunci Pendaftaran Langsung di Level Database
+-- Hapus tanda komentar "--" di bawah jika ingin memblokir pendaftaran lewat
+-- API Supabase langsung tanpa voucher valid.
+-- CATATAN: Saat nanti dibuka untuk umum, jalankan:
+--   drop trigger if exists trg_require_voucher_on_signup on auth.users;
+-- ====================================================================
+-- create or replace function public.enforce_voucher_on_signup()
+-- returns trigger
+-- language plpgsql
+-- security definer
+-- set search_path = public
+-- as $$
+-- declare
+--   v_code text := upper(trim(coalesce(new.raw_user_meta_data->>'invite_voucher', '')));
+--   v_valid boolean := false;
+-- begin
+--   select exists (
+--     select 1
+--     from public.voucher_codes
+--     where code = v_code
+--       and is_active = true
+--       and claimed_by is null
+--       and (expires_at is null or expires_at >= now())
+--   ) into v_valid;
+--
+--   if not v_valid then
+--     raise exception 'Pendaftaran saat ini khusus menggunakan kode voucher undangan yang valid.';
+--   end if;
+--
+--   return new;
+-- end;
+-- $$;
+--
+-- drop trigger if exists trg_require_voucher_on_signup on auth.users;
+-- create trigger trg_require_voucher_on_signup
+--   before insert on auth.users
+--   for each row
+--   execute function public.enforce_voucher_on_signup();
+
+

@@ -181,6 +181,15 @@ values
 
 ---
 
+## Mode Pendaftaran Khusus Voucher (Invite-Only Aktif Saat Ini)
+- Secara default, pendaftaran akun baru **wajib memasukkan kode voucher yang valid & belum terpakai** (`VITE_REQUIRE_SIGNUP_VOUCHER` bernilai `true`).
+- Validasi dilakukan ke database Supabase lewat RPC `check_voucher_available(p_code)` **sebelum** akun baru dibuat.
+- Jika tester mengklik link konfirmasi email di perangkat berbeda, kode voucher tetap otomatis terklaim karena disimpan di `user_metadata.invite_voucher`.
+- Untuk keamanan ekstra di level database (memblokir pemanggilan API `signUp` langsung tanpa voucher), hapus tanda komentar `--` pada **Bagian 12** di [`supabase_billing_migration.sql`](../supabase_billing_migration.sql).
+- **Cara membuka pendaftaran untuk umum nanti:**
+  1. Set GitHub Actions Secret / env `VITE_REQUIRE_SIGNUP_VOUCHER=false` lalu deploy ulang.
+  2. Jika Bagian 12 trigger sempat diaktifkan, jalankan: `drop trigger if exists trg_require_voucher_on_signup on auth.users;`
+
 ## Catatan Tambahan untuk Production
 - **Mode Tamu** sudah otomatis disembunyikan dari user biasa di production. Untuk keperluan QA/demo di URL live, buka `https://doni-wahyudi.github.io/bumil_ceria/?guest=1`.
 - **Confirm Email Supabase:** Pastikan di Supabase Dashboard → **Authentication → Providers → Email**, opsi **Confirm email** dalam keadaan **ON** agar mencegah pembuatan akun uji coba palsu secara massal.

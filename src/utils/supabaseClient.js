@@ -34,13 +34,17 @@ function getEmailRedirectUrl() {
  * - If "Confirm email" is OFF: a session is returned and the app logs the user in automatically.
  * - Supabase hides existing emails (empty identities) when confirmation is ON, so we detect that too.
  */
-export async function signUp(email, password) {
+export async function signUp(email, password, metadata = null) {
   const supabase = getSupabase();
   if (!supabase) return { error: { message: 'Supabase belum dikonfigurasi.' } };
+  const options = { emailRedirectTo: getEmailRedirectUrl() };
+  if (metadata && typeof metadata === 'object') {
+    options.data = metadata;
+  }
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: getEmailRedirectUrl() },
+    options,
   });
   if (error) return { error };
   const alreadyRegistered =

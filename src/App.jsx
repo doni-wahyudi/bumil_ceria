@@ -440,9 +440,10 @@ function App() {
         return;
       }
       setEntitlementLoading(true);
-      // If tester entered a voucher code during sign-up, auto-claim it once authenticated
+      // If tester entered a voucher code during sign-up (same device or cross-device email confirm), auto-claim once authenticated
       if (!session.isGuest) {
-        const pendingCode = getPendingVoucher();
+        const pendingCode =
+          getPendingVoucher() || session.user?.user_metadata?.invite_voucher || '';
         if (pendingCode) {
           await redeemVoucherCode(pendingCode);
           clearPendingVoucher();
