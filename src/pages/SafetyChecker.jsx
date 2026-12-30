@@ -14,7 +14,10 @@ import {
   SAFETY_VERDICTS,
   SAFETY_ITEMS,
 } from '../data/safetyCheckerData';
+import Pagination from '../components/Pagination';
 import './SafetyChecker.css';
+
+const ITEMS_PER_PAGE = 10;
 
 const VERDICT_META = {
   safe: { label: 'Aman', icon: CheckCircle2 },
@@ -27,6 +30,7 @@ function SafetyChecker() {
   const [category, setCategory] = useState('all');
   const [verdict, setVerdict] = useState('all');
   const [query, setQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -40,6 +44,18 @@ function SafetyChecker() {
       return true;
     });
   }, [category, verdict, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filtered.slice(start, start + ITEMS_PER_PAGE);
+  }, [filtered, safePage]);
+
+  const handlePageChange = (nextPage) => {
+    setCurrentPage(nextPage);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  };
 
   const counts = useMemo(() => {
     return {
@@ -77,7 +93,10 @@ function SafetyChecker() {
             id="sc-search-input"
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Ketik: retinol, parasetamol, sate, kopi, nanas..."
           />
         </div>
@@ -89,7 +108,10 @@ function SafetyChecker() {
               type="button"
               aria-pressed={category === c.id}
               className={`sc-chip ${category === c.id ? 'sc-chip--active' : ''}`}
-              onClick={() => setCategory(c.id)}
+              onClick={() => {
+                setCategory(c.id);
+                setCurrentPage(1);
+              }}
             >
               {c.label}
             </button>
@@ -103,7 +125,10 @@ function SafetyChecker() {
               type="button"
               aria-pressed={verdict === v.id}
               className={`sc-chip sc-chip--verdict-${v.id} ${verdict === v.id ? 'sc-chip--active' : ''}`}
-              onClick={() => setVerdict(v.id)}
+              onClick={() => {
+                setVerdict(v.id);
+                setCurrentPage(1);
+              }}
             >
               {v.label}
             </button>
@@ -118,33 +143,42 @@ function SafetyChecker() {
           </p>
         </div>
       ) : (
-        <div className="sc-list">
-          {filtered.map((item) => {
-            const meta = VERDICT_META[item.verdict] || VERDICT_META.caution;
-            const VerdictIcon = meta.icon;
-            return (
-              <article key={item.id} className={`sc-card card sc-card--${item.verdict}`}>
-                <div className="sc-card__head">
-                  <h2 className="sc-card__title">{item.name}</h2>
-                  <span className={`sc-badge sc-badge--${item.verdict}`}>
-                    <VerdictIcon size={13} aria-hidden="true" />
-                    <span>{meta.label}</span>
-                  </span>
-                </div>
-                <p className="sc-card__summary">{item.summary}</p>
-                <p className="sc-card__reason">{item.reason}</p>
-                {item.safeAlternative && (
-                  <div className="sc-alt">
-                    <Lightbulb size={14} aria-hidden="true" />
-                    <span>
-                      <strong>Alternatif / Tips Aman:</strong> {item.safeAlternative}
+        <>
+          <div className="sc-list">
+            {paginatedItems.map((item) => {
+              const meta = VERDICT_META[item.verdict] || VERDICT_META.caution;
+              const VerdictIcon = meta.icon;
+              return (
+                <article key={item.id} className={`sc-card card sc-card--${item.verdict}`}>
+                  <div className="sc-card__head">
+                    <h2 className="sc-card__title">{item.name}</h2>
+                    <span className={`sc-badge sc-badge--${item.verdict}`}>
+                      <VerdictIcon size={13} aria-hidden="true" />
+                      <span>{meta.label}</span>
                     </span>
                   </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
+                  <p className="sc-card__summary">{item.summary}</p>
+                  <p className="sc-card__reason">{item.reason}</p>
+                  {item.safeAlternative && (
+                    <div className="sc-alt">
+                      <Lightbulb size={14} aria-hidden="true" />
+                      <span>
+                        <strong>Alternatif / Tips Aman:</strong> {item.safeAlternative}
+                      </span>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <Pagination
+            currentPage={safePage}
+            totalItems={filtered.length}
+            pageSize={ITEMS_PER_PAGE}
+            onPageChange={handlePageChange}
+            itemLabel="item"
+          />
+        </>
       )}
 
       <p className="sc-disclaimer">

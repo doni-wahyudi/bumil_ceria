@@ -17,7 +17,7 @@ import './GlobalSearchModal.css';
 const QUICK_SUGGESTIONS = ['braxton', 'kontraksi', 'nanas', 'kalsium', 'mual', 'doa', 'ketuban'];
 
 const FEATURE_PAGES = [
-  { title: 'Artikel & Pengetahuan Kehamilan (35 Panduan)', snippet: 'Braxton Hicks vs asli, flek, preeklamsia, USG, BPJS, nifas, bayi baru lahir, kembar, VBAC & Papa Siaga', path: '/articles', cat: 'Fitur' },
+  { title: 'Artikel & Pengetahuan (43 Panduan)', snippet: 'Mama, Untuk Ayah, Untuk Bayi: Braxton Hicks, flek, preeklamsia, imunisasi IDAI, kolik, bonding ayah & keuangan bayi', path: '/articles', cat: 'Fitur' },
   { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal, cek komposisi & panduan dosis', path: '/supplements', cat: 'Fitur' },
   { title: 'Pelacak Stok & Pengingat Beli Suplemen', snippet: 'Pantau sisa tablet/kapsul, atur batas pengingat beli & kirim daftar ke WA Papa', path: '/supplements?tab=stok', cat: 'Fitur' },
   { title: 'Cek Aman Bumil (Skincare, Obat & Makanan)', snippet: 'Cek cepat status Aman, Hati-hati, atau Hindari lengkap dengan alternatif aman', path: '/safety-checker', cat: 'Fitur' },

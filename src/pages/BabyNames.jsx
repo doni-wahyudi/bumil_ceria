@@ -24,7 +24,11 @@ import {
 import { openWhatsAppMessage } from '../utils/whatsappShare';
 import { callVisionProvider, getAIConfig, hasAIConfig } from '../utils/aiUsgAnalyzer';
 import { loadSavedBabyNames, saveBabyNamesList } from '../utils/babyNamesStorage';
+import Pagination from '../components/Pagination';
 import './BabyNames.css';
+
+const COMBOS_PER_PAGE = 10;
+const WORDS_PER_PAGE = 12;
 
 function BabyNames() {
   const navigate = useNavigate();
@@ -36,6 +40,8 @@ function BabyNames() {
   const [style, setStyle] = useState('all');
   const [query, setQuery] = useState('');
   const [letterFilter, setLetterFilter] = useState('all');
+  const [comboPage, setComboPage] = useState(1);
+  const [wordPage, setWordPage] = useState(1);
 
   const [favorites, setFavorites] = useState(() => loadSavedBabyNames(activePregnancyId));
   const [appliedNameMsg, setAppliedNameMsg] = useState('');
@@ -87,6 +93,35 @@ function BabyNames() {
       return true;
     });
   }, [gender, style, letterFilter, query]);
+
+  const totalComboPages = Math.max(1, Math.ceil(filteredCombos.length / COMBOS_PER_PAGE));
+  const safeComboPage = Math.min(Math.max(1, comboPage), totalComboPages);
+  const paginatedCombos = useMemo(() => {
+    const start = (safeComboPage - 1) * COMBOS_PER_PAGE;
+    return filteredCombos.slice(start, start + COMBOS_PER_PAGE);
+  }, [filteredCombos, safeComboPage]);
+
+  const totalWordPages = Math.max(1, Math.ceil(filteredSingleNames.length / WORDS_PER_PAGE));
+  const safeWordPage = Math.min(Math.max(1, wordPage), totalWordPages);
+  const paginatedSingleNames = useMemo(() => {
+    const start = (safeWordPage - 1) * WORDS_PER_PAGE;
+    return filteredSingleNames.slice(start, start + WORDS_PER_PAGE);
+  }, [filteredSingleNames, safeWordPage]);
+
+  const resetPages = () => {
+    setComboPage(1);
+    setWordPage(1);
+  };
+
+  const handleComboPageChange = (nextPage) => {
+    setComboPage(nextPage);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  };
+
+  const handleWordPageChange = (nextPage) => {
+    setWordPage(nextPage);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  };
 
   const builderCandidates = useMemo(() => {
     if (gender === 'all') return SINGLE_BABY_NAMES;
@@ -307,7 +342,10 @@ Balas HANYA JSON valid:
                 type="button"
                 aria-pressed={gender === g.id}
                 className={`bn-chip ${gender === g.id ? 'bn-chip--active' : ''}`}
-                onClick={() => setGender(g.id)}
+                onClick={() => {
+                  setGender(g.id);
+                  resetPages();
+                }}
               >
                 {g.label}
               </button>
@@ -321,7 +359,10 @@ Balas HANYA JSON valid:
                 type="button"
                 aria-pressed={style === s.id}
                 className={`bn-chip ${style === s.id ? 'bn-chip--active' : ''}`}
-                onClick={() => setStyle(s.id)}
+                onClick={() => {
+                  setStyle(s.id);
+                  resetPages();
+                }}
               >
                 {s.label}
               </button>
@@ -338,7 +379,10 @@ Balas HANYA JSON valid:
                 id="bn-search-input"
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  resetPages();
+                }}
                 placeholder="Cari kata atau arti (misal: cahaya, cerdas, berkah)..."
               />
             </div>
@@ -412,33 +456,42 @@ Balas HANYA JSON valid:
               <p>Belum ada rangkaian nama yang cocok dengan filter ini. Coba ganti filter atau kata kunci ya Ma.</p>
             </div>
           ) : (
-            <div className="bn-list">
-              {filteredCombos.map((combo) => {
-                const saved = isSaved(combo.fullName);
-                return (
-                  <article key={combo.id} className="bn-card card">
-                    <div className="bn-card__top">
-                      <div>
-                        <span className="bn-tag">
-                          {combo.gender === 'boy' ? 'Putra' : combo.gender === 'girl' ? 'Putri' : 'Unisex'} · Panggilan: {combo.nickname}
-                        </span>
-                        <h2 className="bn-card__name">{combo.fullName}</h2>
+            <>
+              <div className="bn-list">
+                {paginatedCombos.map((combo) => {
+                  const saved = isSaved(combo.fullName);
+                  return (
+                    <article key={combo.id} className="bn-card card">
+                      <div className="bn-card__top">
+                        <div>
+                          <span className="bn-tag">
+                            {combo.gender === 'boy' ? 'Putra' : combo.gender === 'girl' ? 'Putri' : 'Unisex'} · Panggilan: {combo.nickname}
+                          </span>
+                          <h2 className="bn-card__name">{combo.fullName}</h2>
+                        </div>
+                        <button
+                          type="button"
+                          className={`bn-fav-btn ${saved ? 'bn-fav-btn--saved' : ''}`}
+                          onClick={() => handleToggleFavorite(combo)}
+                          aria-pressed={saved}
+                          aria-label={saved ? `Hapus ${combo.fullName} dari favorit` : `Simpan ${combo.fullName} ke favorit`}
+                        >
+                          <Heart size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className={`bn-fav-btn ${saved ? 'bn-fav-btn--saved' : ''}`}
-                        onClick={() => handleToggleFavorite(combo)}
-                        aria-pressed={saved}
-                        aria-label={saved ? `Hapus ${combo.fullName} dari favorit` : `Simpan ${combo.fullName} ke favorit`}
-                      >
-                        <Heart size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="bn-card__meaning">{combo.meaningSummary}</p>
-                  </article>
-                );
-              })}
-            </div>
+                      <p className="bn-card__meaning">{combo.meaningSummary}</p>
+                    </article>
+                  );
+                })}
+              </div>
+              <Pagination
+                currentPage={safeComboPage}
+                totalItems={filteredCombos.length}
+                pageSize={COMBOS_PER_PAGE}
+                onPageChange={handleComboPageChange}
+                itemLabel="rangkaian nama"
+              />
+            </>
           )}
         </div>
       )}
@@ -453,7 +506,10 @@ Balas HANYA JSON valid:
                 type="button"
                 aria-pressed={letterFilter === ltr}
                 className={`bn-az-btn ${letterFilter === ltr ? 'bn-az-btn--active' : ''}`}
-                onClick={() => setLetterFilter(ltr)}
+                onClick={() => {
+                  setLetterFilter(ltr);
+                  setWordPage(1);
+                }}
               >
                 {ltr === 'all' ? 'Semua' : ltr}
               </button>
@@ -465,45 +521,54 @@ Balas HANYA JSON valid:
               <p>Tidak ditemukan unsur nama yang cocok. Coba pilih huruf lain atau reset pencarian.</p>
             </div>
           ) : (
-            <div className="bn-word-grid">
-              {filteredSingleNames.map((entry) => {
-                const saved = isSaved(entry.name);
-                return (
-                  <article key={entry.id} className="bn-word-card card">
-                    <div className="bn-card__top">
-                      <div>
-                        <span className="bn-tag">{entry.origin}</span>
-                        <div className="bn-word-title-row">
-                          <h2 className="bn-card__name">{entry.name}</h2>
-                          {entry.arabic && (
-                            <span className="bn-arabic" lang="ar" dir="rtl">
-                              {entry.arabic}
-                            </span>
-                          )}
+            <>
+              <div className="bn-word-grid">
+                {paginatedSingleNames.map((entry) => {
+                  const saved = isSaved(entry.name);
+                  return (
+                    <article key={entry.id} className="bn-word-card card">
+                      <div className="bn-card__top">
+                        <div>
+                          <span className="bn-tag">{entry.origin}</span>
+                          <div className="bn-word-title-row">
+                            <h2 className="bn-card__name">{entry.name}</h2>
+                            {entry.arabic && (
+                              <span className="bn-arabic" lang="ar" dir="rtl">
+                                {entry.arabic}
+                              </span>
+                            )}
+                          </div>
                         </div>
+                        <button
+                          type="button"
+                          className={`bn-fav-btn ${saved ? 'bn-fav-btn--saved' : ''}`}
+                          onClick={() =>
+                            handleToggleFavorite({
+                              fullName: entry.name,
+                              meaningSummary: entry.meaning,
+                              gender: entry.gender,
+                              nickname: entry.name,
+                            })
+                          }
+                          aria-pressed={saved}
+                          aria-label={saved ? `Hapus ${entry.name} dari favorit` : `Simpan ${entry.name} ke favorit`}
+                        >
+                          <Heart size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className={`bn-fav-btn ${saved ? 'bn-fav-btn--saved' : ''}`}
-                        onClick={() =>
-                          handleToggleFavorite({
-                            fullName: entry.name,
-                            meaningSummary: entry.meaning,
-                            gender: entry.gender,
-                            nickname: entry.name,
-                          })
-                        }
-                        aria-pressed={saved}
-                        aria-label={saved ? `Hapus ${entry.name} dari favorit` : `Simpan ${entry.name} ke favorit`}
-                      >
-                        <Heart size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="bn-card__meaning">{entry.meaning}</p>
-                  </article>
-                );
-              })}
-            </div>
+                      <p className="bn-card__meaning">{entry.meaning}</p>
+                    </article>
+                  );
+                })}
+              </div>
+              <Pagination
+                currentPage={safeWordPage}
+                totalItems={filteredSingleNames.length}
+                pageSize={WORDS_PER_PAGE}
+                onPageChange={handleWordPageChange}
+                itemLabel="nama"
+              />
+            </>
           )}
         </div>
       )}

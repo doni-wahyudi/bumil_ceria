@@ -1,5 +1,5 @@
 // Sahabat Bumil PWA Service Worker
-const CACHE_NAME = 'bumilceria-cache-v23';
+const CACHE_NAME = 'bumilceria-cache-v24';
 const BASE = '/bumil_ceria';
 const STATIC_ASSETS = [
   `${BASE}/`,

@@ -4,6 +4,7 @@
  */
 
 import { EXTRA_PREGNANCY_ARTICLES } from './articlesExtraData.js';
+import { FAMILY_EXTRA_ARTICLES } from './articlesFamilyData.js';
 
 export const ARTICLE_CATEGORIES = [
   { id: 'all', label: 'Semua' },
@@ -12,8 +13,10 @@ export const ARTICLE_CATEGORIES = [
   { id: 'keselamatan', label: 'Tanda Bahaya' },
   { id: 'janin', label: 'Janin & USG' },
   { id: 'nutrisi', label: 'Nutrisi & Harian' },
-  { id: 'nifas', label: 'Nifas & Bayi' },
-  { id: 'khusus', label: 'Papa & Khusus' },
+  { id: 'nifas', label: 'Nifas & ASI' },
+  { id: 'bayi', label: 'Untuk Bayi' },
+  { id: 'ayah', label: 'Untuk Ayah' },
+  { id: 'khusus', label: 'Khusus & Islami' },
 ];
 
 const CORE_PREGNANCY_ARTICLES = [
@@ -433,5 +436,9 @@ const CORE_PREGNANCY_ARTICLES = [
   },
 ];
 
-export const PREGNANCY_ARTICLES = [...CORE_PREGNANCY_ARTICLES, ...EXTRA_PREGNANCY_ARTICLES];
+export const PREGNANCY_ARTICLES = [
+  ...CORE_PREGNANCY_ARTICLES,
+  ...EXTRA_PREGNANCY_ARTICLES,
+  ...FAMILY_EXTRA_ARTICLES,
+];
 

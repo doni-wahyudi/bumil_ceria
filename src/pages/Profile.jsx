@@ -2,6 +2,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { FONT_SCALE_OPTIONS, getStoredFontScale, applyFontScale } from '../utils/fontScale';
+import {
+  THEME_OPTIONS,
+  BACKGROUND_OPTIONS,
+  THEME_CHANGE_EVENT,
+  getStoredTheme,
+  getStoredBackground,
+  resolveEffectiveTheme,
+} from '../utils/theme';
 import ThemeStudioPanel from '../components/ThemeStudioPanel';
 import {
   CLOUD_SYNC_STATE_EVENT,
@@ -53,6 +61,8 @@ import {
   Shield,
   Scale,
   ChevronRight,
+  ChevronDown,
+  Palette,
   Printer,
   Download,
   Upload,
@@ -160,11 +170,23 @@ function Profile() {
   const [aiSavedReady, setAiSavedReady] = useState(() => hasAIConfig());
 
   const [fontScale, setFontScale] = useState(() => getStoredFontScale());
+  const [themeExpanded, setThemeExpanded] = useState(false);
+  const [activeThemeId, setActiveThemeId] = useState(() => resolveEffectiveTheme(getStoredTheme()));
+  const [activeBgId, setActiveBgId] = useState(() => getStoredBackground());
   const [autoSyncState, setAutoSyncState] = useState(() => getAutoSyncState());
   const pwa = usePwaInstall();
   const [pwaNotice, setPwaNotice] = useState('');
   const [avatarError, setAvatarError] = useState('');
   const [avatarBusyId, setAvatarBusyId] = useState(null);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      setActiveThemeId(resolveEffectiveTheme(getStoredTheme()));
+      setActiveBgId(getStoredBackground());
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, syncTheme);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, syncTheme);
+  }, []);
 
   useEffect(() => {
     const onAutoSyncChange = (e) => {
@@ -847,13 +869,50 @@ function Profile() {
         <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
       </button>
 
-      {/* Theme & Custom Background Studio */}
+      {/* Theme & Custom Background Studio (Collapsed by default) */}
       <section className="profile-theme-card card animate-fade-in-up" style={{ animationDelay: '80ms' }} aria-label="Pengaturan tema dan latar belakang">
-        <div className="profile-theme-header">
-          <h2 className="eyebrow">Tema &amp; Latar Belakang</h2>
-          <span className="text-xs text-secondary">9 Model · 10 Motif Latar</span>
-        </div>
-        <ThemeStudioPanel />
+        {(() => {
+          const themeObj = THEME_OPTIONS.find((t) => t.id === activeThemeId) || THEME_OPTIONS[0];
+          const bgObj = BACKGROUND_OPTIONS.find((b) => b.id === activeBgId) || BACKGROUND_OPTIONS[0];
+          return (
+            <button
+              type="button"
+              className="profile-theme-toggle"
+              aria-expanded={themeExpanded}
+              onClick={() => setThemeExpanded((prev) => !prev)}
+            >
+              <span className="profile-theme-toggle__left">
+                <span className="profile-theme-toggle__icon" aria-hidden="true">
+                  <Palette size={19} />
+                </span>
+                <span className="profile-theme-toggle__info">
+                  <h2>Tema &amp; Latar Belakang</h2>
+                  <span className="profile-theme-toggle__meta">
+                    <span
+                      className="profile-theme-swatch-dot"
+                      style={{ background: themeObj.swatches.primary }}
+                      aria-hidden="true"
+                    />
+                    <strong>{themeObj.label}</strong>
+                    <span aria-hidden="true">·</span>
+                    <span>Latar: {bgObj.label}</span>
+                  </span>
+                </span>
+              </span>
+              <ChevronDown
+                size={18}
+                className={`profile-theme-chevron ${themeExpanded ? 'profile-theme-chevron--open' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          );
+        })()}
+
+        {themeExpanded && (
+          <div className="profile-theme-body animate-fade-in-up">
+            <ThemeStudioPanel />
+          </div>
+        )}
 
         <div className="profile-font-divider" />
 

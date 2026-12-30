@@ -48,6 +48,12 @@
       "short_name": "Catatan USG",
       "url": "/bumil_ceria/doctor-notes",
       "icons": [{ "src": "/bumil_ceria/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Artikel & Edukasi",
+      "short_name": "Artikel",
+      "url": "/bumil_ceria/articles",
+      "icons": [{ "src": "/bumil_ceria/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "categories": ["medical", "health", "lifestyle"],

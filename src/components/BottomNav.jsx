@@ -1,10 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, CalendarDays, CheckSquare, User } from 'lucide-react';
+import { Home, CalendarDays, BookOpen, CheckSquare, User } from 'lucide-react';
 import './BottomNav.css';
 
 const navItems = [
   { path: '/', label: 'Beranda', icon: Home },
   { path: '/timeline', label: 'Timeline', icon: CalendarDays },
+  { path: '/articles', label: 'Artikel', icon: BookOpen },
   { path: '/checklist', label: 'Checklist', icon: CheckSquare },
   { path: '/profile', label: 'Profil', icon: User },
 ];

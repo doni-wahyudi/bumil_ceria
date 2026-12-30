@@ -840,7 +840,7 @@ export const EXTRA_PREGNANCY_ARTICLES = [
   },
   {
     id: 'perawatan-bayi-baru-lahir-101',
-    category: 'nifas',
+    category: 'bayi',
     trimesters: [3],
     readMinutes: 4,
     featured: true,
@@ -890,7 +890,7 @@ export const EXTRA_PREGNANCY_ARTICLES = [
   // =========================================================================
   {
     id: 'papa-siaga-handbook',
-    category: 'khusus',
+    category: 'ayah',
     trimesters: [1, 2, 3],
     readMinutes: 4,
     featured: true,

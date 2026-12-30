@@ -450,9 +450,8 @@ function Home() {
     return picked.length > 0 ? picked : PREGNANCY_ARTICLES.slice(0, 3);
   })();
 
-  const papaArticles = ['papa-siaga-handbook', 'braxton-vs-asli', 'ketuban-vs-keputihan']
-    .map((id) => PREGNANCY_ARTICLES.find((a) => a.id === id))
-    .filter(Boolean);
+  const papaArticles = PREGNANCY_ARTICLES.filter((a) => a.category === 'ayah').slice(0, 3);
+  const babyArticles = PREGNANCY_ARTICLES.filter((a) => a.category === 'bayi').slice(0, 3);
 
   const getShortcutBadge = (badgeKey) => {
     if (!badgeKey) return null;
@@ -1198,9 +1197,9 @@ function Home() {
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
-                  onClick={() => navigate('/articles')}
+                  onClick={() => navigate('/articles?cat=ayah')}
                 >
-                  <span>Semua ({PREGNANCY_ARTICLES.length})</span>
+                  <span>Untuk Ayah</span>
                   <ChevronRight size={15} aria-hidden="true" />
                 </button>
               </div>
@@ -1293,6 +1292,47 @@ function Home() {
               activePregnancyId={activePregnancyId}
               onOpenAll={() => navigate('/baby-names')}
             />
+            {babyArticles.length > 0 && (
+              <div className="home-articles-block">
+                <div className="home-launcher__head">
+                  <h2 className="home-launcher__title">
+                    <BookOpen size={17} aria-hidden="true" />
+                    <span>Bacaan untuk Si Kecil</span>
+                  </h2>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => navigate('/articles?cat=bayi')}
+                  >
+                    <span>Untuk Bayi</span>
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="home-articles-list">
+                  {babyArticles.map((art) => (
+                    <button
+                      key={art.id}
+                      type="button"
+                      className="home-article-card card"
+                      onClick={() => navigate(`/articles?id=${art.id}`)}
+                    >
+                      <span className="home-article-card__body">
+                        <span className="home-article-card__meta">
+                          <span>{art.badge || 'Panduan Bayi'}</span>
+                          <span className="home-article-card__time tabular-nums">
+                            <Clock size={11} aria-hidden="true" />
+                            {art.readMinutes} mnt
+                          </span>
+                        </span>
+                        <strong className="home-article-card__title">{art.title}</strong>
+                        <span className="home-article-card__summary">{art.summary}</span>
+                      </span>
+                      <ChevronRight size={16} color="var(--color-text-tertiary)" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
       </div>

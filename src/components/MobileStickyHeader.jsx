@@ -53,7 +53,7 @@ const ROUTE_TITLES = {
   '/articles': 'Artikel Bumil',
 };
 
-const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
+const MAIN_ROUTES = ['/', '/timeline', '/articles', '/checklist', '/profile'];
 // Wider left-side swipe zone (up to 96px) avoids conflict with Android system Back gesture (0-28px)
 const EDGE_SWIPE_ZONE_PX = 96;
 const SWIPE_THRESHOLD_PX = 44;

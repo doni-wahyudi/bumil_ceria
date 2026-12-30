@@ -1,0 +1,117 @@
+/* Reusable Mobile-Friendly Pagination Component */
+
+.pg-wrap {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pg-summary {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.pg-summary strong {
+  color: var(--color-text-primary);
+  font-weight: 800;
+}
+
+.pg-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pg-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pg-btn {
+  min-height: 40px;
+  min-width: 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast), color var(--duration-fast), transform var(--duration-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pg-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.pg-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.pg-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pg-btn--nav {
+  flex-shrink: 0;
+  padding: 0 10px;
+}
+
+.pg-btn--num {
+  padding: 0 6px;
+  min-width: 34px;
+}
+
+.pg-btn--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-xs);
+}
+
+.pg-btn--active:hover:not(:disabled) {
+  color: var(--color-text-inverse);
+  filter: brightness(1.05);
+}
+
+.pg-ellipsis {
+  padding: 0 2px;
+  font-size: 0.85rem;
+  color: var(--color-text-tertiary);
+  user-select: none;
+}
+
+@media (max-width: 440px) {
+  .pg-nav-label {
+    display: none;
+  }
+
+  .pg-btn--nav {
+    min-width: 38px;
+    padding: 0;
+  }
+}

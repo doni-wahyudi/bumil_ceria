@@ -23,7 +23,10 @@ import {
 } from '../utils/storage';
 import { openWhatsAppMessage } from '../utils/whatsappShare';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import Pagination from '../components/Pagination';
 import './Articles.css';
+
+const ARTICLES_PER_PAGE = 8;
 
 /**
  * Safely render lightweight **bold** and *italic* emphasis inside article prose without raw HTML.
@@ -48,9 +51,17 @@ function Articles() {
   const { profile, pregnancyData } = useApp();
   const trimester = pregnancyData?.trimester?.number || 1;
 
-  const [category, setCategory] = useState('all'); // 'all' | 'saved' | category id
+  const initialCat = searchParams.get('cat') || 'all';
+  const validInitialCat =
+    initialCat === 'saved' || ARTICLE_CATEGORIES.some((c) => c.id === initialCat)
+      ? initialCat
+      : 'all';
+  const initialPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+
+  const [category, setCategory] = useState(validInitialCat);
   const [onlyMyTrimester, setOnlyMyTrimester] = useState(false);
   const [query, setQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(initialPage);
   const [progress, setProgress] = useState({ readIds: [], bookmarkedIds: [] });
 
   const activeArticleId = searchParams.get('id');
@@ -58,6 +69,22 @@ function Articles() {
     () => PREGNANCY_ARTICLES.find((a) => a.id === activeArticleId) || null,
     [activeArticleId],
   );
+
+  // Sync category/page when user navigates via deep link (e.g. /articles?cat=ayah)
+  const urlCatParam = searchParams.get('cat');
+  useEffect(() => {
+    if (
+      urlCatParam &&
+      (urlCatParam === 'saved' || ARTICLE_CATEGORIES.some((c) => c.id === urlCatParam)) &&
+      urlCatParam !== category &&
+      !activeArticleId
+    ) {
+      Promise.resolve().then(() => {
+        setCategory(urlCatParam);
+        setCurrentPage(1);
+      });
+    }
+  }, [urlCatParam, category, activeArticleId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,14 +102,55 @@ function Articles() {
     }
   }, [activeArticle]);
 
+  const updateListParams = (nextCat, nextPage) => {
+    const params = {};
+    if (nextCat && nextCat !== 'all') params.cat = nextCat;
+    if (nextPage && nextPage > 1) params.page = String(nextPage);
+    setSearchParams(params, { replace: true });
+  };
+
   const handleOpenArticle = (id) => {
     hapticTap();
-    setSearchParams({ id });
+    const params = { id };
+    if (category && category !== 'all') params.cat = category;
+    if (currentPage > 1) params.page = String(currentPage);
+    setSearchParams(params);
   };
 
   const handleCloseArticle = () => {
     hapticTap();
-    setSearchParams({});
+    updateListParams(category, currentPage);
+  };
+
+  const handleCategoryChange = (nextCat) => {
+    hapticTap();
+    setCategory(nextCat);
+    setCurrentPage(1);
+    updateListParams(nextCat, 1);
+  };
+
+  const handleQueryChange = (val) => {
+    setQuery(val);
+    setCurrentPage(1);
+    if (currentPage !== 1) {
+      updateListParams(category, 1);
+    }
+  };
+
+  const handleToggleTrimester = () => {
+    hapticTap();
+    setOnlyMyTrimester((prev) => !prev);
+    setCurrentPage(1);
+    if (currentPage !== 1) {
+      updateListParams(category, 1);
+    }
+  };
+
+  const handlePageChange = (nextPage) => {
+    hapticTap();
+    setCurrentPage(nextPage);
+    updateListParams(category, nextPage);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   };
 
   const handleToggleRead = async (id) => {
@@ -131,13 +199,23 @@ function Articles() {
     });
   }, [category, onlyMyTrimester, trimester, query, progress.bookmarkedIds]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredArticles.length / ARTICLES_PER_PAGE));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const paginatedArticles = useMemo(() => {
+    const start = (safePage - 1) * ARTICLES_PER_PAGE;
+    return filteredArticles.slice(start, start + ARTICLES_PER_PAGE);
+  }, [filteredArticles, safePage]);
+
   const relatedArticles = useMemo(() => {
     if (!activeArticle) return [];
     const sameCat = PREGNANCY_ARTICLES.filter(
       (a) => a.id !== activeArticle.id && a.category === activeArticle.category,
     );
     const others = PREGNANCY_ARTICLES.filter(
-      (a) => a.id !== activeArticle.id && a.category !== activeArticle.category && a.trimesters.includes(trimester),
+      (a) =>
+        a.id !== activeArticle.id &&
+        a.category !== activeArticle.category &&
+        a.trimesters.includes(trimester),
     );
     return [...sameCat, ...others].slice(0, 3);
   }, [activeArticle, trimester]);
@@ -324,9 +402,9 @@ function Articles() {
         <div className="art-header__text">
           <span className="art-header__badge">
             <BookOpenCheck size={13} aria-hidden="true" />
-            Ensiklopedia &amp; Artikel
+            Mama · Ayah · Si Kecil
           </span>
-          <h1>Pengetahuan Kehamilan</h1>
+          <h1>Artikel &amp; Pengetahuan</h1>
           <p className="art-header__sub tabular-nums">
             Trimester {trimester} · {readCount}/{PREGNANCY_ARTICLES.length} artikel dibaca
             {savedCount > 0 ? ` · ${savedCount} disimpan` : ''}
@@ -340,16 +418,16 @@ function Articles() {
         <input
           type="search"
           className="art-search-input"
-          placeholder="Cari: Braxton Hicks, flek, preeklamsia, BPJS, VBAC, kembar, nifas..."
+          placeholder="Cari: Braxton Hicks, ayah, imunisasi, kolik, VBAC..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleQueryChange(e.target.value)}
           aria-label="Cari artikel pengetahuan kehamilan"
         />
         {query && (
           <button
             type="button"
             className="art-search-clear"
-            onClick={() => setQuery('')}
+            onClick={() => handleQueryChange('')}
             aria-label="Hapus pencarian"
           >
             <X size={15} aria-hidden="true" />
@@ -368,7 +446,7 @@ function Articles() {
               role="tab"
               aria-selected={active}
               className={`art-chip ${active ? 'art-chip--active' : ''}`}
-              onClick={() => setCategory(c.id)}
+              onClick={() => handleCategoryChange(c.id)}
             >
               {c.label}
             </button>
@@ -379,7 +457,7 @@ function Articles() {
           role="tab"
           aria-selected={category === 'saved'}
           className={`art-chip ${category === 'saved' ? 'art-chip--active' : ''}`}
-          onClick={() => setCategory('saved')}
+          onClick={() => handleCategoryChange('saved')}
         >
           Tersimpan ({savedCount})
         </button>
@@ -391,22 +469,19 @@ function Articles() {
           type="button"
           aria-pressed={onlyMyTrimester}
           className={`art-tm-toggle ${onlyMyTrimester ? 'art-tm-toggle--active' : ''}`}
-          onClick={() => {
-            hapticTap();
-            setOnlyMyTrimester((prev) => !prev);
-          }}
+          onClick={handleToggleTrimester}
         >
           <Filter size={13} aria-hidden="true" />
           <span>Sesuai Trimester Saya (TM {trimester})</span>
         </button>
         <span className="art-count-text tabular-nums">
-          {filteredArticles.length} dari {PREGNANCY_ARTICLES.length} artikel
+          {filteredArticles.length} artikel{totalPages > 1 ? ` · Hal ${safePage}/${totalPages}` : ''}
         </span>
       </div>
 
       {/* Articles Feed */}
       <div className="art-list stagger-children">
-        {filteredArticles.map((art) => {
+        {paginatedArticles.map((art) => {
           const isRead = progress.readIds.includes(art.id);
           const isSaved = progress.bookmarkedIds.includes(art.id);
           const fitsTrimester = art.trimesters.includes(trimester);
@@ -475,6 +550,15 @@ function Articles() {
           </div>
         )}
       </div>
+
+      {/* Proper Pagination */}
+      <Pagination
+        currentPage={safePage}
+        totalItems={filteredArticles.length}
+        pageSize={ARTICLES_PER_PAGE}
+        onPageChange={handlePageChange}
+        itemLabel="artikel"
+      />
     </div>
   );
 }

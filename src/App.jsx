@@ -78,7 +78,7 @@ const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModa
 const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
 const ThemeStudioModal = lazy(() => import('./components/ThemeStudioModal'));
 
-const MAIN_ROUTES = ['/', '/timeline', '/checklist', '/profile'];
+const MAIN_ROUTES = ['/', '/timeline', '/articles', '/checklist', '/profile'];
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
