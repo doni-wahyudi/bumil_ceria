@@ -51,6 +51,7 @@ const ROUTE_TITLES = {
   '/newborn-docs': 'Dokumen Bayi',
   '/memory-album': 'Album & USG',
   '/articles': 'Artikel Bumil',
+  '/billing': 'Paket & Langganan',
 };
 
 const MAIN_ROUTES = ['/', '/timeline', '/articles', '/checklist', '/profile'];

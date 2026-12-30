@@ -62,6 +62,7 @@ import {
   Scale,
   ChevronRight,
   ChevronDown,
+  Crown,
   Palette,
   Printer,
   Download,
@@ -85,6 +86,7 @@ import {
   RefreshCw,
   Camera,
 } from 'lucide-react';
+import { getPlanDisplayName, TRIAL_DURATION_DAYS } from '../data/subscriptionPlans';
 import './Profile.css';
 
 const insuranceLabels = {
@@ -130,6 +132,7 @@ function Profile() {
     pregnancyData,
     handleLogout,
     session,
+    entitlement,
   } = useApp();
   const openNamesFromQuery = searchParams.get('edit') === 'names';
   const [editing, setEditing] = useState(() => (openNamesFromQuery ? 'names' : null));
@@ -514,6 +517,33 @@ function Profile() {
           Perubahan tersimpan
         </div>
       )}
+
+      {/* Subscription & 30-Day Trial Status Card */}
+      <button
+        type="button"
+        className="profile-hosp-btn card animate-fade-in-up"
+        style={{ animationDelay: '25ms', marginBottom: 'var(--space-4)' }}
+        onClick={() => navigate('/billing')}
+      >
+        <div className="profile-hosp-btn__left">
+          <div className="profile-hosp-icon">
+            <Crown size={20} color="var(--color-primary)" aria-hidden="true" />
+          </div>
+          <div>
+            <h2>{getPlanDisplayName(entitlement?.plan_code, entitlement?.access_state)}</h2>
+            <p className="text-secondary text-xs">
+              {entitlement?.access_state === 'lifetime'
+                ? 'Aktif selamanya · Multi-kehamilan & semua fitur terbuka'
+                : entitlement?.access_state === 'active'
+                  ? `Aktif · Sisa ${entitlement?.days_left ?? 0} hari · Ketuk untuk detail atau upgrade Seumur Hidup`
+                  : entitlement?.access_state === 'expired'
+                    ? 'Uji coba 30 hari selesai · Aktifkan mulai Rp 59.000 via Midtrans'
+                    : `Sisa ${entitlement?.days_left ?? TRIAL_DURATION_DAYS} hari gratis · Rp 59rb (1 Kehamilan) / Rp 99rb (Seumur Hidup)`}
+            </p>
+          </div>
+        </div>
+        <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />
+      </button>
 
       {/* Pregnancy summary card */}
       <section className="profile-summary card animate-fade-in-up" style={{ animationDelay: '40ms' }} aria-label="Ringkasan usia kehamilan">

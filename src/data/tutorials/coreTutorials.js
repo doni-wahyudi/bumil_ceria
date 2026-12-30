@@ -325,7 +325,7 @@ export const CORE_TUTORIALS = {
       },
     ],
     faq: [
-      { q: 'Di mana data saya disimpan?', a: 'Di perangkat ini. Data baru ikut ke cloud kalau Mama masuk dengan akun dan menekan "Unggah ke Cloud". Mode Tamu hanya menyimpan di perangkat.' },
+      { q: 'Di mana data saya disimpan?', a: 'Data tersimpan di perangkat ini dan dicadangkan ke cloud saat Mama masuk dengan akun lalu menekan "Unggah ke Cloud" atau mengaktifkan sinkronisasi otomatis.' },
       { q: 'Untuk apa "Pengaturan AI Vision (Scan USG)"?', a: 'Untuk memasukkan API Key milik sendiri agar fitur scan USG bisa dipakai. Key hanya disimpan di perangkat dan tidak ikut ke cloud. Gunakan "Tes Koneksi" untuk mengecek.' },
       { q: 'Apa yang terjadi kalau saya menekan "Reset Semua Data"?', a: 'Semua data lokal dihapus dan Mama keluar dari akun, setelah konfirmasi. Sebaiknya "Cadangkan JSON" dulu.' },
     ],

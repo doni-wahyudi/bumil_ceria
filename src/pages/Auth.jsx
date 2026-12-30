@@ -21,7 +21,9 @@ import {
   RefreshCw,
   KeyRound,
   ArrowLeft,
+  Ticket,
 } from 'lucide-react';
+import { savePendingVoucher, normalizeVoucherCode } from '../utils/subscription';
 import './Login.css';
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -51,7 +53,7 @@ function mapSignUpError(message = '') {
     return 'Terlalu banyak percobaan dalam waktu singkat. Tunggu beberapa menit lalu coba lagi.';
   }
   if (msg.includes('signups not allowed') || msg.includes('signup is disabled')) {
-    return 'Pendaftaran akun baru sedang dinonaktifkan. Gunakan Mode Tamu atau hubungi Admin.';
+    return 'Pendaftaran akun baru sedang dinonaktifkan sementara. Silakan hubungi Admin.';
   }
   if (msg.includes('password')) {
     return 'Kata sandi belum memenuhi syarat. Gunakan minimal 8 karakter.';
@@ -63,8 +65,12 @@ function mapSignUpError(message = '') {
 }
 
 export default function Auth({ initialTab = 'login', onGuestLogin }) {
+  const initialUrlVoucher =
+    typeof window !== 'undefined'
+      ? normalizeVoucherCode(new URLSearchParams(window.location.search).get('voucher') || '')
+      : '';
   const [activeTab, setActiveTab] = useState(
-    initialTab === 'register' || initialTab === 'info' ? 'register' : 'login'
+    initialUrlVoucher || initialTab === 'register' || initialTab === 'info' ? 'register' : 'login'
   );
 
   // Shared field state
@@ -76,6 +82,7 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
 
   // Register-only state
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [voucherCode, setVoucherCode] = useState(initialUrlVoucher);
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -198,6 +205,11 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
     setError('');
     setInfoMessage('');
 
+    const cleanVoucher = normalizeVoucherCode(voucherCode);
+    if (cleanVoucher) {
+      savePendingVoucher(cleanVoucher);
+    }
+
     const result = await signUp(cleanEmail, password);
     setLoading(false);
 
@@ -211,6 +223,9 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
     }
     if (result.needsConfirmation) {
       setRegisteredEmail(cleanEmail);
+      if (cleanVoucher) {
+        setInfoMessage(`Kode voucher ${cleanVoucher} disimpan dan akan aktif otomatis setelah email dikonfirmasi & masuk.`);
+      }
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       setPassword('');
       setConfirmPassword('');
@@ -693,6 +708,24 @@ export default function Auth({ initialTab = 'login', onGuestLogin }) {
                     disabled={loading}
                   />
                 </div>
+              </div>
+
+              <div className="input-group">
+                <label htmlFor="register-voucher">
+                  <Ticket size={14} aria-hidden="true" />
+                  <span>Kode Voucher (Opsional)</span>
+                </label>
+                <input
+                  id="register-voucher"
+                  type="text"
+                  className="input-field"
+                  placeholder="Contoh: SB-TEST01-XXXX (jika punya)"
+                  value={voucherCode}
+                  onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={loading}
+                />
               </div>
 
               {activeTab === 'register' && renderError()}

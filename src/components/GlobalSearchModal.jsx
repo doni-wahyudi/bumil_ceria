@@ -18,6 +18,7 @@ const QUICK_SUGGESTIONS = ['braxton', 'kontraksi', 'nanas', 'kalsium', 'mual', '
 
 const FEATURE_PAGES = [
   { title: 'Artikel & Pengetahuan (43 Panduan)', snippet: 'Mama, Untuk Ayah, Untuk Bayi: Braxton Hicks, flek, preeklamsia, imunisasi IDAI, kolik, bonding ayah & keuangan bayi', path: '/articles', cat: 'Fitur' },
+  { title: 'Paket & Masa Uji Coba 30 Hari (Midtrans)', snippet: 'Status trial 30 hari, Paket 1 Kehamilan Rp 59rb, atau Paket Seumur Hidup Rp 99rb via QRIS/VA/E-Wallet', path: '/billing', cat: 'Fitur' },
   { title: 'Suplemen & Vitamin Kehamilan', snippet: 'Pengingat harian adaptif per trimester, jadwal, cek komposisi & panduan dosis', path: '/supplements', cat: 'Fitur' },
   { title: 'Pelacak Stok & Pengingat Beli Suplemen', snippet: 'Pantau sisa tablet/kapsul, atur batas pengingat beli & kirim daftar ke WA Papa', path: '/supplements?tab=stok', cat: 'Fitur' },
   { title: 'Cek Aman Bumil (Skincare, Obat & Makanan)', snippet: 'Cek cepat status Aman, Hati-hati, atau Hindari lengkap dengan alternatif aman', path: '/safety-checker', cat: 'Fitur' },

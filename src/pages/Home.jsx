@@ -64,6 +64,7 @@ import HomePapaMissions from '../components/HomePapaMissions';
 import PapaTalkReminderCard from '../components/PapaTalkReminderCard';
 import HomeDuaCard from '../components/HomeDuaCard';
 import VisualGuideMedia from '../components/VisualGuideMedia';
+import TrialStatusBanner from '../components/TrialStatusBanner';
 import { useSupplements } from '../hooks/useSupplements';
 import './Home.css';
 
@@ -125,6 +126,7 @@ function Home() {
     pregnancyData,
     openAudioModal,
     session,
+    entitlement,
   } = useApp();
   const navigate = useNavigate();
   const baseUrl = import.meta.env.BASE_URL;
@@ -751,6 +753,9 @@ function Home() {
             )}
           </div>
         </section>
+
+        {/* Trial Countdown / Expired Banner (only shown in final 7 days or when expired) */}
+        <TrialStatusBanner entitlement={entitlement} />
 
         {/* Smart Upcoming Checkup Strip (only shown H-3 to H-0) */}
         {upcomingCheckup && (

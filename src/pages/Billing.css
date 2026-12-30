@@ -1,0 +1,619 @@
+/* Billing & 30-Day Trial Upgrade Page */
+
+.bill-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  padding-bottom: calc(var(--safe-area-bottom) + 48px);
+}
+
+.bill-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.bill-back-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bill-header__text {
+  min-width: 0;
+  flex: 1;
+}
+
+.bill-header__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.bill-header__text h1 {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+
+.bill-header__sub {
+  margin-top: 3px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+/* Status Card */
+.bill-status-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-width: 1.5px;
+}
+
+.bill-status-card--lifetime,
+.bill-status-card--active {
+  border-color: var(--color-secondary);
+  background: linear-gradient(155deg, var(--color-surface) 0%, var(--color-secondary-subtle) 100%);
+}
+
+.bill-status-card--expired {
+  border-color: var(--color-danger);
+  background: linear-gradient(155deg, var(--color-surface) 0%, var(--color-danger-light) 100%);
+}
+
+.bill-status-card--trialing {
+  border-color: var(--color-primary-light);
+  background: linear-gradient(155deg, var(--color-surface) 0%, var(--color-primary-subtle) 100%);
+}
+
+.bill-status-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.bill-status-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-xs);
+}
+
+.bill-status-card--lifetime .bill-status-card__icon,
+.bill-status-card--active .bill-status-card__icon {
+  color: var(--color-secondary-dark);
+}
+
+.bill-status-card--expired .bill-status-card__icon {
+  color: var(--color-danger);
+}
+
+.bill-status-card__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.bill-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.bill-status-card--expired .bill-status-pill {
+  color: var(--color-danger);
+}
+
+.bill-status-card--lifetime .bill-status-pill,
+.bill-status-card--active .bill-status-pill {
+  color: var(--color-secondary-dark);
+}
+
+.bill-status-card__info h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.25;
+}
+
+.bill-status-card__info p {
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.bill-trial-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bill-trial-meter__bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: rgba(var(--color-primary-rgb), 0.14);
+  overflow: hidden;
+}
+
+.bill-trial-meter__fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  transition: width var(--duration-normal) ease;
+}
+
+.bill-status-card--expired .bill-trial-meter__fill {
+  background: var(--color-danger);
+}
+
+.bill-trial-meter__labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.bill-refresh-btn {
+  align-self: flex-start;
+  min-height: 36px;
+}
+
+/* Notice */
+.bill-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.bill-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bill-notice--success {
+  background: var(--color-success-light);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+}
+
+.bill-notice--info {
+  background: var(--color-secondary-subtle);
+  color: var(--color-secondary-dark);
+  border: 1px solid var(--color-secondary);
+}
+
+.bill-notice--error {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+}
+
+/* Plan Cards */
+.bill-plans-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bill-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bill-section-head h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bill-plans-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.bill-plan-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1.5px solid var(--color-border);
+  cursor: pointer;
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast);
+}
+
+.bill-plan-card--selected {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.bill-plan-card--recommended {
+  border-color: var(--color-primary);
+  background: linear-gradient(170deg, var(--color-surface) 0%, var(--color-primary-subtle) 100%);
+}
+
+.bill-plan-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bill-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.bill-plan-badge--best {
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+.bill-plan-card__head h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.bill-plan-price {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bill-plan-price strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--color-primary-dark);
+  line-height: 1.15;
+}
+
+.bill-plan-price span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  max-width: 150px;
+}
+
+.bill-plan-desc {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.bill-plan-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bill-plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--color-text-primary);
+  line-height: 1.45;
+}
+
+.bill-plan-features li svg {
+  color: var(--color-secondary-dark);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bill-pay-btn {
+  min-height: 46px;
+  font-weight: 800;
+}
+
+/* Voucher Card */
+.bill-voucher-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1.5px dashed var(--color-primary-light);
+}
+
+.bill-voucher-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bill-voucher-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bill-voucher-head h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.bill-voucher-head p {
+  margin: 3px 0 0;
+  line-height: 1.45;
+}
+
+.bill-voucher-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.bill-voucher-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-transform: uppercase;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.bill-voucher-btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  flex-shrink: 0;
+  font-weight: 800;
+}
+
+/* Trust & Payment Methods */
+.bill-trust-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bill-trust-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bill-trust-head h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.bill-trust-head p {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+
+.bill-methods-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bill-method-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-light);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+/* History */
+.bill-history-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bill-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bill-tx-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-light);
+}
+
+.bill-tx-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bill-tx-info strong {
+  font-size: var(--text-xs);
+  color: var(--color-text-primary);
+}
+
+.bill-tx-meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  text-transform: capitalize;
+}
+
+.bill-tx-id {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  word-break: break-all;
+}
+
+.bill-tx-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bill-tx-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.bill-tx-badge--paid {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.bill-tx-badge--pending {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.bill-tx-badge--failed {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+.bill-tx-badge--muted {
+  background: var(--color-surface);
+  color: var(--color-text-tertiary);
+}
+
+.bill-tx-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* FAQ */
+.bill-faq-card {
+  padding: var(--space-4);
+}
+
+.bill-faq-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.bill-faq-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.bill-faq-item {
+  border-top: 1px solid var(--color-divider);
+}
+
+.bill-faq-item:first-child {
+  border-top: none;
+}
+
+.bill-faq-q {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.bill-faq-chevron {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) ease;
+}
+
+.bill-faq-chevron--open {
+  transform: rotate(180deg);
+}
+
+.bill-faq-a {
+  margin: 0 0 12px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+@keyframes billSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bill-spin {
+  animation: billSpin 0.9s linear infinite;
+}

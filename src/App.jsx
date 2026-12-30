@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './index.css';
 import './styles/themes.css';
@@ -45,6 +45,19 @@ const FeatureTutorialHost = lazy(() => import('./components/FeatureTutorial'));
 import { audioSynth } from './utils/audioSynth';
 import { hasExplicitThemePreference, initAppearance } from './utils/theme';
 import { initFontScale } from './utils/fontScale';
+import {
+  GUEST_SESSION_KEY,
+  isGuestModeAllowed,
+  isActiveGuestSession,
+} from './utils/guestMode';
+import {
+  fetchUserEntitlement,
+  clearCachedEntitlement,
+  getPendingVoucher,
+  clearPendingVoucher,
+  redeemVoucherCode,
+} from './utils/subscription';
+import TrialExpiredGate from './components/TrialExpiredGate';
 
 import { AppContext } from './context/AppContext';
 
@@ -74,11 +87,14 @@ const NewbornShopping = lazy(() => import('./pages/NewbornShopping'));
 const NewbornDocs = lazy(() => import('./pages/NewbornDocs'));
 const MemoryAlbum = lazy(() => import('./pages/MemoryAlbum'));
 const Articles = lazy(() => import('./pages/Articles'));
+const Billing = lazy(() => import('./pages/Billing'));
 const AudioRelaxationModal = lazy(() => import('./components/AudioRelaxationModal'));
 const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
 const ThemeStudioModal = lazy(() => import('./components/ThemeStudioModal'));
 
 const MAIN_ROUTES = ['/', '/timeline', '/articles', '/checklist', '/profile'];
+// Routes that always remain open even if the 30-day free trial expires (safety, data export, billing)
+const SAFE_EXPIRED_ROUTES = ['/', '/billing', '/profile', '/hospitals', '/emergency-ready'];
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -105,9 +121,13 @@ function AuthenticatedAppLayout({
   handleToggleMiniPlay,
   needsThemeChoice,
   splashVisible,
+  entitlement,
 }) {
   const location = useLocation();
   const isMainRoute = MAIN_ROUTES.includes(location.pathname);
+  const isSoftLocked =
+    entitlement?.access_state === 'expired' &&
+    !SAFE_EXPIRED_ROUTES.includes(location.pathname);
   const isDesktop = useIsDesktop();
   const [showSearch, setShowSearch] = useState(false);
   const [showThemeStudio, setShowThemeStudio] = useState(false);
@@ -154,43 +174,48 @@ function AuthenticatedAppLayout({
         <PwaStatusBanner />
 
         <main id="main-content" className="app-main">
-          <Suspense fallback={<RouteSkeleton />}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/timeline" element={<Timeline />} />
-              <Route path="/checklist" element={<Checklist />} />
-              <Route path="/profile" element={<Profile />} />
-              {/* Phase 2 Enhanced Feature Routes */}
-              <Route path="/hospital-bag" element={<HospitalBag />} />
-              <Route path="/doctor-notes" element={<DoctorNotes />} />
-              <Route path="/usg-tracker" element={<DoctorNotes initialTab="usg" />} />
-              <Route path="/maternal-vitals" element={<DoctorNotes initialTab="mother" />} />
-              <Route path="/nutrition" element={<NutritionGuide />} />
-              <Route path="/calculator" element={<PregnancyCalc />} />
-              {/* Phase 3 Hospital Directory Route */}
-              <Route path="/hospitals" element={<HospitalDirectory />} />
-              {/* Phase 4 Kick Counter, Contraction Timer & Cost Simulator */}
-              <Route path="/labor-tools" element={<LaborTools />} />
-              <Route path="/cost-simulator" element={<CostSimulator />} />
-              <Route path="/islamic-companion" element={<IslamicCompanion />} />
-              <Route path="/supplements" element={<Supplements />} />
-              <Route path="/symptom-tracker" element={<SymptomTracker />} />
-              <Route path="/birth-plan" element={<BirthPlan />} />
-              <Route path="/postpartum" element={<PostpartumMode />} />
-              <Route path="/baby-names" element={<BabyNames />} />
-              <Route path="/activities" element={<Activities />} />
-              <Route path="/prenatal-yoga" element={<PrenatalYoga />} />
-              <Route path="/safety-checker" element={<SafetyChecker />} />
-              <Route path="/lab-vaccines" element={<LabVaccines />} />
-              <Route path="/checkup-prep" element={<CheckupPrep />} />
-              <Route path="/emergency-ready" element={<EmergencyReady />} />
-              <Route path="/newborn-shopping" element={<NewbornShopping />} />
-              <Route path="/newborn-docs" element={<NewbornDocs />} />
-              <Route path="/memory-album" element={<MemoryAlbum />} />
-              <Route path="/articles" element={<Articles />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+          {isSoftLocked ? (
+            <TrialExpiredGate />
+          ) : (
+            <Suspense fallback={<RouteSkeleton />}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/timeline" element={<Timeline />} />
+                <Route path="/checklist" element={<Checklist />} />
+                <Route path="/profile" element={<Profile />} />
+                {/* Phase 2 Enhanced Feature Routes */}
+                <Route path="/hospital-bag" element={<HospitalBag />} />
+                <Route path="/doctor-notes" element={<DoctorNotes />} />
+                <Route path="/usg-tracker" element={<DoctorNotes initialTab="usg" />} />
+                <Route path="/maternal-vitals" element={<DoctorNotes initialTab="mother" />} />
+                <Route path="/nutrition" element={<NutritionGuide />} />
+                <Route path="/calculator" element={<PregnancyCalc />} />
+                {/* Phase 3 Hospital Directory Route */}
+                <Route path="/hospitals" element={<HospitalDirectory />} />
+                {/* Phase 4 Kick Counter, Contraction Timer & Cost Simulator */}
+                <Route path="/labor-tools" element={<LaborTools />} />
+                <Route path="/cost-simulator" element={<CostSimulator />} />
+                <Route path="/islamic-companion" element={<IslamicCompanion />} />
+                <Route path="/supplements" element={<Supplements />} />
+                <Route path="/symptom-tracker" element={<SymptomTracker />} />
+                <Route path="/birth-plan" element={<BirthPlan />} />
+                <Route path="/postpartum" element={<PostpartumMode />} />
+                <Route path="/baby-names" element={<BabyNames />} />
+                <Route path="/activities" element={<Activities />} />
+                <Route path="/prenatal-yoga" element={<PrenatalYoga />} />
+                <Route path="/safety-checker" element={<SafetyChecker />} />
+                <Route path="/lab-vaccines" element={<LabVaccines />} />
+                <Route path="/checkup-prep" element={<CheckupPrep />} />
+                <Route path="/emergency-ready" element={<EmergencyReady />} />
+                <Route path="/newborn-shopping" element={<NewbornShopping />} />
+                <Route path="/newborn-docs" element={<NewbornDocs />} />
+                <Route path="/memory-album" element={<MemoryAlbum />} />
+                <Route path="/articles" element={<Articles />} />
+                <Route path="/billing" element={<Billing />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          )}
         </main>
 
         {/* In-app Supplement Reminder Toast */}
@@ -389,17 +414,77 @@ function App() {
     }
   };
 
+  const [entitlement, setEntitlement] = useState(null);
+  const [entitlementLoading, setEntitlementLoading] = useState(false);
+
+  const refreshEntitlement = useCallback(async (overrideSession) => {
+    const targetSession = overrideSession !== undefined ? overrideSession : session;
+    if (!targetSession) {
+      setEntitlement(null);
+      return null;
+    }
+    setEntitlementLoading(true);
+    const next = await fetchUserEntitlement(targetSession);
+    setEntitlement(next);
+    setEntitlementLoading(false);
+    return next;
+  }, [session]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      if (!session) {
+        setEntitlement(null);
+        return;
+      }
+      setEntitlementLoading(true);
+      // If tester entered a voucher code during sign-up, auto-claim it once authenticated
+      if (!session.isGuest) {
+        const pendingCode = getPendingVoucher();
+        if (pendingCode) {
+          await redeemVoucherCode(pendingCode);
+          clearPendingVoucher();
+        }
+      }
+      const next = await fetchUserEntitlement(session);
+      if (!cancelled) {
+        setEntitlement(next);
+        setEntitlementLoading(false);
+      }
+    })();
+
+    const onOnline = () => {
+      if (session && !session.isGuest) {
+        fetchUserEntitlement(session).then((next) => {
+          if (!cancelled) setEntitlement(next);
+        });
+      }
+    };
+    window.addEventListener('online', onOnline);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', onOnline);
+    };
+  }, [session]);
+
   const handleLogout = async () => {
     handleStopAudio();
-    localStorage.removeItem('bumpbuddy_guest_session');
+    localStorage.removeItem(GUEST_SESSION_KEY);
+    clearCachedEntitlement();
     await signOut();
     setSession(null);
+    setEntitlement(null);
     setOnboarded(false);
     setProfile(null);
   };
 
+  const guestModeEnabled = isGuestModeAllowed();
+
   const handleGuestLogin = async () => {
-    localStorage.setItem('bumpbuddy_guest_session', 'true');
+    if (!isGuestModeAllowed()) return;
+    localStorage.setItem(GUEST_SESSION_KEY, 'true');
     const guestSession = { isGuest: true, user: { id: 'guest_user', email: 'tamu@bumilceria.local' } };
     setSession(guestSession);
     const done = await isOnboardingDone();
@@ -448,7 +533,7 @@ function App() {
     // Check initial session
     async function init() {
       const { data } = await getSession();
-      const isGuest = localStorage.getItem('bumpbuddy_guest_session') === 'true';
+      const isGuest = isActiveGuestSession();
       const activeSession = data?.session || (isGuest ? { isGuest: true, user: { id: 'guest_user', email: 'tamu@bumilceria.local' } } : null);
       setSession(activeSession);
 
@@ -465,18 +550,17 @@ function App() {
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
         if (newSession) {
-          localStorage.removeItem('bumpbuddy_guest_session');
+          localStorage.removeItem(GUEST_SESSION_KEY);
           setSession(newSession);
         }
         return;
       }
       if (newSession) {
-        localStorage.removeItem('bumpbuddy_guest_session');
+        localStorage.removeItem(GUEST_SESSION_KEY);
         setSession(newSession);
         await hydrateSessionState(newSession);
       } else {
-        const isGuest = localStorage.getItem('bumpbuddy_guest_session') === 'true';
-        if (!isGuest) {
+        if (!isActiveGuestSession()) {
           setIsPasswordRecovery(false);
           setSession(null);
           setOnboarded(false);
@@ -587,6 +671,9 @@ function App() {
     onboarded,
     setOnboarded,
     session,
+    entitlement,
+    entitlementLoading,
+    refreshEntitlement,
     handleLogout,
     openAudioModal: () => setShowAudioModal(true),
     closeAudioModal: () => setShowAudioModal(false),
@@ -624,9 +711,18 @@ function App() {
           />
         ) : !session ? (
           <Routes>
-            <Route path="/signup" element={<Auth initialTab="register" onGuestLogin={handleGuestLogin} />} />
-            <Route path="/login" element={<Auth initialTab="login" onGuestLogin={handleGuestLogin} />} />
-            <Route path="*" element={<Auth initialTab="login" onGuestLogin={handleGuestLogin} />} />
+            <Route
+              path="/signup"
+              element={<Auth initialTab="register" onGuestLogin={guestModeEnabled ? handleGuestLogin : undefined} />}
+            />
+            <Route
+              path="/login"
+              element={<Auth initialTab="login" onGuestLogin={guestModeEnabled ? handleGuestLogin : undefined} />}
+            />
+            <Route
+              path="*"
+              element={<Auth initialTab="login" onGuestLogin={guestModeEnabled ? handleGuestLogin : undefined} />}
+            />
           </Routes>
         ) : !onboarded ? (
           <div className="app-container">
@@ -650,6 +746,7 @@ function App() {
             handleToggleMiniPlay={handleToggleMiniPlay}
             needsThemeChoice={needsThemeChoice}
             splashVisible={splashVisible}
+            entitlement={entitlement}
           />
         )}
         {needsThemeChoice && !splashVisible && (

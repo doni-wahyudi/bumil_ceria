@@ -86,6 +86,7 @@ export default function DesktopCompanionSidebar({ onOpenAudio, onOpenSearch, onO
     { path: '/calculator', label: 'Kalkulator HPL / CRL', icon: Calculator },
     { path: '/hospitals', label: 'Faskes & Dokter Pilihan', icon: Building2 },
     { path: '/cost-simulator', label: 'Simulasi Biaya Lahiran', icon: Coins },
+    { path: '/billing', label: 'Paket & Uji Coba 30 Hari', icon: Star },
     { path: '/profile', label: 'Profil & Pengaturan', icon: User },
   ];
 
