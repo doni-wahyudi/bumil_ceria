@@ -127,8 +127,8 @@
 }
 
 .nd-check {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--radius-full);
   border: 2px solid var(--color-papa);
   background: var(--color-papa-light);
@@ -146,7 +146,7 @@
 .nd-check::after {
   content: '';
   position: absolute;
-  inset: -5px;
+  inset: -4px;
 }
 
 .nd-check--done {

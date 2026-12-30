@@ -114,14 +114,18 @@ function computeOverlayGeometry(el, popoverSize) {
     popTop = Math.round(spotTop - popH - ARROW_GAP);
   } else if (spaceBelow >= spaceAbove && spaceBelow >= 130) {
     placement = 'bottom';
-    popTop = Math.max(EDGE_MARGIN, Math.min(vh - popH - EDGE_MARGIN, Math.round(spotBottom + ARROW_GAP)));
+    popTop = Math.round(spotBottom + ARROW_GAP);
   } else if (spaceAbove >= 130) {
     placement = 'top';
-    popTop = Math.max(EDGE_MARGIN, Math.round(spotTop - popH - ARROW_GAP));
+    popTop = Math.round(spotTop - popH - ARROW_GAP);
   } else {
     placement = 'pinned';
-    popTop = Math.max(EDGE_MARGIN, vh - popH - EDGE_MARGIN);
+    popTop = vh - popH - EDGE_MARGIN;
   }
+
+  // Final unconditional clamp so popover header NEVER clips above y=0 or below viewport
+  const maxTop = Math.max(EDGE_MARGIN, vh - popH - EDGE_MARGIN);
+  popTop = Math.max(EDGE_MARGIN, Math.min(maxTop, popTop));
 
   return {
     spot: {
@@ -155,8 +159,9 @@ export default function FeatureTutorialHost({ pathname, suppressAutoOpen = false
   const popoverRef = useRef(null);
   const primaryBtnRef = useRef(null);
   const returnFocusRef = useRef(null);
+  const preTourScrollRef = useRef(null);
 
-  const open = Boolean(session) && session.contextKey === contextKey;
+  const open = Boolean(session && session.contextKey === contextKey);
   const tutorial = open ? getTutorialById(session.tutorialId) : null;
   const mode = open ? session.mode : 'tour'; // 'tour' | 'faq'
   const stepIndex = open ? session.step : 0;
@@ -170,6 +175,7 @@ export default function FeatureTutorialHost({ pathname, suppressAutoOpen = false
       const visibleSteps = resolveVisibleSteps(resolved);
       if (visibleSteps.length === 0) return;
       returnFocusRef.current = document.activeElement;
+      preTourScrollRef.current = window.scrollY;
       setSession({
         contextKey,
         tutorialId: resolved.id,
@@ -185,10 +191,15 @@ export default function FeatureTutorialHost({ pathname, suppressAutoOpen = false
     if (session?.tutorialId) {
       markTutorialSeen(session.tutorialId);
     }
+    const savedY = preTourScrollRef.current;
+    preTourScrollRef.current = null;
     setSession(null);
     setResetDone(false);
     setGeometry(null);
-    returnFocusRef.current?.focus?.();
+    if (typeof savedY === 'number') {
+      window.scrollTo({ top: savedY, left: 0, behavior: 'smooth' });
+    }
+    returnFocusRef.current?.focus?.({ preventScroll: true });
   }, [session]);
 
   // First visit per feature / Home role hub: open spotlight automatically after render settles
@@ -202,6 +213,7 @@ export default function FeatureTutorialHost({ pathname, suppressAutoOpen = false
       const hasAnyTarget = visibleSteps.some((s) => s.target && findVisibleTarget(s.target));
       if (!hasAnyTarget) return;
       returnFocusRef.current = document.activeElement;
+      preTourScrollRef.current = window.scrollY;
       setSession({
         contextKey,
         tutorialId: resolved.id,

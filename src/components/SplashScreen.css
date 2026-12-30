@@ -62,6 +62,7 @@
   opacity: 0.32;
 }
 
+[data-color-scheme="dark"] .sb-splash__orb,
 [data-theme="dark"] .sb-splash__orb,
 [data-theme="midnight"] .sb-splash__orb {
   opacity: 0.28;
@@ -111,6 +112,7 @@
   background: #FDF8F4;
 }
 
+[data-color-scheme="dark"] .sb-splash__art-frame,
 [data-theme="dark"] .sb-splash__art-frame,
 [data-theme="midnight"] .sb-splash__art-frame {
   border-color: var(--color-surface-elevated);

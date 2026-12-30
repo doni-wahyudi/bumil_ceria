@@ -708,7 +708,11 @@ function Home() {
                   Tumbuh Kembang {babyLabel} · Minggu {currentWeek}
                 </span>
                 <h2 className="home-spotlight__title">
-                  {weekData ? `Seukuran ${weekData.babySize}` : `Pantau ${babyLabel}`}
+                  {weekData
+                    ? /^(sebesar|seukuran)\b/i.test(weekData.babySize || '')
+                      ? weekData.babySize
+                      : `Seukuran ${weekData.babySize}`
+                    : `Pantau ${babyLabel}`}
                 </h2>
                 {weekData?.babyDevelopment && (
                   <p className="home-spotlight__desc">{weekData.babyDevelopment}</p>

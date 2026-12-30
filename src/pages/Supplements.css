@@ -583,6 +583,7 @@
   color: #C9302C;
 }
 
+[data-color-scheme="dark"] .sp-error,
 [data-theme="dark"] .sp-error,
 [data-theme="midnight"] .sp-error {
   color: #FCA5A5;
@@ -803,14 +804,14 @@
 }
 
 .sp-brand-edit-pill {
-  min-height: 30px;
-  padding: 3px 9px;
+  min-height: 38px;
+  padding: 6px 12px;
   border-radius: var(--radius-full);
   border: 1px dashed var(--color-border-hover);
   background: transparent;
   color: var(--color-text-secondary);
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
 }

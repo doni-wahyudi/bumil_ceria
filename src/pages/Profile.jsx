@@ -201,13 +201,16 @@ function Profile() {
   useEffect(() => {
     if (!canCloudSync) return;
     let cancelled = false;
-    setIsCheckingCloud(true);
-    getCloudSyncSummary().then((summary) => {
+    (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setIsCheckingCloud(true);
+      const summary = await getCloudSyncSummary();
       if (!cancelled) {
         setCloudSummary(summary);
         setIsCheckingCloud(false);
       }
-    });
+    })();
     return () => {
       cancelled = true;
     };
@@ -825,7 +828,7 @@ function Profile() {
         </div>
       </section>
 
-      {/* Quick Action: Bandar Lampung Hospital Directory */}
+      {/* Quick Action: Hospital & Provider Directory */}
       <button
         type="button"
         className="profile-hosp-btn card animate-fade-in-up"
@@ -837,8 +840,8 @@ function Profile() {
             <Building2 size={20} color="var(--color-primary)" aria-hidden="true" />
           </div>
           <div>
-            <h2>Faskes &amp; RS Bandar Lampung</h2>
-            <p className="text-secondary text-xs">RSIA Bunda, Belleza, RS Advent, RSUDAM &amp; Telepon IGD</p>
+            <h2>Faskes, RS &amp; Dokter Pilihan</h2>
+            <p className="text-secondary text-xs">Simpan kontak RS/Bidan/Sp.OG daerahmu &amp; direktori IGD 24 jam</p>
           </div>
         </div>
         <ChevronRight size={18} color="var(--color-text-tertiary)" aria-hidden="true" />

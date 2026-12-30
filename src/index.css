@@ -347,6 +347,14 @@ img, svg, video, canvas, audio, iframe, embed, object {
   box-sizing: border-box;
 }
 
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+button {
+  color: inherit;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;

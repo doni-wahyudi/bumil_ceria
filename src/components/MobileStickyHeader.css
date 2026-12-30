@@ -126,6 +126,34 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 410px) {
+  .m-header {
+    gap: 2px;
+    padding-left: max(4px, var(--safe-area-left));
+    padding-right: max(4px, var(--safe-area-right));
+  }
+
+  .m-header__menu-btn,
+  .m-header__icon-btn {
+    width: 38px;
+    height: 44px;
+  }
+
+  .m-header__brand {
+    padding: 4px 2px;
+    gap: 6px;
+  }
+
+  .m-header__logo {
+    width: 24px;
+    height: 24px;
+  }
+
+  .m-header__title {
+    font-size: 0.88rem;
+  }
+}
+
 /* Drawer Backdrop */
 .m-drawer-backdrop {
   position: fixed;

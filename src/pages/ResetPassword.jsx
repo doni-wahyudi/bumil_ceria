@@ -228,7 +228,7 @@ export default function ResetPassword({ email, onDone, onCancel }) {
 
         <p className="login-footer">
           <Heart size={12} fill="currentColor" aria-hidden="true" />
-          <span>Sahabat Bumil v1.0 · Bandar Lampung</span>
+          <span>Sahabat Bumil v1.1 · Bersama dalam ikhtiar dan doa</span>
         </p>
       </section>
     </main>

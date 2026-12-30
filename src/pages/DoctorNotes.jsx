@@ -1493,7 +1493,7 @@ export default function DoctorNotes({ initialTab = null }) {
                   onClick={() => navigate('/hospitals')}
                 >
                   <PhoneCall size={14} aria-hidden="true" />
-                  <span>Daftar IGD RSIA Lampung</span>
+                  <span>Direktori Faskes &amp; Kontak IGD</span>
                 </button>
               </div>
             </div>

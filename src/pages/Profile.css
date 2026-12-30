@@ -319,10 +319,23 @@
   opacity: 0.75;
 }
 
+.profile-section__header > svg {
+  flex-shrink: 0;
+}
+
 .profile-section__title {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-section__title > svg {
+  flex-shrink: 0;
+}
+
+.profile-section__title > div {
   flex: 1;
   min-width: 0;
 }
@@ -338,8 +351,10 @@
   color: var(--color-text-primary);
   line-height: 1.35;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .profile-section__form {

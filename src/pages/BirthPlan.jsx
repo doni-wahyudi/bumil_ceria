@@ -145,9 +145,9 @@ function BirthPlan() {
           <h2>1. Pendamping &amp; Harapan Persalinan</h2>
           <div className="bp-field">
             <label htmlFor="bp-companion">Siapa yang Mama harapkan mendampingi?</label>
-            <input
+            <textarea
               id="bp-companion"
-              type="text"
+              rows={2}
               value={plan.companion}
               onChange={(e) => setPlan((p) => ({ ...p, companion: e.target.value }))}
             />
@@ -156,7 +156,7 @@ function BirthPlan() {
             <label htmlFor="bp-hope">Harapan proses persalinan</label>
             <textarea
               id="bp-hope"
-              rows={2}
+              rows={4}
               value={plan.deliveryHope}
               onChange={(e) => setPlan((p) => ({ ...p, deliveryHope: e.target.value }))}
             />
