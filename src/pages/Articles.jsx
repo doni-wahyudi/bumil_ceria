@@ -12,6 +12,7 @@ import {
   ArrowRight,
   MessageCircle,
   Sparkles,
+  Filter,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ARTICLE_CATEGORIES, PREGNANCY_ARTICLES } from '../data/articlesData';
@@ -24,6 +25,23 @@ import { openWhatsAppMessage } from '../utils/whatsappShare';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import './Articles.css';
 
+/**
+ * Safely render lightweight **bold** and *italic* emphasis inside article prose without raw HTML.
+ */
+function renderFormattedText(text) {
+  if (!text || typeof text !== 'string') return text;
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return <em key={idx}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
 function Articles() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,6 +49,7 @@ function Articles() {
   const trimester = pregnancyData?.trimester?.number || 1;
 
   const [category, setCategory] = useState('all'); // 'all' | 'saved' | category id
+  const [onlyMyTrimester, setOnlyMyTrimester] = useState(false);
   const [query, setQuery] = useState('');
   const [progress, setProgress] = useState({ readIds: [], bookmarkedIds: [] });
 
@@ -103,11 +122,25 @@ function Articles() {
       } else if (category !== 'all' && a.category !== category) {
         return false;
       }
+      if (onlyMyTrimester && !a.trimesters.includes(trimester)) {
+        return false;
+      }
       if (!q) return true;
       const haystack = `${a.title} ${a.subtitle} ${a.summary} ${a.keywords || ''}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [category, query, progress.bookmarkedIds]);
+  }, [category, onlyMyTrimester, trimester, query, progress.bookmarkedIds]);
+
+  const relatedArticles = useMemo(() => {
+    if (!activeArticle) return [];
+    const sameCat = PREGNANCY_ARTICLES.filter(
+      (a) => a.id !== activeArticle.id && a.category === activeArticle.category,
+    );
+    const others = PREGNANCY_ARTICLES.filter(
+      (a) => a.id !== activeArticle.id && a.category !== activeArticle.category && a.trimesters.includes(trimester),
+    );
+    return [...sameCat, ...others].slice(0, 3);
+  }, [activeArticle, trimester]);
 
   const readCount = progress.readIds.length;
   const savedCount = progress.bookmarkedIds.length;
@@ -162,7 +195,7 @@ function Articles() {
               <Sparkles size={13} aria-hidden="true" />
               Inti Penting
             </span>
-            <p>{activeArticle.summary}</p>
+            <p>{renderFormattedText(activeArticle.summary)}</p>
           </div>
 
           {activeArticle.comparisonTable && (
@@ -180,7 +213,7 @@ function Articles() {
                     <tr key={idx}>
                       {row.map((cell, cIdx) => (
                         <td key={cIdx} className={cIdx === 0 ? 'art-table__key' : ''}>
-                          {cell}
+                          {renderFormattedText(cell)}
                         </td>
                       ))}
                     </tr>
@@ -195,7 +228,7 @@ function Articles() {
               <h2>{sec.heading}</h2>
               <ul>
                 {sec.bullets.map((b, bIdx) => (
-                  <li key={bIdx}>{b}</li>
+                  <li key={bIdx}>{renderFormattedText(b)}</li>
                 ))}
               </ul>
             </section>
@@ -206,13 +239,13 @@ function Articles() {
               <AlertTriangle size={18} className="art-alert-icon" aria-hidden="true" />
               <div>
                 <strong>Kapan Harus Segera ke Dokter / IGD?</strong>
-                <p>{activeArticle.whenToGoER}</p>
+                <p>{renderFormattedText(activeArticle.whenToGoER)}</p>
               </div>
             </div>
           )}
 
           <p className="art-disclaimer">
-            Disusun sebagai edukasi umum merujuk Buku KIA Kemenkes RI, POGI &amp; ACOG — bukan pengganti pemeriksaan langsung bidan atau dokter Sp.OG.
+            Disusun sebagai edukasi umum merujuk Buku KIA Kemenkes RI, POGI, IDAI &amp; ACOG — bukan pengganti pemeriksaan langsung bidan atau dokter Sp.OG.
           </p>
 
           <div className="art-reader__actions">
@@ -249,6 +282,29 @@ function Articles() {
             </div>
           </div>
         </article>
+
+        {/* Related Articles for Seamless Exploration */}
+        {relatedArticles.length > 0 && (
+          <section className="art-related" aria-label="Artikel terkait lainnya">
+            <h2 className="art-related__heading">Baca Juga</h2>
+            <div className="art-related__list">
+              {relatedArticles.map((rel) => (
+                <button
+                  key={rel.id}
+                  type="button"
+                  className="art-related__item card"
+                  onClick={() => handleOpenArticle(rel.id)}
+                >
+                  <div>
+                    <strong>{rel.title}</strong>
+                    <span>{rel.badge} · {rel.readMinutes} mnt baca</span>
+                  </div>
+                  <ArrowRight size={15} color="var(--color-text-tertiary)" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     );
   }
@@ -284,7 +340,7 @@ function Articles() {
         <input
           type="search"
           className="art-search-input"
-          placeholder="Cari: Braxton Hicks, ketuban, USG, TTD, baby blues..."
+          placeholder="Cari: Braxton Hicks, flek, preeklamsia, BPJS, VBAC, kembar, nifas..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Cari artikel pengetahuan kehamilan"
@@ -327,6 +383,25 @@ function Articles() {
         >
           Tersimpan ({savedCount})
         </button>
+      </div>
+
+      {/* Trimester Quick Filter & Result Count */}
+      <div className="art-filter-meta">
+        <button
+          type="button"
+          aria-pressed={onlyMyTrimester}
+          className={`art-tm-toggle ${onlyMyTrimester ? 'art-tm-toggle--active' : ''}`}
+          onClick={() => {
+            hapticTap();
+            setOnlyMyTrimester((prev) => !prev);
+          }}
+        >
+          <Filter size={13} aria-hidden="true" />
+          <span>Sesuai Trimester Saya (TM {trimester})</span>
+        </button>
+        <span className="art-count-text tabular-nums">
+          {filteredArticles.length} dari {PREGNANCY_ARTICLES.length} artikel
+        </span>
       </div>
 
       {/* Articles Feed */}
@@ -395,7 +470,7 @@ function Articles() {
             <p>
               {category === 'saved'
                 ? 'Belum ada artikel yang disimpan. Ketuk ikon pita simpan pada artikel favorit Mama.'
-                : `Tidak ditemukan artikel untuk "${query}".`}
+                : `Tidak ditemukan artikel untuk filter "${query || 'pilihan ini'}". Coba matikan filter Trimester atau ganti kata kunci.`}
             </p>
           </div>
         )}

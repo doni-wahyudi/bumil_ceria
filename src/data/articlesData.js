@@ -3,16 +3,20 @@
  * References: Kemenkes RI Buku KIA, POGI, ACOG, & WHO Maternal Care Guidelines.
  */
 
+import { EXTRA_PREGNANCY_ARTICLES } from './articlesExtraData.js';
+
 export const ARTICLE_CATEGORIES = [
   { id: 'all', label: 'Semua' },
+  { id: 'keluhan', label: 'Awal & Keluhan' },
   { id: 'persalinan', label: 'Persalinan' },
   { id: 'keselamatan', label: 'Tanda Bahaya' },
   { id: 'janin', label: 'Janin & USG' },
-  { id: 'nutrisi', label: 'Nutrisi & Medis' },
-  { id: 'nifas', label: 'Nifas & Emosi' },
+  { id: 'nutrisi', label: 'Nutrisi & Harian' },
+  { id: 'nifas', label: 'Nifas & Bayi' },
+  { id: 'khusus', label: 'Papa & Khusus' },
 ];
 
-export const PREGNANCY_ARTICLES = [
+const CORE_PREGNANCY_ARTICLES = [
   {
     id: 'braxton-vs-asli',
     category: 'persalinan',
@@ -428,3 +432,6 @@ export const PREGNANCY_ARTICLES = [
     keywords: 'tidur miring kiri spd nyeri panggul tulang kemaluan log roll diastasis recti olahraga',
   },
 ];
+
+export const PREGNANCY_ARTICLES = [...CORE_PREGNANCY_ARTICLES, ...EXTRA_PREGNANCY_ARTICLES];
+

@@ -442,15 +442,15 @@ function Home() {
     const byId = (id) => PREGNANCY_ARTICLES.find((a) => a.id === id);
     const preferredIds =
       currentTrimesterNumber === 1
-        ? ['tanda-bahaya-kia', 'membaca-hasil-usg', 'braxton-vs-asli']
+        ? ['flek-implantasi-vs-bahaya', 'tanda-bahaya-kia', 'jadwal-anc-6x-tes-lab']
         : currentTrimesterNumber === 2
-          ? ['braxton-vs-asli', 'gerakan-janin-kick-count', 'anemia-ttd-tips']
-          : ['braxton-vs-asli', 'ketuban-vs-keputihan', 'tahap-persalinan-pembukaan'];
+          ? ['braxton-vs-asli', 'preeklamsia-bengkak-normal', 'gerakan-janin-kick-count']
+          : ['braxton-vs-asli', 'ketuban-vs-keputihan', 'perawatan-bayi-baru-lahir-101'];
     const picked = preferredIds.map(byId).filter(Boolean);
     return picked.length > 0 ? picked : PREGNANCY_ARTICLES.slice(0, 3);
   })();
 
-  const papaArticles = ['braxton-vs-asli', 'ketuban-vs-keputihan']
+  const papaArticles = ['papa-siaga-handbook', 'braxton-vs-asli', 'ketuban-vs-keputihan']
     .map((id) => PREGNANCY_ARTICLES.find((a) => a.id === id))
     .filter(Boolean);
 
